@@ -51,11 +51,16 @@ def create_app():
             # Extract parameters
             prompt = data.get('prompt', '').strip()
             negative_prompt = data.get('negative_prompt', '').strip()
-            style = data.get('style', 'poster')
+            creative_type = data.get('creative_type', 'movie-poster')
+            mode = data.get('mode', 'single')
             guidance_scale = float(data.get('guidance_scale', 7))
             steps = int(data.get('steps', 30))
             seed = data.get('seed', None)
             num_images = int(data.get('num_images', 1))
+            
+            # Collection mode specific fields
+            story_title = data.get('story_title', '') if mode == 'collection' else ''
+            scene_number = data.get('scene_number', 1) if mode == 'collection' else 1
             
             # Validate parameters
             if guidance_scale < 1 or guidance_scale > 15:
@@ -67,18 +72,39 @@ def create_app():
             if num_images < 1 or num_images > 4:
                 return jsonify({'error': 'Number of images must be between 1 and 4'}), 400
             
-            # Map style to dimensions
-            style_dimensions = {
-                'poster': (1024, 1536),    # Portrait 2:3
-                'thumbnail': (1440, 810),   # 16:9
-                'concept': (1024, 1024)     # Square 1:1
+            # Map creative type to dimensions and enhance prompt
+            creative_configs = {
+                'movie-poster': {
+                    'dimensions': (1024, 1536),
+                    'style_suffix': ', cinematic movie poster style, dramatic lighting, professional typography space'
+                },
+                'book-cover': {
+                    'dimensions': (1024, 1536), 
+                    'style_suffix': ', book cover illustration style, compelling cover art, professional publishing quality'
+                },
+                'character-design': {
+                    'dimensions': (1024, 1024),
+                    'style_suffix': ', character design sheet, detailed character illustration, concept art style'
+                },
+                'scene-illustration': {
+                    'dimensions': (1440, 810),
+                    'style_suffix': ', story scene illustration, narrative art style, detailed environment'
+                }
             }
             
-            width, height = style_dimensions.get(style, (1024, 1024))
+            config = creative_configs.get(creative_type, creative_configs['movie-poster'])
+            width, height = config['dimensions']
+            
+            # Enhance prompt based on creative type
+            enhanced_prompt = prompt + config['style_suffix']
+            
+            # Add collection context if in collection mode
+            if mode == 'collection' and story_title:
+                enhanced_prompt = f"Scene {scene_number} from '{story_title}': {enhanced_prompt}"
             
             # Generate images
             result = image_service.generate_images(
-                prompt=prompt,
+                prompt=enhanced_prompt,
                 negative_prompt=negative_prompt,
                 width=width,
                 height=height,
@@ -110,8 +136,12 @@ def create_app():
                     'filename': filename,
                     'params': {
                         'prompt': prompt,
+                        'enhanced_prompt': enhanced_prompt,
                         'negative_prompt': negative_prompt,
-                        'style': style,
+                        'creative_type': creative_type,
+                        'mode': mode,
+                        'story_title': story_title,
+                        'scene_number': scene_number,
                         'guidance_scale': guidance_scale,
                         'steps': steps,
                         'seed': result.get('seed', seed),

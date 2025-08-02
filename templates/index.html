@@ -1,19 +1,64 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Welcome Section -->
-<div class="bg-gradient-to-r from-primary-50 to-purple-50 border border-primary-100 rounded-xl p-6 mb-6">
-    <div class="flex items-center justify-between">
-        <div>
-            <h2 class="text-xl font-semibold text-gray-900 mb-2">Create Stunning Images with AI</h2>
-            <p class="text-gray-600">Generate high-quality posters, thumbnails, and concept art from text descriptions.</p>
-        </div>
-        <div class="hidden md:block">
-            <div class="flex items-center space-x-2 text-sm text-gray-500">
-                <i data-feather="trending-up" class="w-4 h-4"></i>
-                <span>Powered by Stable Diffusion 3.5</span>
+<!-- Hero Section -->
+<div class="bg-gradient-to-br from-primary-50 via-purple-50 to-blue-50 border border-primary-100 rounded-2xl p-8 mb-8">
+    <div class="max-w-4xl mx-auto text-center">
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
+            Unleash your <span class="text-primary-600">visual storytelling</span> with AI
+        </h1>
+        <p class="text-lg text-gray-600 mb-6 max-w-2xl mx-auto">
+            Create compelling movie posters, book covers, character designs, and storyboard scenes. 
+            Perfect for filmmakers, authors, and storytellers.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+            <div class="bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-white/50">
+                <div class="text-2xl mb-2">🎬</div>
+                <div class="font-semibold text-gray-900">Film Production</div>
+                <div class="text-sm text-gray-600">Movie posters, storyboards, concept art</div>
+            </div>
+            <div class="bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-white/50">
+                <div class="text-2xl mb-2">📚</div>
+                <div class="font-semibold text-gray-900">Publishing</div>
+                <div class="text-sm text-gray-600">Book covers, character illustrations</div>
+            </div>
+            <div class="bg-white/80 backdrop-blur-sm rounded-xl p-4 border border-white/50">
+                <div class="text-2xl mb-2">✍️</div>
+                <div class="font-semibold text-gray-900">Creative Writing</div>
+                <div class="text-sm text-gray-600">Story scenes, world building visuals</div>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- Generation Types Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                <i data-feather="image" class="w-5 h-5 mr-2 text-blue-600"></i>
+                Single Image Generator
+            </h3>
+            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">1 credit</span>
+        </div>
+        <p class="text-gray-600 text-sm mb-4">Generate high-quality images from a single prompt. Perfect for book covers, movie posters, or character designs.</p>
+        <button id="single-mode-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+            Select Single Mode
+        </button>
+    </div>
+    
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                <i data-feather="layers" class="w-5 h-5 mr-2 text-purple-600"></i>
+                Story Collection
+            </h3>
+            <span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">1 credit per scene</span>
+        </div>
+        <p class="text-gray-600 text-sm mb-4">Create multiple related scenes for your story, film, or book. Generate consistent character designs and settings.</p>
+        <button id="collection-mode-btn" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg transition-colors">
+            Select Collection Mode
+        </button>
     </div>
 </div>
 
@@ -22,18 +67,45 @@
     <div class="lg:col-span-3 space-y-6">
         <!-- Prompt Section -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <!-- Mode Selection -->
+            <div id="mode-selection" class="mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Generation Mode</h3>
+                    <div class="flex bg-gray-100 rounded-lg p-1">
+                        <button id="single-tab" class="mode-tab px-4 py-2 rounded-md text-sm font-medium transition-colors bg-white text-gray-900 shadow-sm">
+                            Single Image
+                        </button>
+                        <button id="collection-tab" class="mode-tab px-4 py-2 rounded-md text-sm font-medium transition-colors text-gray-600 hover:text-gray-900">
+                            Story Collection
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Quick Examples -->
             <div class="mb-6">
-                <h3 class="text-sm font-medium text-gray-700 mb-3">✨ Quick Examples</h3>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Epic cyberpunk city-scape movie poster with neon dragon">
-                        🐉 Cyberpunk Dragon
+                <h3 class="text-sm font-medium text-gray-700 mb-3">✨ Creative Examples</h3>
+                <div id="single-examples" class="flex flex-wrap gap-2">
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Epic movie poster for a sci-fi thriller featuring a mysterious character in a glowing cityscape">
+                        🎬 Sci-Fi Thriller Poster
                     </button>
-                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Minimalist forest landscape with misty mountains, concept art style">
-                        🌲 Misty Forest
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Fantasy book cover with an enchanted forest and magical creatures, mystical lighting">
+                        📚 Fantasy Book Cover
                     </button>
-                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Futuristic YouTube thumbnail with glowing text and tech elements">
-                        📱 Tech Thumbnail
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Character design sheet for a brave female protagonist in a steampunk adventure novel">
+                        👤 Character Design
+                    </button>
+                </div>
+                
+                <div id="collection-examples" class="flex flex-wrap gap-2 hidden">
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Opening scene of a detective story in 1940s noir style with rain and shadows">
+                        🕵️ Detective Story Scene 1
+                    </button>
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Romance novel scene with couple meeting in a cozy bookstore on a snowy day">
+                        💕 Romance Scene
+                    </button>
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Climactic battle scene for an epic fantasy with dragons and heroes">
+                        ⚔️ Epic Battle Scene
                     </button>
                 </div>
             </div>
@@ -43,7 +115,7 @@
                 <div>
                     <label for="prompt" class="flex items-center text-sm font-medium text-gray-700 mb-3">
                         <i data-feather="edit-3" class="w-4 h-4 mr-2"></i>
-                        Describe your image
+                        <span id="prompt-label">Describe your creative vision</span>
                     </label>
                     <div class="relative">
                         <textarea 
@@ -51,7 +123,7 @@
                             name="prompt" 
                             rows="4" 
                             class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none text-gray-900 placeholder-gray-500"
-                            placeholder="Describe your vision in detail... Try: 'Epic cyberpunk city-scape movie poster with neon dragon flying over skyscrapers'"
+                            placeholder="Describe your creative vision in detail... Try: 'Epic movie poster for a sci-fi thriller featuring a mysterious character in a glowing cityscape'"
                             maxlength="500"
                             required
                         ></textarea>
@@ -62,44 +134,85 @@
                     </div>
                     <div class="mt-2 flex items-center text-xs text-gray-500">
                         <i data-feather="info" class="w-3 h-3 mr-1"></i>
-                        <span>Be specific about style, colors, mood, and composition for best results</span>
+                        <span id="prompt-tip">Be specific about genre, mood, characters, and visual style for best results</span>
                     </div>
                 </div>
 
-                <!-- Style Selector -->
+                <!-- Creative Type Selector -->
                 <div>
-                    <label for="style" class="flex items-center text-sm font-medium text-gray-700 mb-3">
-                        <i data-feather="layout" class="w-4 h-4 mr-2"></i>
-                        Style & Format
+                    <label for="creative-type" class="flex items-center text-sm font-medium text-gray-700 mb-3">
+                        <i data-feather="grid" class="w-4 h-4 mr-2"></i>
+                        Creative Type
                     </label>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <label class="style-option cursor-pointer relative">
-                            <input type="radio" name="style" value="poster" class="sr-only" checked>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <label class="creative-type-option cursor-pointer relative">
+                            <input type="radio" name="creative-type" value="movie-poster" class="sr-only" checked>
                             <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
-                                <div class="text-2xl mb-2">📱</div>
-                                <div class="font-medium text-gray-900">Poster</div>
+                                <div class="text-2xl mb-2">🎬</div>
+                                <div class="font-medium text-gray-900">Movie Poster</div>
                                 <div class="text-xs text-gray-500">2:3 Portrait</div>
-                                <div class="text-xs text-gray-400">1024×1536</div>
+                                <div class="text-xs text-gray-400">Cinematic style</div>
                             </div>
                         </label>
-                        <label class="style-option cursor-pointer relative">
-                            <input type="radio" name="style" value="thumbnail" class="sr-only">
+                        <label class="creative-type-option cursor-pointer relative">
+                            <input type="radio" name="creative-type" value="book-cover" class="sr-only">
                             <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
-                                <div class="text-2xl mb-2">🖥️</div>
-                                <div class="font-medium text-gray-900">Thumbnail</div>
-                                <div class="text-xs text-gray-500">16:9 Landscape</div>
-                                <div class="text-xs text-gray-400">1440×810</div>
+                                <div class="text-2xl mb-2">📚</div>
+                                <div class="font-medium text-gray-900">Book Cover</div>
+                                <div class="text-xs text-gray-500">2:3 Portrait</div>
+                                <div class="text-xs text-gray-400">Publishing ready</div>
                             </div>
                         </label>
-                        <label class="style-option cursor-pointer relative">
-                            <input type="radio" name="style" value="concept" class="sr-only">
+                        <label class="creative-type-option cursor-pointer relative">
+                            <input type="radio" name="creative-type" value="character-design" class="sr-only">
                             <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
-                                <div class="text-2xl mb-2">🎨</div>
-                                <div class="font-medium text-gray-900">Concept Art</div>
+                                <div class="text-2xl mb-2">👤</div>
+                                <div class="font-medium text-gray-900">Character</div>
                                 <div class="text-xs text-gray-500">1:1 Square</div>
-                                <div class="text-xs text-gray-400">1024×1024</div>
+                                <div class="text-xs text-gray-400">Character sheet</div>
                             </div>
                         </label>
+                        <label class="creative-type-option cursor-pointer relative">
+                            <input type="radio" name="creative-type" value="scene-illustration" class="sr-only">
+                            <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
+                                <div class="text-2xl mb-2">🖼️</div>
+                                <div class="font-medium text-gray-900">Scene</div>
+                                <div class="text-xs text-gray-500">16:9 Landscape</div>
+                                <div class="text-xs text-gray-400">Story scene</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Story Collection Fields (Hidden by default) -->
+                <div id="collection-fields" class="hidden space-y-4">
+                    <div>
+                        <label for="story-title" class="flex items-center text-sm font-medium text-gray-700 mb-2">
+                            <i data-feather="book-open" class="w-4 h-4 mr-2"></i>
+                            Story/Project Title
+                        </label>
+                        <input 
+                            type="text" 
+                            id="story-title" 
+                            name="story-title"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                            placeholder="e.g., 'The Midnight Detective' or 'Project Starfall'"
+                        >
+                    </div>
+                    
+                    <div>
+                        <label for="scene-number" class="flex items-center text-sm font-medium text-gray-700 mb-2">
+                            <i data-feather="hash" class="w-4 h-4 mr-2"></i>
+                            Scene/Chapter Number
+                        </label>
+                        <input 
+                            type="number" 
+                            id="scene-number" 
+                            name="scene-number"
+                            min="1"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                            placeholder="1"
+                        >
                     </div>
                 </div>
 
@@ -291,16 +404,31 @@
             </div>
         </div>
 
-        <!-- Tips Card -->
+        <!-- Creative Tips Card -->
         <div class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
             <div class="flex items-center mb-3">
                 <i data-feather="zap" class="w-4 h-4 text-green-600 mr-2"></i>
-                <h3 class="text-sm font-medium text-green-900">Pro Tips</h3>
+                <h3 class="text-sm font-medium text-green-900">Creative Tips</h3>
             </div>
             <div class="space-y-2 text-xs text-green-800">
-                <p>• Be specific about colors, lighting, and mood</p>
-                <p>• Mention art style: "digital art", "oil painting", "photorealistic"</p>
-                <p>• Add camera details: "close-up", "wide shot", "macro"</p>
+                <p>• Include genre: "noir thriller", "fantasy epic", "romantic drama"</p>
+                <p>• Describe mood: "mysterious", "hopeful", "dark and moody"</p>
+                <p>• Add visual style: "cinematic", "painterly", "photorealistic"</p>
+                <p>• Mention key elements: characters, setting, time period</p>
+            </div>
+        </div>
+
+        <!-- Download Options Card -->
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-4">
+            <div class="flex items-center mb-3">
+                <i data-feather="download" class="w-4 h-4 text-amber-600 mr-2"></i>
+                <h3 class="text-sm font-medium text-amber-900">Export Options</h3>
+            </div>
+            <div class="space-y-2 text-xs text-amber-800">
+                <p>• High-quality PNG downloads</p>
+                <p>• Multiple format options</p>
+                <p>• Print-ready resolutions</p>
+                <p id="collection-export" class="hidden">• Story collection PDF export</p>
             </div>
         </div>
     </div>

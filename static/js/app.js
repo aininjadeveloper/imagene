@@ -4,6 +4,8 @@ class ImageGeneApp {
         this.history = JSON.parse(localStorage.getItem('imagegene_history') || '[]');
         this.isGenerating = false;
         this.currentCredits = 0;
+        this.currentMode = 'single'; // 'single' or 'collection'
+        this.currentCollection = [];
     }
 
     // Initialize the application
@@ -16,7 +18,8 @@ class ImageGeneApp {
         this.setupAdvancedToggle();
         this.updateStats();
         this.loadTheme();
-        this.updateStyleSelection('poster'); // Set default selection
+        this.updateCreativeTypeSelection('movie-poster'); // Set default selection
+        this.switchMode('single'); // Set default mode
     }
 
     // Load theme from localStorage
@@ -49,10 +52,25 @@ class ImageGeneApp {
             }
         });
 
-        // Style radio button changes
+        // Creative type radio button changes
         document.addEventListener('change', (e) => {
-            if (e.target.name === 'style') {
-                this.updateStyleSelection(e.target.value);
+            if (e.target.name === 'creative-type') {
+                this.updateCreativeTypeSelection(e.target.value);
+            }
+        });
+
+        // Mode tab clicks
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'single-tab') {
+                this.switchMode('single');
+            } else if (e.target.id === 'collection-tab') {
+                this.switchMode('collection');
+            } else if (e.target.id === 'single-mode-btn') {
+                this.switchMode('single');
+                document.getElementById('generate-form').scrollIntoView({ behavior: 'smooth' });
+            } else if (e.target.id === 'collection-mode-btn') {
+                this.switchMode('collection');
+                document.getElementById('generate-form').scrollIntoView({ behavior: 'smooth' });
             }
         });
 
@@ -129,10 +147,10 @@ class ImageGeneApp {
         }
     }
 
-    // Update style selection
-    updateStyleSelection(selectedValue) {
-        const styleOptions = document.querySelectorAll('.style-option');
-        styleOptions.forEach(option => {
+    // Update creative type selection
+    updateCreativeTypeSelection(selectedValue) {
+        const creativeTypeOptions = document.querySelectorAll('.creative-type-option');
+        creativeTypeOptions.forEach(option => {
             const input = option.querySelector('input[type="radio"]');
             const container = option.querySelector('div');
             
@@ -144,6 +162,65 @@ class ImageGeneApp {
                 container.classList.remove('border-primary-500', 'bg-primary-50');
             }
         });
+    }
+
+    // Switch between single and collection modes
+    switchMode(mode) {
+        this.currentMode = mode;
+        
+        // Update tab appearance
+        const singleTab = document.getElementById('single-tab');
+        const collectionTab = document.getElementById('collection-tab');
+        
+        if (mode === 'single') {
+            singleTab.classList.add('bg-white', 'text-gray-900', 'shadow-sm');
+            singleTab.classList.remove('text-gray-600');
+            collectionTab.classList.remove('bg-white', 'text-gray-900', 'shadow-sm');
+            collectionTab.classList.add('text-gray-600');
+        } else {
+            collectionTab.classList.add('bg-white', 'text-gray-900', 'shadow-sm');
+            collectionTab.classList.remove('text-gray-600');
+            singleTab.classList.remove('bg-white', 'text-gray-900', 'shadow-sm');
+            singleTab.classList.add('text-gray-600');
+        }
+        
+        // Show/hide relevant sections
+        const collectionFields = document.getElementById('collection-fields');
+        const singleExamples = document.getElementById('single-examples');
+        const collectionExamples = document.getElementById('collection-examples');
+        const collectionExport = document.getElementById('collection-export');
+        const generateBtn = document.getElementById('generate-btn');
+        const promptLabel = document.getElementById('prompt-label');
+        const promptTip = document.getElementById('prompt-tip');
+        
+        if (mode === 'collection') {
+            collectionFields.classList.remove('hidden');
+            singleExamples.classList.add('hidden');
+            collectionExamples.classList.remove('hidden');
+            collectionExport.classList.remove('hidden');
+            generateBtn.innerHTML = `
+                <i data-feather="layers" class="w-5 h-5"></i>
+                <span>Add to Collection</span>
+                <i data-feather="arrow-right" class="w-4 h-4"></i>
+            `;
+            promptLabel.textContent = 'Describe this scene/chapter';
+            promptTip.textContent = 'Describe the specific scene, including characters, setting, and mood';
+        } else {
+            collectionFields.classList.add('hidden');
+            singleExamples.classList.remove('hidden');
+            collectionExamples.classList.add('hidden');
+            collectionExport.classList.add('hidden');
+            generateBtn.innerHTML = `
+                <i data-feather="image" class="w-5 h-5"></i>
+                <span>Generate Image</span>
+                <i data-feather="arrow-right" class="w-4 h-4"></i>
+            `;
+            promptLabel.textContent = 'Describe your creative vision';
+            promptTip.textContent = 'Be specific about genre, mood, characters, and visual style for best results';
+        }
+        
+        // Re-initialize feather icons
+        feather.replace();
     }
 
     // Clear history
@@ -241,7 +318,22 @@ class ImageGeneApp {
         if (this.isGenerating) return;
 
         const formData = new FormData(e.target);
-        const data = Object.fromEntries(formData.entries());
+        const data = {
+            prompt: formData.get('prompt'),
+            creative_type: document.querySelector('input[name="creative-type"]:checked')?.value || 'movie-poster',
+            mode: this.currentMode,
+            negative_prompt: formData.get('negative_prompt') || '',
+            guidance_scale: parseFloat(formData.get('guidance_scale')) || 7,
+            steps: parseInt(formData.get('steps')) || 30,
+            seed: formData.get('seed') || null,
+            num_images: parseInt(formData.get('num_images')) || 1
+        };
+        
+        // Add collection mode specific data
+        if (this.currentMode === 'collection') {
+            data.story_title = formData.get('story-title') || '';
+            data.scene_number = parseInt(formData.get('scene-number')) || 1;
+        }
 
         // Validate prompt
         if (!data.prompt || data.prompt.trim().length === 0) {
@@ -272,7 +364,10 @@ class ImageGeneApp {
             // Add to history
             this.addToHistory({
                 prompt: data.prompt,
-                style: data.style,
+                creative_type: data.creative_type,
+                mode: data.mode,
+                story_title: data.story_title,
+                scene_number: data.scene_number,
                 images: result.images,
                 timestamp: Date.now()
             });
@@ -359,7 +454,7 @@ class ImageGeneApp {
             <div class="p-4">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs text-gray-500 font-medium">Image ${index + 1}</span>
-                    <span class="text-xs text-gray-400">${image.params.style}</span>
+                    <span class="text-xs text-gray-400">${image.params.creative_type?.replace('-', ' ') || 'single'}</span>
                 </div>
                 <div class="space-y-2">
                     <button 
