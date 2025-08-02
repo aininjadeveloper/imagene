@@ -1,60 +1,123 @@
-# ImageGene - AI Text-to-Image Generator
+# ImageGene - Professional AI Image Generator
 
-ImageGene is a modern Flask web application that generates high-quality images from text prompts using DeepInfra's Stable Diffusion XL API. It's optimized for creating posters, YouTube thumbnails, and concept art with different aspect ratios.
+<div align="center">
 
-## Features
+![ImageGene](https://img.shields.io/badge/ImageGene-AI%20Generator-red?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3.11+-blue?style=for-the-badge)
+![Flask](https://img.shields.io/badge/Flask-2.3+-green?style=for-the-badge)
+![Stable Diffusion](https://img.shields.io/badge/SD-3.5%20Medium-purple?style=for-the-badge)
 
-- **Text-to-Image Generation**: Create stunning images from descriptive text prompts
-- **Multiple Aspect Ratios**: 
-  - Poster (2:3 Portrait) - 1024×1536
-  - YouTube Thumbnail (16:9) - 1440×810  
-  - Concept Art (1:1 Square) - 1024×1024
-- **Advanced Controls**: Fine-tune generation with guidance scale, steps, negative prompts, and seeds
-- **Image Upscaling**: 2x upscaling using Real-ESRGAN
-- **History Management**: Keep track of your last 10 generations with localStorage
-- **Credit System**: Built-in credit tracking for future monetization
-- **Responsive Design**: Beautiful, mobile-friendly interface using Tailwind CSS
+**Create stunning AI-generated images from text descriptions**
 
-## Quick Start
+[🚀 Live Demo](#) | [📖 Documentation](#features) | [💡 Examples](#examples)
+
+</div>
+
+---
+
+## ✨ Features
+
+### 🎨 **Advanced Image Generation**
+- **Latest AI Model**: Powered by Stable Diffusion 3.5 Medium for superior quality
+- **Multiple Formats**: Optimized for posters, YouTube thumbnails, and concept art
+- **Smart Prompting**: Advanced prompt engineering with negative prompts and style controls
+- **High Quality**: Generate images up to 1440×810 resolution
+
+### 🖥️ **Professional Interface**
+- **Modern Design**: Clean, responsive interface inspired by professional design tools
+- **Dark/Light Themes**: Adaptive theming for comfortable use
+- **Interactive Examples**: One-click prompt examples to get started quickly
+- **Real-time Feedback**: Live character counting and generation progress
+
+### 📊 **User Experience**
+- **Smart History**: Automatic saving of your last 10 generations with replay functionality
+- **Statistics Tracking**: Monitor your creative output and credit usage
+- **Helpful Guidance**: Built-in tips and comprehensive help system
+- **Mobile Friendly**: Fully responsive design that works on all devices
+
+### ⚡ **Performance & Reliability**
+- **Fast Generation**: Typical generation time of 5-15 seconds
+- **Error Handling**: Robust error handling with informative messages
+- **Session Management**: Secure session handling with credit tracking
+- **Auto-saving**: Never lose your creations with automatic local storage
+
+## 🚀 Quick Start
 
 ### Prerequisites
 
-- Python 3.11+
-- DeepInfra API token ([Get one here](https://deepinfra.com/))
+- Python 3.11 or higher
+- DeepInfra API account ([Sign up free](https://deepinfra.com/))
 
 ### Installation
 
-1. **Clone or download the project files**
-
-2. **Install dependencies**:
+1. **Clone the repository**
    ```bash
-   pip install flask requests python-dotenv
+   git clone <repository-url>
+   cd imagegene
    ```
 
-3. **Set up environment variables**:
+2. **Install dependencies**
+   ```bash
+   pip install flask requests python-dotenv
+   # Or use requirements if available:
+   # pip install -r requirements.txt
+   ```
+
+3. **Configure environment**
    ```bash
    cp .env.template .env
    ```
    
-   Edit `.env` and add your DeepInfra token:
-   ```
-   DEEPINFRA_TOKEN=your_actual_token_here
-   SESSION_SECRET=your-secure-session-secret
+   Edit `.env` with your credentials:
+   ```env
+   DEEPINFRA_TOKEN=your_actual_deepinfra_token_here
+   SESSION_SECRET=your-secure-random-session-secret
    ```
 
-4. **Run the application**:
+4. **Start the application**
    ```bash
    python app.py
    ```
 
-5. **Open your browser** and go to `http://localhost:5000`
+5. **Open in browser**
+   
+   Navigate to `http://localhost:5000` and start creating!
 
-## Environment Variables
+## 🎯 Usage Examples {#examples}
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DEEPINFRA_TOKEN` | Yes | Your DeepInfra API token |
-| `SESSION_SECRET` | Yes | Secret key for Flask sessions |
+### Basic Image Generation
+```text
+"Epic cyberpunk city-scape movie poster with neon dragon flying over skyscrapers"
+```
 
-## Project Structure
+### Advanced Prompting
+```text
+"Minimalist forest landscape with misty mountains, digital art style, soft lighting, serene mood, muted green and blue tones"
+```
+
+### Style-Specific Prompts
+```text
+Poster: "Movie poster style, dramatic lighting, bold typography space"
+Thumbnail: "YouTube thumbnail, bright colors, clear focal point, text overlay ready"
+Concept Art: "Game concept art, detailed environment, fantasy setting"
+```
+
+## 🛠️ Configuration
+
+### Environment Variables
+
+| Variable | Required | Description | Default |
+|----------|----------|-------------|---------|
+| `DEEPINFRA_TOKEN` | ✅ | Your DeepInfra API token | - |
+| `SESSION_SECRET` | ✅ | Flask session secret key | - |
+
+### Supported Image Formats
+
+| Format | Dimensions | Best For |
+|--------|------------|----------|
+| **Poster** | 1024×1536 (2:3) | Movie posters, book covers, wall art |
+| **Thumbnail** | 1440×810 (16:9) | YouTube thumbnails, social media banners |
+| **Concept Art** | 1024×1024 (1:1) | Game art, character design, icons |
+
+## 🏗️ Project Architecture
 

@@ -1,45 +1,106 @@
 {% extends "base.html" %}
 
 {% block content %}
+<!-- Welcome Section -->
+<div class="bg-gradient-to-r from-primary-50 to-purple-50 border border-primary-100 rounded-xl p-6 mb-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-900 mb-2">Create Stunning Images with AI</h2>
+            <p class="text-gray-600">Generate high-quality posters, thumbnails, and concept art from text descriptions.</p>
+        </div>
+        <div class="hidden md:block">
+            <div class="flex items-center space-x-2 text-sm text-gray-500">
+                <i data-feather="trending-up" class="w-4 h-4"></i>
+                <span>Powered by Stable Diffusion 3.5</span>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
     <!-- Main Generator Panel -->
     <div class="lg:col-span-3 space-y-6">
         <!-- Prompt Section -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <form id="generate-form" class="space-y-4">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <!-- Quick Examples -->
+            <div class="mb-6">
+                <h3 class="text-sm font-medium text-gray-700 mb-3">✨ Quick Examples</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Epic cyberpunk city-scape movie poster with neon dragon">
+                        🐉 Cyberpunk Dragon
+                    </button>
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Minimalist forest landscape with misty mountains, concept art style">
+                        🌲 Misty Forest
+                    </button>
+                    <button type="button" class="example-prompt bg-gray-100 hover:bg-primary-100 text-gray-700 hover:text-primary-700 px-3 py-1.5 rounded-full text-sm transition-colors" data-prompt="Futuristic YouTube thumbnail with glowing text and tech elements">
+                        📱 Tech Thumbnail
+                    </button>
+                </div>
+            </div>
+            
+            <form id="generate-form" class="space-y-5">
                 <!-- Prompt Input -->
                 <div>
-                    <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="prompt" class="flex items-center text-sm font-medium text-gray-700 mb-3">
+                        <i data-feather="edit-3" class="w-4 h-4 mr-2"></i>
                         Describe your image
                     </label>
-                    <textarea 
-                        id="prompt" 
-                        name="prompt" 
-                        rows="4" 
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
-                        placeholder="Epic cyberpunk city-scape movie poster with neon dragon"
-                        maxlength="500"
-                        required
-                    ></textarea>
-                    <div class="mt-1 text-sm text-gray-500">
-                        <span id="char-count">0</span>/500 characters
+                    <div class="relative">
+                        <textarea 
+                            id="prompt" 
+                            name="prompt" 
+                            rows="4" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none text-gray-900 placeholder-gray-500"
+                            placeholder="Describe your vision in detail... Try: 'Epic cyberpunk city-scape movie poster with neon dragon flying over skyscrapers'"
+                            maxlength="500"
+                            required
+                        ></textarea>
+                        <div class="absolute bottom-3 right-3 flex items-center space-x-2">
+                            <span id="char-count" class="text-xs text-gray-400">0</span>
+                            <span class="text-xs text-gray-300">/500</span>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-center text-xs text-gray-500">
+                        <i data-feather="info" class="w-3 h-3 mr-1"></i>
+                        <span>Be specific about style, colors, mood, and composition for best results</span>
                     </div>
                 </div>
 
                 <!-- Style Selector -->
                 <div>
-                    <label for="style" class="block text-sm font-medium text-gray-700 mb-2">
-                        Style & Aspect Ratio
+                    <label for="style" class="flex items-center text-sm font-medium text-gray-700 mb-3">
+                        <i data-feather="layout" class="w-4 h-4 mr-2"></i>
+                        Style & Format
                     </label>
-                    <select 
-                        id="style" 
-                        name="style" 
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                    >
-                        <option value="poster">📱 Poster (2:3 Portrait) - 1024×1536</option>
-                        <option value="thumbnail">🖥️ YouTube Thumbnail (16:9) - 1440×810</option>
-                        <option value="concept">🎨 Concept Art (1:1 Square) - 1024×1024</option>
-                    </select>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <label class="style-option cursor-pointer relative">
+                            <input type="radio" name="style" value="poster" class="sr-only" checked>
+                            <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
+                                <div class="text-2xl mb-2">📱</div>
+                                <div class="font-medium text-gray-900">Poster</div>
+                                <div class="text-xs text-gray-500">2:3 Portrait</div>
+                                <div class="text-xs text-gray-400">1024×1536</div>
+                            </div>
+                        </label>
+                        <label class="style-option cursor-pointer relative">
+                            <input type="radio" name="style" value="thumbnail" class="sr-only">
+                            <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
+                                <div class="text-2xl mb-2">🖥️</div>
+                                <div class="font-medium text-gray-900">Thumbnail</div>
+                                <div class="text-xs text-gray-500">16:9 Landscape</div>
+                                <div class="text-xs text-gray-400">1440×810</div>
+                            </div>
+                        </label>
+                        <label class="style-option cursor-pointer relative">
+                            <input type="radio" name="style" value="concept" class="sr-only">
+                            <div class="border-2 border-gray-200 rounded-xl p-4 text-center hover:border-primary-300 transition-colors">
+                                <div class="text-2xl mb-2">🎨</div>
+                                <div class="font-medium text-gray-900">Concept Art</div>
+                                <div class="text-xs text-gray-500">1:1 Square</div>
+                                <div class="text-xs text-gray-400">1024×1024</div>
+                            </div>
+                        </label>
+                    </div>
                 </div>
 
                 <!-- Advanced Settings Toggle -->
@@ -155,39 +216,91 @@
                 </div>
 
                 <!-- Generate Button -->
-                <div class="pt-4">
+                <div class="pt-6">
                     <button 
                         type="submit" 
                         id="generate-btn"
-                        class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-6 rounded-lg transition-colors flex items-center justify-center space-x-2"
+                        class="w-full bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-200 flex items-center justify-center space-x-3 shadow-lg hover:shadow-xl transform hover:scale-[1.02]"
                     >
                         <i data-feather="image" class="w-5 h-5"></i>
                         <span>Generate Images</span>
+                        <i data-feather="arrow-right" class="w-4 h-4"></i>
                     </button>
+                    <div class="mt-2 text-center text-xs text-gray-500">
+                        ⚡ Usually takes 5-15 seconds
+                    </div>
                 </div>
             </form>
         </div>
 
         <!-- Generated Images Gallery -->
-        <div id="gallery-section" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hidden">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Generated Images</h2>
-            <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div id="gallery-section" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold text-gray-900 flex items-center">
+                    <i data-feather="image" class="w-5 h-5 mr-2"></i>
+                    Your Creations
+                </h2>
+                <div class="flex items-center space-x-2 text-sm text-gray-500">
+                    <i data-feather="download" class="w-4 h-4"></i>
+                    <span>Click to download</span>
+                </div>
+            </div>
+            <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 <!-- Images will be inserted here -->
             </div>
         </div>
     </div>
 
     <!-- History Sidebar -->
-    <div class="lg:col-span-1">
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <i data-feather="clock" class="w-5 h-5 mr-2"></i>
-                History
-            </h2>
+    <div class="lg:col-span-1 space-y-6">
+        <!-- Stats Card -->
+        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-medium text-blue-900">Your Stats</h3>
+                <i data-feather="bar-chart-2" class="w-4 h-4 text-blue-600"></i>
+            </div>
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-blue-700">Images Created</span>
+                    <span id="total-images" class="font-medium text-blue-900">0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-blue-700">Credits Used</span>
+                    <span id="credits-used" class="font-medium text-blue-900">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- History -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900 flex items-center">
+                    <i data-feather="clock" class="w-5 h-5 mr-2"></i>
+                    Recent
+                </h2>
+                <button id="clear-history" class="text-xs text-gray-500 hover:text-red-600 transition-colors">
+                    Clear All
+                </button>
+            </div>
             <div id="history-list" class="space-y-3">
                 <div class="text-sm text-gray-500 text-center py-8">
-                    No images generated yet
+                    <i data-feather="image" class="w-8 h-8 mx-auto mb-2 text-gray-400"></i>
+                    <p>No images generated yet</p>
+                    <p class="text-xs mt-1">Your creations will appear here</p>
                 </div>
+            </div>
+        </div>
+
+        <!-- Tips Card -->
+        <div class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
+            <div class="flex items-center mb-3">
+                <i data-feather="zap" class="w-4 h-4 text-green-600 mr-2"></i>
+                <h3 class="text-sm font-medium text-green-900">Pro Tips</h3>
+            </div>
+            <div class="space-y-2 text-xs text-green-800">
+                <p>• Be specific about colors, lighting, and mood</p>
+                <p>• Mention art style: "digital art", "oil painting", "photorealistic"</p>
+                <p>• Add camera details: "close-up", "wide shot", "macro"</p>
             </div>
         </div>
     </div>

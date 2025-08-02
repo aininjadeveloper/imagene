@@ -37,26 +37,42 @@
     <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
     
     <!-- Header -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 backdrop-blur-sm bg-white/90">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
-                <div class="flex items-center">
-                    <h1 class="text-2xl font-bold text-gray-900">
-                        <span class="text-primary-600">Image</span>Gene
-                    </h1>
-                    <span class="ml-3 px-2 py-1 text-xs bg-primary-100 text-primary-700 rounded-full">
-                        AI Generator
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
+                        </h1>
+                    </div>
+                    <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-gradient-to-r from-primary-100 to-purple-100 text-primary-700 rounded-full font-medium">
+                        ✨ AI-Powered Image Generator
                     </span>
                 </div>
                 
-                <!-- Credits Display -->
-                <div class="flex items-center space-x-4">
-                    <div class="flex items-center space-x-2 bg-gray-100 px-3 py-1 rounded-full">
-                        <i data-feather="zap" class="w-4 h-4 text-yellow-500"></i>
-                        <span id="credits-display" class="text-sm font-medium text-gray-700">
+                <!-- Header Actions -->
+                <div class="flex items-center space-x-3">
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i data-feather="moon" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <!-- Credits Display -->
+                    <div class="flex items-center space-x-2 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 px-3 py-1.5 rounded-full">
+                        <i data-feather="zap" class="w-4 h-4 text-yellow-600"></i>
+                        <span id="credits-display" class="text-sm font-medium text-yellow-800">
                             Loading...
                         </span>
                     </div>
+                    
+                    <!-- Help Button -->
+                    <button id="help-btn" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i data-feather="help-circle" class="w-4 h-4"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -69,10 +85,94 @@
 
     <!-- Loading Overlay -->
     <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
-        <div class="flex items-center justify-center h-full">
-            <div class="bg-white rounded-lg p-8 flex items-center space-x-4">
-                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-                <span class="text-lg font-medium text-gray-900">Generating images...</span>
+        <div class="flex items-center justify-center h-full p-4">
+            <div class="bg-white rounded-xl p-8 flex items-center space-x-4 shadow-2xl">
+                <div class="relative">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                    <div class="absolute inset-0 rounded-full border-2 border-primary-200"></div>
+                </div>
+                <div>
+                    <div class="text-lg font-medium text-gray-900">Creating your image...</div>
+                    <div class="text-sm text-gray-500 mt-1">This usually takes 5-15 seconds</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center h-full p-4">
+            <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-semibold text-gray-900">ImageGene Help</h2>
+                        <button id="close-help" class="text-gray-400 hover:text-gray-600">
+                            <i data-feather="x" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="font-medium text-gray-900 mb-2">✨ Getting Started</h3>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• Enter a detailed description of your desired image</li>
+                                <li>• Choose your format: Poster, Thumbnail, or Concept Art</li>
+                                <li>• Click "Generate Images" and wait 5-15 seconds</li>
+                                <li>• Download your creations in high quality</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 class="font-medium text-gray-900 mb-2">🎨 Writing Better Prompts</h3>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• Be specific about style: "digital art", "oil painting", "photorealistic"</li>
+                                <li>• Describe lighting: "soft lighting", "dramatic shadows", "golden hour"</li>
+                                <li>• Add mood: "mysterious", "cheerful", "epic", "serene"</li>
+                                <li>• Include colors: "vibrant blue", "warm tones", "monochrome"</li>
+                                <li>• Specify composition: "close-up", "wide shot", "bird's eye view"</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 class="font-medium text-gray-900 mb-2">📐 Format Guide</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                    <div class="text-lg mb-1">📱</div>
+                                    <div class="font-medium text-sm">Poster</div>
+                                    <div class="text-xs text-gray-500">Perfect for movie posters, book covers, wall art</div>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                    <div class="text-lg mb-1">🖥️</div>
+                                    <div class="font-medium text-sm">Thumbnail</div>
+                                    <div class="text-xs text-gray-500">Great for YouTube, social media, banners</div>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                    <div class="text-lg mb-1">🎨</div>
+                                    <div class="font-medium text-sm">Concept Art</div>
+                                    <div class="text-xs text-gray-500">Ideal for game art, character design, icons</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="font-medium text-gray-900 mb-2">💡 Advanced Tips</h3>
+                            <ul class="text-sm text-gray-600 space-y-1">
+                                <li>• Use negative prompts to exclude unwanted elements</li>
+                                <li>• Experiment with different guidance scales for varied results</li>
+                                <li>• Save seeds from images you like for similar results</li>
+                                <li>• Higher steps = more detail but longer generation time</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-primary-50 p-4 rounded-lg">
+                            <div class="flex items-center mb-2">
+                                <i data-feather="zap" class="w-4 h-4 text-primary-600 mr-2"></i>
+                                <span class="font-medium text-primary-900">Credits System</span>
+                            </div>
+                            <p class="text-sm text-primary-800">Each image generation costs 1 credit. You start with 100 free credits to explore and create!</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

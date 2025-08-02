@@ -14,6 +14,22 @@ class ImageGeneApp {
         this.setupCharacterCounter();
         this.setupSliders();
         this.setupAdvancedToggle();
+        this.updateStats();
+        this.loadTheme();
+        this.updateStyleSelection('poster'); // Set default selection
+    }
+
+    // Load theme from localStorage
+    loadTheme() {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.body.classList.add('dark');
+            const themeIcon = document.querySelector('#theme-toggle i');
+            if (themeIcon) {
+                themeIcon.setAttribute('data-feather', 'sun');
+                feather.replace();
+            }
+        }
     }
 
     // Setup event listeners
@@ -23,6 +39,45 @@ class ImageGeneApp {
         if (form) {
             form.addEventListener('submit', (e) => this.handleGenerate(e));
         }
+
+        // Example prompt clicks
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.example-prompt')) {
+                const prompt = e.target.closest('.example-prompt').dataset.prompt;
+                document.getElementById('prompt').value = prompt;
+                this.updateCharacterCount();
+            }
+        });
+
+        // Style radio button changes
+        document.addEventListener('change', (e) => {
+            if (e.target.name === 'style') {
+                this.updateStyleSelection(e.target.value);
+            }
+        });
+
+        // Clear history
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'clear-history') {
+                this.clearHistory();
+            }
+        });
+
+        // Theme toggle
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#theme-toggle')) {
+                this.toggleTheme();
+            }
+        });
+
+        // Help modal
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#help-btn')) {
+                this.showHelpModal();
+            } else if (e.target.closest('#close-help') || (e.target.id === 'help-modal' && e.target === e.currentTarget)) {
+                this.hideHelpModal();
+            }
+        });
 
         // History item clicks
         document.addEventListener('click', (e) => {
@@ -50,15 +105,93 @@ class ImageGeneApp {
         
         if (promptTextarea && charCount) {
             promptTextarea.addEventListener('input', () => {
-                const count = promptTextarea.value.length;
-                charCount.textContent = count;
-                
-                if (count > 450) {
-                    charCount.classList.add('text-red-500');
-                } else {
-                    charCount.classList.remove('text-red-500');
-                }
+                this.updateCharacterCount();
             });
+        }
+    }
+
+    // Update character count
+    updateCharacterCount() {
+        const promptTextarea = document.getElementById('prompt');
+        const charCount = document.getElementById('char-count');
+        
+        if (promptTextarea && charCount) {
+            const count = promptTextarea.value.length;
+            charCount.textContent = count;
+            
+            if (count > 450) {
+                charCount.classList.add('text-red-500');
+                charCount.classList.remove('text-gray-400');
+            } else {
+                charCount.classList.remove('text-red-500');
+                charCount.classList.add('text-gray-400');
+            }
+        }
+    }
+
+    // Update style selection
+    updateStyleSelection(selectedValue) {
+        const styleOptions = document.querySelectorAll('.style-option');
+        styleOptions.forEach(option => {
+            const input = option.querySelector('input[type="radio"]');
+            const container = option.querySelector('div');
+            
+            if (input.value === selectedValue) {
+                container.classList.remove('border-gray-200');
+                container.classList.add('border-primary-500', 'bg-primary-50');
+            } else {
+                container.classList.add('border-gray-200');
+                container.classList.remove('border-primary-500', 'bg-primary-50');
+            }
+        });
+    }
+
+    // Clear history
+    clearHistory() {
+        if (confirm('Are you sure you want to clear all history?')) {
+            this.history = [];
+            localStorage.removeItem('imagegene_history');
+            this.loadHistory();
+            this.updateStats();
+            this.showToast('History cleared', 'info');
+        }
+    }
+
+    // Toggle theme
+    toggleTheme() {
+        const body = document.body;
+        const isDark = body.classList.contains('dark');
+        
+        if (isDark) {
+            body.classList.remove('dark');
+            localStorage.setItem('theme', 'light');
+        } else {
+            body.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
+        }
+        
+        // Update theme toggle icon
+        const themeIcon = document.querySelector('#theme-toggle i');
+        if (themeIcon) {
+            themeIcon.setAttribute('data-feather', isDark ? 'moon' : 'sun');
+            feather.replace();
+        }
+    }
+
+    // Update stats
+    updateStats() {
+        const totalImages = document.getElementById('total-images');
+        const creditsUsed = document.getElementById('credits-used');
+        
+        if (totalImages) {
+            const imageCount = this.history.reduce((total, item) => total + item.images.length, 0);
+            totalImages.textContent = imageCount;
+        }
+        
+        if (creditsUsed) {
+            const initialCredits = 100;
+            const usedCredits = initialCredits - this.currentCredits;
+            creditsUsed.textContent = Math.max(0, usedCredits);
         }
     }
 
@@ -147,6 +280,7 @@ class ImageGeneApp {
             // Update credits
             this.currentCredits = result.credits_left;
             this.updateCreditsDisplay();
+            this.updateStats();
 
             this.showToast('Images generated successfully!', 'success');
 
@@ -210,40 +344,50 @@ class ImageGeneApp {
     // Create image card element
     createImageCard(image, index) {
         const card = document.createElement('div');
-        card.className = 'image-card bg-gray-50 rounded-lg p-4 border border-gray-200';
+        card.className = 'image-card bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-200';
         
         card.innerHTML = `
-            <div class="aspect-square mb-3 overflow-hidden rounded-lg bg-white">
+            <div class="aspect-square overflow-hidden bg-gray-100 relative group">
                 <img 
                     src="${image.url}" 
                     alt="Generated image ${index + 1}"
-                    class="w-full h-full object-cover"
+                    class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                     loading="lazy"
                 >
+                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-200"></div>
             </div>
-            <div class="space-y-2">
-                <div class="flex space-x-2">
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs text-gray-500 font-medium">Image ${index + 1}</span>
+                    <span class="text-xs text-gray-400">${image.params.style}</span>
+                </div>
+                <div class="space-y-2">
                     <button 
-                        class="download-btn flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors"
+                        class="download-btn w-full bg-primary-600 hover:bg-primary-700 text-white text-sm py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors font-medium"
                         data-image-id="${image.id}"
                     >
                         <i data-feather="download" class="w-4 h-4"></i>
-                        <span>Download</span>
+                        <span>Download PNG</span>
                     </button>
-                    <button 
-                        class="upscale-btn bg-green-600 hover:bg-green-700 text-white text-sm py-2 px-3 rounded-lg flex items-center justify-center transition-colors"
-                        data-image-id="${image.id}"
-                        title="Upscale 2x (2 credits)"
-                    >
-                        <i data-feather="maximize" class="w-4 h-4"></i>
-                    </button>
-                    <button 
-                        class="regenerate-btn bg-gray-600 hover:bg-gray-700 text-white text-sm py-2 px-3 rounded-lg flex items-center justify-center transition-colors"
-                        data-params='${JSON.stringify(image.params)}'
-                        title="Regenerate with new seed"
-                    >
-                        <i data-feather="refresh-cw" class="w-4 h-4"></i>
-                    </button>
+                    <div class="flex space-x-2">
+                        <button 
+                            class="upscale-btn flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors"
+                            data-image-id="${image.id}"
+                            title="Upscale feature temporarily unavailable"
+                            disabled
+                        >
+                            <i data-feather="maximize" class="w-3 h-3"></i>
+                            <span>Upscale</span>
+                        </button>
+                        <button 
+                            class="regenerate-btn flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors"
+                            data-params='${JSON.stringify(image.params)}'
+                            title="Regenerate with new seed"
+                        >
+                            <i data-feather="refresh-cw" class="w-3 h-3"></i>
+                            <span>Retry</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         `;
@@ -252,6 +396,24 @@ class ImageGeneApp {
         setTimeout(() => feather.replace(), 0);
 
         return card;
+    }
+
+    // Show help modal
+    showHelpModal() {
+        const modal = document.getElementById('help-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    // Hide help modal
+    hideHelpModal() {
+        const modal = document.getElementById('help-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
     }
 
     // Download image
