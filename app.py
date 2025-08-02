@@ -40,11 +40,9 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 db.init_app(app)
 
 with app.app_context():
-    # Import and initialize models after db initialization
-    from models import init_models
-    models = init_models(db)
-    # Store models in app for global access
-    app.models = models
+    # Make sure to import the models here or their tables won't be created
+    import models
+    
     db.create_all()
 
 # Import authentication after app creation

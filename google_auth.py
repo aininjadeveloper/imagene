@@ -14,11 +14,9 @@ GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configura
 
 # Dynamic redirect URL based on environment
 def get_redirect_url():
+    # Always use REPLIT_DEV_DOMAIN for consistency with Google OAuth setup
     if os.environ.get('REPLIT_DEV_DOMAIN'):
         return f'https://{os.environ["REPLIT_DEV_DOMAIN"]}/auth/google/callback'
-    elif os.environ.get('REPLIT_DOMAINS'):
-        domain = os.environ['REPLIT_DOMAINS'].split(',')[0]
-        return f'https://{domain}/auth/google/callback'
     else:
         return 'http://localhost:5000/auth/google/callback'
 
