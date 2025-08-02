@@ -7,8 +7,8 @@ from typing import Dict, List, Optional, Any
 class ImageService:
     def __init__(self):
         self.api_key = os.getenv('DEEPINFRA_TOKEN', 'your_token_here')
-        self.base_url = "https://api.deepinfra.com/v1/inference"
-        self.diffusion_model = "stabilityai/stable-diffusion-xl-base-1.0"
+        self.base_url = "https://api.deepinfra.com/v1/openai/images/generations"
+        self.diffusion_model = "stabilityai/sd3.5-medium"  # Updated to latest available model
         self.upscale_model = "real-esrgan/RealESRGAN_x4plus"
         
         if self.api_key == 'your_token_here':
@@ -24,23 +24,25 @@ class ImageService:
                        seed: Optional[int] = None,
                        num_images: int = 1) -> Dict[str, Any]:
         """
-        Generate images using DeepInfra's Stable Diffusion XL API
+        Generate images using DeepInfra's SD3.5 API with OpenAI-compatible format
         """
         try:
             # Generate random seed if not provided
             if seed is None:
                 seed = random.randint(0, 2**32 - 1)
             
-            # Prepare request payload
+            # Build full prompt with negative prompt if provided
+            full_prompt = prompt
+            if negative_prompt:
+                full_prompt += f". Negative: {negative_prompt}"
+            
+            # Prepare request payload for OpenAI-compatible API
             payload = {
-                "prompt": prompt,
-                "negative_prompt": negative_prompt,
-                "width": width,
-                "height": height,
-                "guidance_scale": guidance_scale,
-                "num_inference_steps": steps,
-                "seed": seed,
-                "num_images_per_prompt": num_images
+                "prompt": full_prompt,
+                "model": self.diffusion_model,
+                "size": f"{width}x{height}",
+                "n": num_images,
+                "response_format": "b64_json"
             }
             
             headers = {
@@ -48,12 +50,10 @@ class ImageService:
                 "Authorization": f"Bearer {self.api_key}"
             }
             
-            url = f"{self.base_url}/{self.diffusion_model}"
-            
-            logging.info(f"Making request to: {url}")
+            logging.info(f"Making request to: {self.base_url}")
             logging.info(f"Payload: {payload}")
             
-            response = requests.post(url, json=payload, headers=headers, timeout=120)
+            response = requests.post(self.base_url, json=payload, headers=headers, timeout=120)
             
             if response.status_code != 200:
                 error_msg = f"API request failed with status {response.status_code}: {response.text}"
@@ -62,14 +62,17 @@ class ImageService:
             
             result = response.json()
             
-            # Extract base64 images from response
-            if "images" in result:
-                images = result["images"]
-            elif "outputs" in result:
-                images = result["outputs"]
-            else:
-                # Handle different response formats
-                images = [result.get("image", "")]
+            # Extract base64 images from OpenAI-compatible response
+            images = []
+            if "data" in result:
+                for item in result["data"]:
+                    if "b64_json" in item:
+                        images.append(item["b64_json"])
+            
+            if not images:
+                error_msg = "No images returned from API"
+                logging.error(error_msg)
+                return {"error": error_msg}
             
             return {
                 "images": images,
@@ -94,55 +97,8 @@ class ImageService:
     
     def upscale_image(self, image_base64: str) -> Dict[str, Any]:
         """
-        Upscale image using DeepInfra's Real-ESRGAN API
+        Upscale image - currently disabled as DeepInfra no longer offers Real-ESRGAN
         """
-        try:
-            payload = {
-                "image": image_base64,
-                "scale": 2
-            }
-            
-            headers = {
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}"
-            }
-            
-            url = f"{self.base_url}/{self.upscale_model}"
-            
-            logging.info(f"Making upscale request to: {url}")
-            
-            response = requests.post(url, json=payload, headers=headers, timeout=180)
-            
-            if response.status_code != 200:
-                error_msg = f"Upscale API request failed with status {response.status_code}: {response.text}"
-                logging.error(error_msg)
-                return {"error": error_msg}
-            
-            result = response.json()
-            
-            # Extract upscaled image
-            if "image" in result:
-                upscaled_image = result["image"]
-            elif "output" in result:
-                upscaled_image = result["output"]
-            else:
-                error_msg = "Unexpected response format from upscale API"
-                logging.error(error_msg)
-                return {"error": error_msg}
-            
-            return {"image": upscaled_image}
-            
-        except requests.exceptions.Timeout:
-            error_msg = "Upscale request timed out. Please try again."
-            logging.error(error_msg)
-            return {"error": error_msg}
-        
-        except requests.exceptions.RequestException as e:
-            error_msg = f"Network error during upscale: {str(e)}"
-            logging.error(error_msg)
-            return {"error": error_msg}
-        
-        except Exception as e:
-            error_msg = f"Unexpected error during upscale: {str(e)}"
-            logging.error(error_msg)
-            return {"error": error_msg}
+        error_msg = "Image upscaling is temporarily unavailable. DeepInfra no longer supports Real-ESRGAN. We're working on an alternative solution."
+        logging.warning(error_msg)
+        return {"error": error_msg}
