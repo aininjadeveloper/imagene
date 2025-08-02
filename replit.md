@@ -1,6 +1,6 @@
 # Overview
 
-ImageGene is a professional Flask-based web application that generates high-quality AI-powered images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. The application is designed for creating specific types of visual content including posters, YouTube thumbnails, and concept art with predefined aspect ratios. It features a modern single-page interface with real-time image generation, comprehensive history tracking, statistics dashboard, dark/light themes, and professional UI components matching the quality of modern AI applications.
+ImageGene is a simplified Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. The application focuses on ease of use without authentication requirements, allowing anyone to generate images for posters, thumbnails, concept art, and creative projects. It features a clean single-page interface with real-time generation, creative type selection, and professional styling.
 
 # User Preferences
 
@@ -9,29 +9,19 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## Major UI/UX Enhancements
-- Updated header with professional logo, gradient badge, and improved credits display
-- Added comprehensive welcome section with feature highlights
-- Implemented visual style selector cards instead of dropdown
-- Enhanced prompt input with better character counting and helpful tips
-- Added interactive example prompts for quick start
-- Improved image gallery with better hover effects and download buttons
+## Simplified Application (Latest)
+- Removed authentication system per user request
+- Created streamlined single-page application without login requirements
+- Simplified user interface focused on core image generation functionality
+- Maintained professional styling and user experience
+- Removed database dependencies and user management complexity
 
-## Professional Features Added
-- Theme toggle functionality (dark/light mode support)
-- Statistics dashboard showing images created and credits used
-- Enhanced history sidebar with clear all functionality
-- Comprehensive help modal with usage guides and tips
-- Professional loading states with better messaging
-- Improved responsive design for all screen sizes
-
-## Technical Updates
+## Previous Technical Updates
 - Migrated from deprecated SDXL to Stable Diffusion 3.5 Medium model
 - Updated API integration to use OpenAI-compatible endpoints
-- Fixed syntax errors and improved error handling
-- Temporarily disabled upscaling (Real-ESRGAN no longer available)
-- Enhanced CSS with better animations and gradients
-- Improved JavaScript with better event handling and state management
+- Enhanced error handling and user feedback
+- Professional loading states and animations
+- Responsive design for all screen sizes
 
 # System Architecture
 
