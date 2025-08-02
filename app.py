@@ -23,6 +23,46 @@ image_service = ImageService()
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
 
+def get_dimensions_from_ratio(aspect_ratio):
+    """Convert aspect ratio string to width/height dimensions"""
+    ratios = {
+        '1:1': (1024, 1024),
+        '16:9': (1152, 648),
+        '9:16': (648, 1152),
+        '4:3': (1024, 768),
+        '3:2': (1024, 683)
+    }
+    return ratios.get(aspect_ratio, (1024, 1024))
+
+def enhance_prompt_with_style(prompt, style, creative_type):
+    """Enhance the prompt with style and creative type information"""
+    enhanced = prompt
+    
+    # Add style modifiers
+    style_modifiers = {
+        'realistic': 'photorealistic, highly detailed, professional photography',
+        'artistic': 'artistic, painterly, beautiful composition',
+        'anime': 'anime style, manga art, cel shading',
+        'digital_art': 'digital art, concept art, detailed illustration',
+        'oil_painting': 'oil painting, classical art style, painterly brushstrokes',
+        'watercolor': 'watercolor painting, soft colors, flowing paint'
+    }
+    
+    # Add creative type context
+    type_modifiers = {
+        'single_image': 'high quality, detailed',
+        'character_design': 'character design, full body, character sheet',
+        'concept_art': 'concept art, environmental design, atmospheric'
+    }
+    
+    if style in style_modifiers:
+        enhanced += f", {style_modifiers[style]}"
+    
+    if creative_type in type_modifiers:
+        enhanced += f", {type_modifiers[creative_type]}"
+    
+    return enhanced
+
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -45,25 +85,49 @@ def generate_image():
         if not prompt:
             return jsonify({'error': 'Prompt is required'}), 400
         
+        # Convert aspect ratio to dimensions
+        width, height = get_dimensions_from_ratio(aspect_ratio)
+        
+        # Add style to prompt if specified
+        enhanced_prompt = enhance_prompt_with_style(prompt, style, creative_type)
+        
         # Generate image
-        result = image_service.generate_image(
-            prompt=prompt,
+        result = image_service.generate_images(
+            prompt=enhanced_prompt,
             negative_prompt=negative_prompt,
-            creative_type=creative_type,
-            style=style,
-            aspect_ratio=aspect_ratio,
+            width=width,
+            height=height,
             steps=steps,
             guidance_scale=guidance_scale,
-            seed=seed
+            seed=int(seed) if seed else None,
+            num_images=1
         )
         
-        if result['success']:
-            return jsonify({
-                'success': True,
-                'image_url': result['image_url'],
-                'filename': result['filename'],
-                'generation_id': result['generation_id']
-            })
+        if 'error' not in result:
+            # Save the generated image
+            import base64
+            import uuid
+            
+            generation_id = str(uuid.uuid4())
+            filename = f"{generation_id}.png"
+            filepath = os.path.join('static/images', filename)
+            
+            # Decode and save the first image
+            if result.get('images'):
+                image_data = base64.b64decode(result['images'][0])
+                with open(filepath, 'wb') as f:
+                    f.write(image_data)
+                
+                image_url = f"/static/images/{filename}"
+                
+                return jsonify({
+                    'success': True,
+                    'image_url': image_url,
+                    'filename': filename,
+                    'generation_id': generation_id
+                })
+            else:
+                return jsonify({'error': 'No image data received'}), 500
         else:
             return jsonify({'error': result['error']}), 500
             

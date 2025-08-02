@@ -266,15 +266,23 @@
                     document.querySelectorAll('.creative-type-card > div').forEach(div => {
                         div.classList.remove('border-primary-200', 'bg-primary-50');
                         div.classList.add('border-gray-200');
-                        div.querySelector('i').classList.remove('text-primary-600');
-                        div.querySelector('i').classList.add('text-gray-600');
+                        const icon = div.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('text-primary-600');
+                            icon.classList.add('text-gray-600');
+                        }
                     });
                     
                     const activeDiv = this.querySelector('div');
-                    activeDiv.classList.add('border-primary-200', 'bg-primary-50');
-                    activeDiv.classList.remove('border-gray-200');
-                    activeDiv.querySelector('i').classList.add('text-primary-600');
-                    activeDiv.querySelector('i').classList.remove('text-gray-600');
+                    if (activeDiv) {
+                        activeDiv.classList.add('border-primary-200', 'bg-primary-50');
+                        activeDiv.classList.remove('border-gray-200');
+                        const activeIcon = activeDiv.querySelector('i');
+                        if (activeIcon) {
+                            activeIcon.classList.add('text-primary-600');
+                            activeIcon.classList.remove('text-gray-600');
+                        }
+                    }
                 });
             });
 
@@ -282,26 +290,45 @@
             const advancedToggle = document.getElementById('advanced-toggle');
             const advancedSettings = document.getElementById('advanced-settings');
             
-            advancedToggle.addEventListener('click', function() {
-                advancedSettings.classList.toggle('hidden');
-                const chevron = this.querySelector('[data-feather="chevron-down"]');
-                chevron.style.transform = advancedSettings.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
-            });
+            if (advancedToggle && advancedSettings) {
+                advancedToggle.addEventListener('click', function() {
+                    advancedSettings.classList.toggle('hidden');
+                    const chevron = this.querySelector('[data-feather="chevron-down"]');
+                    if (chevron) {
+                        chevron.style.transform = advancedSettings.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+                    }
+                });
+            }
 
             // Range sliders
-            document.getElementById('steps').addEventListener('input', function() {
-                document.getElementById('steps-value').textContent = this.value;
-            });
+            const stepsSlider = document.getElementById('steps');
+            const stepsValue = document.getElementById('steps-value');
+            const guidanceSlider = document.getElementById('guidance');
+            const guidanceValue = document.getElementById('guidance-value');
             
-            document.getElementById('guidance').addEventListener('input', function() {
-                document.getElementById('guidance-value').textContent = this.value;
-            });
+            if (stepsSlider && stepsValue) {
+                stepsSlider.addEventListener('input', function() {
+                    stepsValue.textContent = this.value;
+                });
+            }
+            
+            if (guidanceSlider && guidanceValue) {
+                guidanceSlider.addEventListener('input', function() {
+                    guidanceValue.textContent = this.value;
+                });
+            }
 
             // Form submission
-            document.getElementById('generation-form').addEventListener('submit', handleGeneration);
+            const generationForm = document.getElementById('generation-form');
+            if (generationForm) {
+                generationForm.addEventListener('submit', handleGeneration);
+            }
 
             // Example prompts
-            document.getElementById('example-prompts-btn').addEventListener('click', showExamplePrompts);
+            const exampleBtn = document.getElementById('example-prompts-btn');
+            if (exampleBtn) {
+                exampleBtn.addEventListener('click', showExamplePrompts);
+            }
         }
 
         function showExamplePrompts() {
@@ -314,8 +341,15 @@
             ];
             
             const randomExample = examples[Math.floor(Math.random() * examples.length)];
-            document.getElementById('prompt').value = randomExample;
-            document.getElementById('char-count').textContent = randomExample.length;
+            const promptInput = document.getElementById('prompt');
+            const charCount = document.getElementById('char-count');
+            
+            if (promptInput) {
+                promptInput.value = randomExample;
+            }
+            if (charCount) {
+                charCount.textContent = randomExample.length;
+            }
         }
 
         async function handleGeneration(e) {
