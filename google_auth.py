@@ -100,8 +100,8 @@ def callback():
         first_name = name_parts[0] if len(name_parts) > 0 else ""
         last_name = name_parts[1] if len(name_parts) > 1 else ""
 
-        User = current_app.models['User']
-        db = current_app.extensions['sqlalchemy']
+        from models import User
+        from app import db
 
         # Check if user exists by email
         user = User.query.filter_by(email=users_email).first()

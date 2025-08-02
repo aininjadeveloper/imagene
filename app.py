@@ -166,7 +166,7 @@ def register():
                 flash(error, 'error')
             return render_template('auth.html')
         
-        User = app.models['User']
+        from models import User
         
         # Check if user already exists
         existing_user = User.query.filter_by(email=email).first()
@@ -219,7 +219,7 @@ def login():
         flash(error_msg, 'error')
         return render_template('auth.html')
     
-    User = app.models['User']
+    from models import User
     user = User.query.filter_by(email=email).first()
     
     if not user or not user.password_hash or not check_password_hash(user.password_hash, password):
