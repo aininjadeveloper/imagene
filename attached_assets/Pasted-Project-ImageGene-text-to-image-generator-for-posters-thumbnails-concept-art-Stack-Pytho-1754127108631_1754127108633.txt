@@ -1,0 +1,52 @@
+Project: “ImageGene” – text-to-image generator for posters, thumbnails & concept art  
+Stack: Python 3.11, Flask, Jinja2, Tailwind CSS, vanilla JS  
+External API: DeepInfra Stable-Diffusion-XL-1.0 (repo name: stabilityai/stable-diffusion-xl-base-1.0).  
+Env var: DEEPINFRA_TOKEN
+
+Goal  
+Build a single-page web app (similar layout to my PenoraWriter repo) where a user types a prompt and instantly receives AI-generated images optimised for three creative use-cases: Poster (portrait 2∶3), YouTube Thumbnail (16∶9), Concept Art (square 1∶1).  App must be responsive, minimalist, and production-ready for embedding inside sukusuku.ai.
+
+Core functionality  
+1. **Prompt area** – multiline `<textarea>` with 200-char placeholder.  
+2. **Style selector** – dropdown: Poster ▾ | Thumbnail ▾ | Concept Art ▾ (controls aspect-ratio preset).  
+3. **Advanced drawer (collapsible)**  
+   • negative prompt (optional)  
+   • guidance scale slider 1-15 (default 7)  
+   • inference steps slider 20-60 (default 30)  
+   • seed input (blank = random)  
+   • images count selector 1-4  
+4. **Generate button** – starts async fetch to `/generate` endpoint; show tail-spin loader until finished.  
+5. **Gallery grid** – render returned images in cards; each card shows:  
+   • thumbnail preview  
+   • “Download PNG” button (triggers `/download/<id>`)  
+   • “Upscale 2×” button (calls `/upscale/<id>` using Real-ESRGAN on DeepInfra)  
+   • “Regenerate” icon (re-run same params with new seed)  
+6. **History sidebar** – keep last 10 generations in browser `localStorage`; clicking thumbnail reloads it in gallery.  
+7. **Error handling** – toast notifications for network/API errors and input validation.  
+8. **Rate-limiting placeholder** – stub a `credits_left` integer in session so we can plug a Razorpay credit-top-up later.  
+9. **.env template** – `DEEPINFRA_TOKEN=your_key_here`.  Read with `python-dotenv`.  
+10. **Modular code**  
+    ```
+    imagegene/
+      ├─ app.py              # Flask factory + Blueprints
+      ├─ image_service.py    # DeepInfra REST helpers ask_deepinfra(), upscale()
+      ├─ static/             # Tailwind build via CDN
+      ├─ templates/
+      │   ├─ base.html       # minimalist white/red theme
+      │   └─ index.html
+      ├─ requirements.txt    # flask, requests, python-dotenv
+      └─ README.md           # run & deploy steps
+    ```
+
+Implementation hints  
+* Use `requests.post("https://api.deepinfra.com/v1/inference/{model}")` with JSON: `{ "prompt": <prompt>, "negative_prompt": <neg>, "steps": <steps>, "guidance_scale": <scale>, "num_images": <n>, "seed": <seed>, "height": <h>, "width": <w> }`.  
+* Map aspect-ratios to pixel sizes: Poster (1024×1536), Thumbnail (1440×810), Concept (1024×1024).  
+* Return list of base64 PNGs; decode on server, save to `static/generated/uuid.png`; respond with JSON paths.  
+* Use HTMX or fetch() for seamless in-page updates; no full reloads.  
+* Protect large files with `send_from_directory` and `as_attachment=True`.  
+* Add `npm run tailwind:watch` script, but commit compiled `tailwind.css` so build step isn’t mandatory on Hostinger.  
+
+Deliverables  
+- Complete working Replit project that starts with `python app.py`  
+- Clean README with environment setup, DeepInfra key placement, and deployment notes for Hostinger/VPS.  
+- No lorem-ipsum; default prompt example: “Epic cyberpunk city-scape movie poster with neon dragon”.  
