@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <!-- Main Generator Panel -->
+    <div class="lg:col-span-3 space-y-6">
+        <!-- Prompt Section -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <form id="generate-form" class="space-y-4">
+                <!-- Prompt Input -->
+                <div>
+                    <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">
+                        Describe your image
+                    </label>
+                    <textarea 
+                        id="prompt" 
+                        name="prompt" 
+                        rows="4" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                        placeholder="Epic cyberpunk city-scape movie poster with neon dragon"
+                        maxlength="500"
+                        required
+                    ></textarea>
+                    <div class="mt-1 text-sm text-gray-500">
+                        <span id="char-count">0</span>/500 characters
+                    </div>
+                </div>
+
+                <!-- Style Selector -->
+                <div>
+                    <label for="style" class="block text-sm font-medium text-gray-700 mb-2">
+                        Style & Aspect Ratio
+                    </label>
+                    <select 
+                        id="style" 
+                        name="style" 
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                    >
+                        <option value="poster">📱 Poster (2:3 Portrait) - 1024×1536</option>
+                        <option value="thumbnail">🖥️ YouTube Thumbnail (16:9) - 1440×810</option>
+                        <option value="concept">🎨 Concept Art (1:1 Square) - 1024×1024</option>
+                    </select>
+                </div>
+
+                <!-- Advanced Settings Toggle -->
+                <div>
+                    <button 
+                        type="button" 
+                        id="advanced-toggle" 
+                        class="flex items-center space-x-2 text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors"
+                    >
+                        <i data-feather="settings" class="w-4 h-4"></i>
+                        <span>Advanced Settings</span>
+                        <i data-feather="chevron-down" class="w-4 h-4 transform transition-transform" id="advanced-chevron"></i>
+                    </button>
+                </div>
+
+                <!-- Advanced Settings Panel -->
+                <div id="advanced-panel" class="hidden space-y-4 pt-4 border-t border-gray-200">
+                    <!-- Negative Prompt -->
+                    <div>
+                        <label for="negative-prompt" class="block text-sm font-medium text-gray-700 mb-2">
+                            Negative Prompt (optional)
+                        </label>
+                        <textarea 
+                            id="negative-prompt" 
+                            name="negative_prompt" 
+                            rows="2" 
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                            placeholder="blurry, low quality, distorted"
+                            maxlength="200"
+                        ></textarea>
+                    </div>
+
+                    <!-- Sliders Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Guidance Scale -->
+                        <div>
+                            <label for="guidance-scale" class="block text-sm font-medium text-gray-700 mb-2">
+                                Guidance Scale: <span id="guidance-value">7</span>
+                            </label>
+                            <input 
+                                type="range" 
+                                id="guidance-scale" 
+                                name="guidance_scale" 
+                                min="1" 
+                                max="15" 
+                                value="7" 
+                                step="0.5"
+                                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                            >
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>1</span>
+                                <span>15</span>
+                            </div>
+                        </div>
+
+                        <!-- Inference Steps -->
+                        <div>
+                            <label for="steps" class="block text-sm font-medium text-gray-700 mb-2">
+                                Steps: <span id="steps-value">30</span>
+                            </label>
+                            <input 
+                                type="range" 
+                                id="steps" 
+                                name="steps" 
+                                min="20" 
+                                max="60" 
+                                value="30" 
+                                step="5"
+                                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                            >
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>20</span>
+                                <span>60</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Seed -->
+                        <div>
+                            <label for="seed" class="block text-sm font-medium text-gray-700 mb-2">
+                                Seed (blank for random)
+                            </label>
+                            <input 
+                                type="number" 
+                                id="seed" 
+                                name="seed" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                                placeholder="Random"
+                                min="0"
+                                max="4294967295"
+                            >
+                        </div>
+
+                        <!-- Number of Images -->
+                        <div>
+                            <label for="num-images" class="block text-sm font-medium text-gray-700 mb-2">
+                                Number of Images
+                            </label>
+                            <select 
+                                id="num-images" 
+                                name="num_images" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                            >
+                                <option value="1">1 image</option>
+                                <option value="2">2 images</option>
+                                <option value="3">3 images</option>
+                                <option value="4">4 images</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="pt-4">
+                    <button 
+                        type="submit" 
+                        id="generate-btn"
+                        class="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-6 rounded-lg transition-colors flex items-center justify-center space-x-2"
+                    >
+                        <i data-feather="image" class="w-5 h-5"></i>
+                        <span>Generate Images</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Generated Images Gallery -->
+        <div id="gallery-section" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hidden">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">Generated Images</h2>
+            <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Images will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- History Sidebar -->
+    <div class="lg:col-span-1">
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                <i data-feather="clock" class="w-5 h-5 mr-2"></i>
+                History
+            </h2>
+            <div id="history-list" class="space-y-3">
+                <div class="text-sm text-gray-500 text-center py-8">
+                    No images generated yet
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
