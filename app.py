@@ -51,8 +51,12 @@ with app.app_context():
 from replit_auth import make_replit_blueprint, login_manager
 login_manager.init_app(app)
 
-# Register authentication blueprint
+# Register authentication blueprints
 app.register_blueprint(make_replit_blueprint(), url_prefix="/auth")
+
+# Import and register Google auth
+from google_auth import google_auth
+app.register_blueprint(google_auth, url_prefix="/auth")
 
 # Routes that integrate with auth system
 @app.route('/profile')
@@ -124,6 +128,123 @@ def index():
         return render_template('dashboard.html')
     else:
         return render_template('landing.html')
+
+@app.route('/auth')
+def auth_page():
+    # Unified auth page with multiple login options
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    return render_template('auth.html')
+
+@app.route('/auth/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    
+    if request.method == 'POST':
+        from werkzeug.security import generate_password_hash
+        
+        data = request.get_json() if request.is_json else request.form
+        email = data.get('email', '').strip().lower()
+        password = data.get('password', '')
+        first_name = data.get('first_name', '').strip()
+        last_name = data.get('last_name', '').strip()
+        
+        # Validation
+        errors = []
+        if not email or '@' not in email:
+            errors.append('Valid email is required')
+        if not password or len(password) < 6:
+            errors.append('Password must be at least 6 characters')
+        if not first_name:
+            errors.append('First name is required')
+        
+        if errors:
+            if request.is_json:
+                return jsonify({'error': '; '.join(errors)}), 400
+            for error in errors:
+                flash(error, 'error')
+            return render_template('auth.html')
+        
+        User = app.models['User']
+        
+        # Check if user already exists
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            error_msg = 'An account with this email already exists'
+            if request.is_json:
+                return jsonify({'error': error_msg}), 400
+            flash(error_msg, 'error')
+            return render_template('auth.html')
+        
+        # Create new user
+        user = User()
+        user.id = str(uuid.uuid4())
+        user.email = email
+        user.first_name = first_name
+        user.last_name = last_name
+        user.password_hash = generate_password_hash(password)
+        user.auth_provider = 'email'
+        user.email_verified = True  # For simplicity, auto-verify
+        
+        db.session.add(user)
+        db.session.commit()
+        
+        login_user(user)
+        
+        success_msg = f'Welcome to ImageGene, {first_name}! You have 100 free credits to start creating.'
+        if request.is_json:
+            return jsonify({'success': True, 'redirect': url_for('dashboard')})
+        
+        flash(success_msg, 'success')
+        return redirect(url_for('dashboard'))
+    
+    return render_template('auth.html')
+
+@app.route('/auth/login', methods=['POST'])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    
+    from werkzeug.security import check_password_hash
+    
+    data = request.get_json() if request.is_json else request.form
+    email = data.get('email', '').strip().lower()
+    password = data.get('password', '')
+    
+    if not email or not password:
+        error_msg = 'Email and password are required'
+        if request.is_json:
+            return jsonify({'error': error_msg}), 400
+        flash(error_msg, 'error')
+        return render_template('auth.html')
+    
+    User = app.models['User']
+    user = User.query.filter_by(email=email).first()
+    
+    if not user or not user.password_hash or not check_password_hash(user.password_hash, password):
+        error_msg = 'Invalid email or password'
+        if request.is_json:
+            return jsonify({'error': error_msg}), 400
+        flash(error_msg, 'error')
+        return render_template('auth.html')
+    
+    login_user(user)
+    
+    success_msg = f'Welcome back, {user.get_display_name()}!'
+    if request.is_json:
+        return jsonify({'success': True, 'redirect': url_for('dashboard')})
+    
+    flash(success_msg, 'success')
+    return redirect(url_for('dashboard'))
+
+@app.route('/logout')
+@login_required
+def logout():
+    from flask_login import logout_user
+    logout_user()
+    flash('You have been logged out successfully', 'info')
+    return redirect(url_for('index'))
 
 @app.route('/dashboard')
 @login_required

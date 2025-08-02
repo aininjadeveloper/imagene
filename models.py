@@ -19,6 +19,11 @@ def init_models(db):
         last_name = db.Column(db.String, nullable=True)
         profile_image_url = db.Column(db.String, nullable=True)
         
+        # Authentication info
+        auth_provider = db.Column(db.String, default='replit')  # 'replit', 'google', 'email'
+        password_hash = db.Column(db.String(256), nullable=True)  # For email registration
+        email_verified = db.Column(db.Boolean, default=False)
+        
         # Credit system
         credits = db.Column(db.Integer, default=100)  # Free credits for new users
         total_credits_purchased = db.Column(db.Integer, default=0)
