@@ -136,6 +136,41 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
+    # Check for authentication via session from sukusuku.ai cross-domain session
+    sukusuku_session = request.cookies.get('sukusuku_session')
+    if sukusuku_session and not session.get('user_data'):
+        # Try to validate session with sukusuku.ai
+        try:
+            headers = {
+                'Cookie': f'sukusuku_session={sukusuku_session}',
+                'Accept': 'application/json'
+            }
+            import requests
+            response = requests.get(
+                f"{auth_service.sukusuku_base_url}/api/user/me",
+                headers=headers,
+                timeout=5
+            )
+            if response.status_code == 200 and 'application/json' in response.headers.get('Content-Type', ''):
+                user_data = response.json()
+                session['auth_token'] = sukusuku_session
+                session['user_data'] = {
+                    'valid': True,
+                    'user_id': user_data.get('id', user_data.get('user_id')),
+                    'username': user_data.get('username', user_data.get('name')),
+                    'email': user_data.get('email'),
+                    'credits': user_data.get('imagegene_credits', 50),
+                    'plan': user_data.get('plan', 'free'),
+                    'first_name': user_data.get('first_name'),
+                    'last_name': user_data.get('last_name'),
+                    'profile_image': user_data.get('profile_image'),
+                    'expires_at': None
+                }
+                session.permanent = True
+                return redirect(url_for('index'))
+        except Exception as e:
+            logging.debug(f"Session validation failed: {e}")
+    
     # Handle token-based auth
     if token:
         validation = auth_service.validate_token(token)

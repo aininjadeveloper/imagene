@@ -74,8 +74,40 @@ class AuthService:
                             logging.debug(f"Failed to get user from {endpoint}: {e}")
                             continue
                     
-                    # If all API calls fail, create session with token-based ID
-                    logging.warning("Could not fetch user data from sukusuku.ai API, using token-based session")
+                    # If all API calls fail, try to extract from token itself if it contains user info
+                    logging.warning("Could not fetch user data from sukusuku.ai API, checking token format")
+                    
+                    # Check if token contains base64 encoded user data
+                    try:
+                        import base64
+                        import json
+                        
+                        # Try to decode if token looks like base64
+                        if len(token) > 20 and token.replace('-', '+').replace('_', '/'):
+                            try:
+                                # Add padding if needed
+                                padded_token = token + '=' * (4 - len(token) % 4)
+                                decoded = base64.b64decode(padded_token.encode())
+                                user_info = json.loads(decoded.decode())
+                                
+                                return {
+                                    'valid': True,
+                                    'user_id': user_info.get('id', user_info.get('user_id', f"user_{token[:8]}")),
+                                    'email': user_info.get('email', 'user@sukusuku.ai'),
+                                    'username': user_info.get('username', user_info.get('name', 'User')),
+                                    'first_name': user_info.get('first_name'),
+                                    'last_name': user_info.get('last_name'),
+                                    'credits': user_info.get('imagegene_credits', user_info.get('credits', 50)),
+                                    'plan': user_info.get('plan', 'free'),
+                                    'profile_image': user_info.get('profile_image'),
+                                    'expires_at': None
+                                }
+                            except:
+                                pass
+                    except Exception:
+                        pass
+                    
+                    # Final fallback - still return valid session but with generic data
                     return {
                         'valid': True,
                         'user_id': f"user_{token[:8]}",
