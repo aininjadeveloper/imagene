@@ -7,7 +7,8 @@ import jwt
 
 class AuthService:
     def __init__(self):
-        self.sukusuku_api_base = "https://sukusuku.ai/api"
+        self.sukusuku_api_base = "https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/api"
+        self.sukusuku_base_url = "https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev"
         self.shared_secret = os.getenv('SHARED_AUTH_SECRET', 'shared-secret-key')
         self.session_timeout = timedelta(hours=24)
         
@@ -160,6 +161,6 @@ class AuthService:
         Generate redirect URL to sukusuku.ai login with return parameter
         """
         if return_url:
-            return f"https://sukusuku.ai/login?return_to={return_url}"
+            return f"{self.sukusuku_base_url}/login?return_to={return_url}"
         else:
-            return "https://sukusuku.ai/login"
+            return f"{self.sukusuku_base_url}/login"

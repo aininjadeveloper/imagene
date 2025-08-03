@@ -156,17 +156,22 @@ def generate_image():
         if not user_data:
             return jsonify({'error': 'Authentication required'}), 401
         
-        # Check if user has sufficient credits
-        current_credits = auth_service.get_user_credits(
-            user_data['user_id'], 
-            session['auth_token']
-        )
-        
-        if not current_credits['success']:
-            return jsonify({'error': 'Could not verify credits'}), 500
-        
-        if current_credits['credits'] < 1:
-            return jsonify({'error': 'Insufficient credits. Please purchase more credits to continue.'}), 402
+        # Check if user has sufficient credits  
+        if user_data.get('credits', 0) < 1:
+            # Try to fetch fresh credits from API
+            current_credits = auth_service.get_user_credits(
+                user_data['user_id'], 
+                session['auth_token']
+            )
+            
+            if current_credits['success']:
+                session['user_data']['credits'] = current_credits['credits']
+                if current_credits['credits'] < 1:
+                    return jsonify({'error': 'Insufficient credits. Please purchase more credits to continue.'}), 402
+            else:
+                # Use session credits if API fails
+                if user_data.get('credits', 0) < 1:
+                    return jsonify({'error': 'Insufficient credits. Please purchase more credits to continue.'}), 402
         
         # Convert aspect ratio to dimensions
         width, height = get_dimensions_from_ratio(aspect_ratio)
@@ -194,8 +199,12 @@ def generate_image():
                 amount=1
             )
             
-            if not credit_deduction['success']:
-                return jsonify({'error': 'Credit deduction failed. Please try again.'}), 500
+            remaining_credits = user_data.get('credits', 0) - 1
+            if credit_deduction['success']:
+                remaining_credits = credit_deduction['remaining_credits']
+            else:
+                # Fallback: deduct from session if API fails
+                session['user_data']['credits'] = max(0, remaining_credits)
             
             # Save the generated image
             import base64
@@ -214,14 +223,14 @@ def generate_image():
                 image_url = f"/static/images/{filename}"
                 
                 # Update session with new credit count
-                session['user_data']['credits'] = credit_deduction['remaining_credits']
+                session['user_data']['credits'] = remaining_credits
                 
                 return jsonify({
                     'success': True,
                     'image_url': image_url,
                     'filename': filename,
                     'generation_id': generation_id,
-                    'remaining_credits': credit_deduction['remaining_credits']
+                    'remaining_credits': remaining_credits
                 })
             else:
                 return jsonify({'error': 'No image data received'}), 500
@@ -263,25 +272,9 @@ def get_user_credits():
 def logout():
     """Clear session and redirect to sukusuku.ai"""
     session.clear()
-    return redirect('https://sukusuku.ai/logout')
+    return redirect('https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/logout')
 
-@app.route('/demo')
-def demo():
-    """Demo route with test authentication for development"""
-    # Create a test user session for demo purposes
-    session['auth_token'] = 'demo_token'
-    session['user_data'] = {
-        'valid': True,
-        'user_id': 'demo_user',
-        'email': 'demo@example.com',
-        'username': 'DemoUser',
-        'credits': 10,
-        'plan': 'free'
-    }
-    session.permanent = True
-    return render_template('index.html', 
-                         user=session['user_data'], 
-                         authenticated=True)
+
 
 @app.route('/status')
 def status():
@@ -297,7 +290,7 @@ def status():
         <p><strong>Port:</strong> 5000</p>
         <hr>
         <h2>Test Links:</h2>
-        <p><a href="/demo">Demo with Test User</a> (bypasses auth for testing)</p>
+
         <p><a href="/">Main App</a> (requires sukusuku.ai authentication)</p>
         <p><a href="/health">Health Check API</a></p>
     </body>
