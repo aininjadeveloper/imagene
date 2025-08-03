@@ -268,6 +268,13 @@ def get_user_credits():
     else:
         return jsonify(credits_data), 500
 
+@app.route('/profile')
+@require_auth
+def profile():
+    """Display user profile page"""
+    user_data = session.get('user_data')
+    return render_template('profile.html', user=user_data, authenticated=True)
+
 @app.route('/logout')
 def logout():
     """Clear session and redirect to sukusuku.ai"""

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - ImageGene</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            300: '#fca5a5',
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo and Brand -->
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <span class="text-xl font-bold text-gray-900">ImageGene</span>
+                    </a>
+                    <span class="ml-2 text-sm text-gray-500 hidden sm:inline">AI-Powered Image Generator</span>
+                </div>
+
+                <!-- Credits and User Menu -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-primary-50 px-3 py-1 rounded-full">
+                        <i data-feather="zap" class="w-4 h-4 text-primary-600"></i>
+                        <span class="text-sm font-medium text-primary-700">{{ user.credits }} credits</span>
+                    </div>
+
+                    <!-- User dropdown -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 text-gray-700 hover:text-gray-900 focus:outline-none">
+                            <div class="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
+                                <span class="text-sm font-medium text-white">{{ user.username[0]|upper }}</span>
+                            </div>
+                            <span class="hidden sm:block text-sm font-medium">{{ user.username }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4"></i>
+                        </button>
+
+                        <div class="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <div class="p-4 border-b border-gray-100">
+                                <p class="text-sm font-medium text-gray-900">{{ user.username }}</p>
+                                <p class="text-xs text-gray-500">{{ user.email }}</p>
+                                <p class="text-xs text-primary-600 mt-1">{{ user.plan|title }} Plan</p>
+                            </div>
+                            <div class="py-1">
+                                <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 bg-gray-50">
+                                    <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                    Profile
+                                </a>
+                                <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/credits" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                                    Buy Credits
+                                </a>
+                                <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/apps" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                    All Apps
+                                </a>
+                                <div class="border-t border-gray-100"></div>
+                                <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                    Sign out
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Profile Header -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-8">
+            <div class="p-6">
+                <div class="flex items-center space-x-6">
+                    <div class="w-20 h-20 bg-primary-500 rounded-full flex items-center justify-center">
+                        <span class="text-2xl font-bold text-white">{{ user.username[0]|upper }}</span>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">{{ user.username }}</h1>
+                        <p class="text-gray-600">{{ user.email }}</p>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800 mt-2">
+                            {{ user.plan|title }} Plan
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Information -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Account Details -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                        <i data-feather="user" class="w-5 h-5 mr-2 text-primary-600"></i>
+                        Account Details
+                    </h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Username</label>
+                            <p class="mt-1 text-sm text-gray-900">{{ user.username }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Email Address</label>
+                            <p class="mt-1 text-sm text-gray-900">{{ user.email }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">User ID</label>
+                            <p class="mt-1 text-sm text-gray-500">{{ user.user_id }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Plan</label>
+                            <p class="mt-1 text-sm text-gray-900">{{ user.plan|title }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Credits Information -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="p-6">
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                        <i data-feather="zap" class="w-5 h-5 mr-2 text-primary-600"></i>
+                        Credits & Usage
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="bg-primary-50 rounded-lg p-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm font-medium text-primary-700">ImageGene Credits</span>
+                                <span class="text-2xl font-bold text-primary-600">{{ user.credits }}</span>
+                            </div>
+                            <p class="text-xs text-primary-600 mt-1">Available for image generation</p>
+                        </div>
+                        <div class="flex justify-center">
+                            <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/credits" 
+                               class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                <i data-feather="credit-card" class="w-4 h-4 mr-2"></i>
+                                Buy More Credits
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mt-8">
+            <div class="p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                    <i data-feather="zap" class="w-5 h-5 mr-2 text-primary-600"></i>
+                    Quick Actions
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <a href="/" class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i data-feather="image" class="w-8 h-8 text-primary-600 mr-3"></i>
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-900">Generate Images</h3>
+                            <p class="text-xs text-gray-500">Create AI-powered visuals</p>
+                        </div>
+                    </a>
+                    <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/apps" 
+                       class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i data-feather="grid" class="w-8 h-8 text-primary-600 mr-3"></i>
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-900">All Apps</h3>
+                            <p class="text-xs text-gray-500">Access other AI tools</p>
+                        </div>
+                    </a>
+                    <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev" 
+                       class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i data-feather="home" class="w-8 h-8 text-primary-600 mr-3"></i>
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-900">sukusuku.ai</h3>
+                            <p class="text-xs text-gray-500">Go to main platform</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to ImageGene -->
+        <div class="mt-8 text-center">
+            <a href="/" class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                <i data-feather="arrow-left" class="w-5 h-5 mr-2"></i>
+                Back to ImageGene
+            </a>
+        </div>
+    </main>
+
+    <script>
+        feather.replace();
+    </script>
+</body>
+</html>
