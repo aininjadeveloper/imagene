@@ -265,6 +265,45 @@ def logout():
     session.clear()
     return redirect('https://sukusuku.ai/logout')
 
+@app.route('/demo')
+def demo():
+    """Demo route with test authentication for development"""
+    # Create a test user session for demo purposes
+    session['auth_token'] = 'demo_token'
+    session['user_data'] = {
+        'valid': True,
+        'user_id': 'demo_user',
+        'email': 'demo@example.com',
+        'username': 'DemoUser',
+        'credits': 10,
+        'plan': 'free'
+    }
+    session.permanent = True
+    return render_template('index.html', 
+                         user=session['user_data'], 
+                         authenticated=True)
+
+@app.route('/status')
+def status():
+    """Status check route"""
+    return f"""
+    <html>
+    <head><title>ImageGene Status</title></head>
+    <body>
+        <h1>ImageGene Status</h1>
+        <p><strong>Service:</strong> ImageGene AI Image Generator</p>
+        <p><strong>Status:</strong> Running</p>
+        <p><strong>Authentication:</strong> sukusuku.ai Integration</p>
+        <p><strong>Port:</strong> 5000</p>
+        <hr>
+        <h2>Test Links:</h2>
+        <p><a href="/demo">Demo with Test User</a> (bypasses auth for testing)</p>
+        <p><a href="/">Main App</a> (requires sukusuku.ai authentication)</p>
+        <p><a href="/health">Health Check API</a></p>
+    </body>
+    </html>
+    """
+
 @app.route('/health')
 def health():
     return jsonify({'status': 'healthy', 'service': 'ImageGene'})
