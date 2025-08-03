@@ -155,7 +155,7 @@ class AuthService:
         
         return jwt.encode(payload, self.shared_secret, algorithm='HS256')
     
-    def get_login_redirect_url(self, return_url: str = None) -> str:
+    def get_login_redirect_url(self, return_url: Optional[str] = None) -> str:
         """
         Generate redirect URL to sukusuku.ai login with return parameter
         """
