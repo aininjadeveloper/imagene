@@ -1,9 +1,10 @@
 import uuid
 import os
 import logging
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
+from functools import wraps
 
 # Load environment variables
 load_dotenv()
@@ -16,9 +17,12 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# Import image generation service
+# Import services
 from image_service import ImageService
+from auth_service import AuthService
+
 image_service = ImageService()
+auth_service = AuthService()
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -63,11 +67,73 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     
     return enhanced
 
+def require_auth(f):
+    """Decorator to require authentication for routes"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Check for auth token in session or request
+        token = session.get('auth_token') or request.headers.get('Authorization')
+        if token and token.startswith('Bearer '):
+            token = token[7:]  # Remove 'Bearer ' prefix
+        
+        if not token:
+            # Check for token in query parameters (for redirects from sukusuku.ai)
+            token = request.args.get('token')
+            if token:
+                # Validate and store token in session
+                validation = auth_service.validate_token(token)
+                if validation['valid']:
+                    session['auth_token'] = token
+                    session['user_data'] = validation
+                    session.permanent = True
+                    # Redirect to clean URL without token
+                    return redirect(url_for('index'))
+        
+        if not token:
+            # No token found, redirect to sukusuku.ai login
+            return_url = request.url
+            login_url = auth_service.get_login_redirect_url(return_url)
+            return redirect(login_url)
+        
+        # Validate token
+        if 'user_data' not in session or not session['user_data']['valid']:
+            validation = auth_service.validate_token(token)
+            if not validation['valid']:
+                # Invalid token, redirect to login
+                return_url = request.url
+                login_url = auth_service.get_login_redirect_url(return_url)
+                return redirect(login_url)
+            session['user_data'] = validation
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    # Check for auth token in query params (from sukusuku.ai redirect)
+    token = request.args.get('token')
+    if token:
+        validation = auth_service.validate_token(token)
+        if validation['valid']:
+            session['auth_token'] = token
+            session['user_data'] = validation
+            session.permanent = True
+            return redirect(url_for('index'))  # Clean redirect
+    
+    # Check existing session
+    if 'user_data' in session and session['user_data']['valid']:
+        user_data = session['user_data']
+        return render_template('index.html', 
+                             user=user_data, 
+                             authenticated=True)
+    
+    # No valid auth, redirect to sukusuku.ai
+    return_url = request.url
+    login_url = auth_service.get_login_redirect_url(return_url)
+    return redirect(login_url)
 
 @app.route('/generate', methods=['POST'])
+@require_auth
 def generate_image():
     try:
         data = request.get_json()
@@ -84,6 +150,23 @@ def generate_image():
         
         if not prompt:
             return jsonify({'error': 'Prompt is required'}), 400
+        
+        # Get user data from session
+        user_data = session.get('user_data')
+        if not user_data:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        # Check if user has sufficient credits
+        current_credits = auth_service.get_user_credits(
+            user_data['user_id'], 
+            session['auth_token']
+        )
+        
+        if not current_credits['success']:
+            return jsonify({'error': 'Could not verify credits'}), 500
+        
+        if current_credits['credits'] < 1:
+            return jsonify({'error': 'Insufficient credits. Please purchase more credits to continue.'}), 402
         
         # Convert aspect ratio to dimensions
         width, height = get_dimensions_from_ratio(aspect_ratio)
@@ -104,6 +187,16 @@ def generate_image():
         )
         
         if 'error' not in result:
+            # Deduct credits after successful generation
+            credit_deduction = auth_service.deduct_credits(
+                user_data['user_id'],
+                session['auth_token'],
+                amount=1
+            )
+            
+            if not credit_deduction['success']:
+                return jsonify({'error': 'Credit deduction failed. Please try again.'}), 500
+            
             # Save the generated image
             import base64
             import uuid
@@ -120,11 +213,15 @@ def generate_image():
                 
                 image_url = f"/static/images/{filename}"
                 
+                # Update session with new credit count
+                session['user_data']['credits'] = credit_deduction['remaining_credits']
+                
                 return jsonify({
                     'success': True,
                     'image_url': image_url,
                     'filename': filename,
-                    'generation_id': generation_id
+                    'generation_id': generation_id,
+                    'remaining_credits': credit_deduction['remaining_credits']
                 })
             else:
                 return jsonify({'error': 'No image data received'}), 500
@@ -141,6 +238,32 @@ def download_image(filename):
         return send_from_directory('static/images', filename, as_attachment=True)
     except FileNotFoundError:
         return jsonify({'error': 'File not found'}), 404
+
+@app.route('/api/user/credits')
+@require_auth
+def get_user_credits():
+    """Get current user credits"""
+    user_data = session.get('user_data')
+    if not user_data:
+        return jsonify({'error': 'Authentication required'}), 401
+    
+    credits_data = auth_service.get_user_credits(
+        user_data['user_id'],
+        session['auth_token']
+    )
+    
+    if credits_data['success']:
+        # Update session with fresh credit data
+        session['user_data']['credits'] = credits_data['credits']
+        return jsonify(credits_data)
+    else:
+        return jsonify(credits_data), 500
+
+@app.route('/logout')
+def logout():
+    """Clear session and redirect to sukusuku.ai"""
+    session.clear()
+    return redirect('https://sukusuku.ai/logout')
 
 @app.route('/health')
 def health():

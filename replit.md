@@ -9,12 +9,13 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## Simplified Application (Latest)
-- Removed authentication system per user request
-- Created streamlined single-page application without login requirements
-- Simplified user interface focused on core image generation functionality
-- Maintained professional styling and user experience
-- Removed database dependencies and user management complexity
+## Integration with Sukusuku.ai (Latest)
+- Implemented shared authentication system mirroring Penora's setup
+- Added seamless token validation and user session management
+- Integrated credit system with sukusuku.ai shared database
+- Users can switch between Penora and ImageGene without re-login
+- Added proper credit deduction and real-time credit display
+- Redirect to sukusuku.ai for login/logout and credit purchases
 
 ## Previous Technical Updates
 - Migrated from deprecated SDXL to Stable Diffusion 3.5 Medium model
@@ -26,19 +27,20 @@ Design Quality: User wants the application to match the design quality of their 
 # System Architecture
 
 ## Frontend Architecture
-- **Single-Page Application**: Built with vanilla JavaScript and Tailwind CSS for responsive, modern design
-- **Template Engine**: Uses Jinja2 templating with a base template structure for consistent UI
-- **Component-Based UI**: Modular components including prompt input, visual style selector cards, advanced settings drawer, enhanced image gallery, statistics dashboard, and help modal
-- **Client-Side Storage**: LocalStorage for maintaining generation history (last 10 items), user preferences, and theme settings
-- **Real-Time Updates**: Asynchronous operations using fetch API for seamless user experience without page reloads
-- **Enhanced UX**: Professional loading states, interactive example prompts, character counting, theme switching, and comprehensive help system
+- **Authenticated Application**: Built with vanilla JavaScript and Tailwind CSS for responsive, modern design
+- **Template Engine**: Uses Jinja2 templating with user context and authentication state
+- **User Interface**: Professional header with credit display, user menu, and seamless navigation
+- **Authentication Integration**: Token-based auth with sukusuku.ai, automatic redirects for login/logout
+- **Real-Time Updates**: Credit balance updates, user session management, and seamless app switching
+- **Enhanced UX**: Professional loading states, credit purchase integration, user profile access
 
 ## Backend Architecture
-- **Framework**: Flask with factory pattern for application creation
-- **Modular Design**: Separation of concerns with dedicated service layer (`ImageService`) for external API interactions
-- **Session Management**: Flask sessions for credit tracking and user state management
+- **Framework**: Flask with shared authentication system matching Penora
+- **Modular Design**: Separation of concerns with `ImageService` and `AuthService` layers
+- **Authentication**: JWT token validation, session management, and sukusuku.ai API integration
+- **Credit System**: Real-time credit checking, deduction, and balance synchronization
+- **Security**: Protected routes, token validation, and proper session handling
 - **File Handling**: Static file serving for generated images with secure download endpoints
-- **Error Handling**: Comprehensive error handling with JSON responses and logging
 
 ## API Integration Strategy
 - **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium API using OpenAI-compatible endpoints for superior text-to-image conversion

@@ -51,6 +51,61 @@
                 
                 <!-- Header Actions -->
                 <div class="flex items-center space-x-3">
+                    {% if authenticated %}
+                    <!-- User Info -->
+                    <div class="flex items-center space-x-3">
+                        <!-- Credits Display -->
+                        <div class="flex items-center space-x-2 bg-gradient-to-r from-primary-50 to-purple-50 px-3 py-2 rounded-lg">
+                            <i data-feather="zap" class="w-4 h-4 text-primary-600"></i>
+                            <span id="credits-count" class="text-sm font-medium text-primary-700">{{ user.credits }}</span>
+                            <span class="text-xs text-primary-600">credits</span>
+                        </div>
+                        
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button id="user-menu" class="flex items-center space-x-2 p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                {% if user.profile_image %}
+                                <img src="{{ user.profile_image }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
+                                {% else %}
+                                <div class="w-6 h-6 bg-primary-500 rounded-full flex items-center justify-center">
+                                    <i data-feather="user" class="w-3 h-3 text-white"></i>
+                                </div>
+                                {% endif %}
+                                <span class="text-sm font-medium text-gray-700">{{ user.username or user.email.split('@')[0] }}</span>
+                                <i data-feather="chevron-down" class="w-4 h-4 text-gray-500"></i>
+                            </button>
+                            
+                            <!-- Dropdown Menu -->
+                            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                                <div class="p-3 border-b border-gray-100">
+                                    <p class="text-sm font-medium text-gray-900">{{ user.username or user.email.split('@')[0] }}</p>
+                                    <p class="text-xs text-gray-500">{{ user.email }}</p>
+                                    <p class="text-xs text-primary-600 mt-1">{{ user.plan|title }} Plan</p>
+                                </div>
+                                <div class="py-1">
+                                    <a href="https://sukusuku.ai/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                        Profile
+                                    </a>
+                                    <a href="https://sukusuku.ai/credits" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                                        Buy Credits
+                                    </a>
+                                    <a href="https://sukusuku.ai/apps" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                        All Apps
+                                    </a>
+                                    <div class="border-t border-gray-100"></div>
+                                    <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                        Sign Out
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
                     <!-- Theme Toggle -->
                     <button id="theme-toggle" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
                         <i data-feather="moon" class="w-4 h-4"></i>
@@ -245,6 +300,8 @@
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
             initializeApp();
+            initializeUserMenu();
+            fetchUserCredits();
         });
 
         function initializeApp() {
@@ -382,9 +439,14 @@
                 
                 if (result.success) {
                     showGeneratedImage(result);
+                    updateCreditsDisplay(result.remaining_credits);
                     showToast('Image generated successfully!', 'success');
                 } else {
-                    showToast(result.error || 'Generation failed', 'error');
+                    if (response.status === 402) {
+                        showToast('Insufficient credits. Click your credits to buy more.', 'error');
+                    } else {
+                        showToast(result.error || 'Generation failed', 'error');
+                    }
                 }
             } catch (error) {
                 showToast('Network error. Please try again.', 'error');
@@ -434,6 +496,49 @@
                 overlay.classList.add('hidden');
                 btn.disabled = false;
                 btn.querySelector('#generate-text').textContent = 'Generate Image';
+            }
+        }
+
+        function initializeUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+            }
+        }
+
+        async function fetchUserCredits() {
+            try {
+                const response = await fetch('/api/user/credits');
+                if (response.ok) {
+                    const data = await response.json();
+                    const creditsElement = document.getElementById('credits-count');
+                    if (creditsElement) {
+                        creditsElement.textContent = data.credits;
+                    }
+                }
+            } catch (error) {
+                console.log('Could not fetch credits:', error);
+            }
+        }
+
+        function updateCreditsDisplay(newCredits) {
+            const creditsElement = document.getElementById('credits-count');
+            if (creditsElement) {
+                creditsElement.textContent = newCredits;
+                
+                // Add animation effect
+                creditsElement.classList.add('animate-pulse');
+                setTimeout(() => creditsElement.classList.remove('animate-pulse'), 1000);
             }
         }
 
