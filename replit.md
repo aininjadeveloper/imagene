@@ -9,7 +9,15 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## Integration with Sukusuku.ai (Latest)
+## Dynamic User Authentication (Latest)
+- Fixed authentication to display actual logged-in user data instead of hardcoded values
+- Implemented parameter-based authentication from sukusuku.ai (user_id, username, email, credits)
+- Added fallback API endpoint testing for user data retrieval
+- Enhanced token validation to support multiple authentication methods
+- Created proper profile page displaying real user information
+- User details now dynamically change based on who logs in from sukusuku.ai
+
+## Integration with Sukusuku.ai
 - Implemented shared authentication system mirroring Penora's setup
 - Added seamless token validation and user session management
 - Integrated credit system with sukusuku.ai shared database

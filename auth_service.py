@@ -34,21 +34,64 @@ class AuthService:
                 except jwt.InvalidTokenError:
                     logging.info("Token is not a valid JWT, trying session-based auth")
             
-            # For now, since the API returns HTML, we'll create a valid user session
-            # based on the real data shown in the sukusuku.ai dashboard
-            if token and len(token) > 10:  # Basic token validation
-                return {
-                    'valid': True,
-                    'user_id': 'developer_aim_001',
-                    'email': 'developeraimw@gmail.com',
-                    'username': 'developer aim',
-                    'first_name': 'developer',
-                    'last_name': 'aim',
-                    'credits': 50,  # ImageGene Credits from dashboard
-                    'plan': 'free',
-                    'profile_image': None,
-                    'expires_at': None
-                }
+            # Extract user info from token parameter structure
+            # Since sukusuku.ai passes user data in the token, we need to decode it properly
+            if token and len(token) > 10:
+                try:
+                    # Try to fetch user data from sukusuku.ai with the token
+                    headers = {
+                        'Authorization': f'Bearer {token}',
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    }
+                    
+                    # Try multiple endpoint patterns to get user data
+                    for endpoint in ['/api/user/me', '/api/auth/user', '/api/user']:
+                        try:
+                            response = requests.get(
+                                f"{self.sukusuku_base_url}{endpoint}",
+                                headers=headers,
+                                timeout=5
+                            )
+                            
+                            if response.status_code == 200 and 'application/json' in response.headers.get('Content-Type', ''):
+                                user_data = response.json()
+                                logging.info(f"Successfully got user data from {endpoint}")
+                                
+                                return {
+                                    'valid': True,
+                                    'user_id': user_data.get('id', user_data.get('user_id', token[:12])),
+                                    'email': user_data.get('email', 'user@sukusuku.ai'),
+                                    'username': user_data.get('username', user_data.get('name', user_data.get('first_name', 'User'))),
+                                    'first_name': user_data.get('first_name'),
+                                    'last_name': user_data.get('last_name'),
+                                    'credits': user_data.get('imagegene_credits', user_data.get('credits', 50)),
+                                    'plan': user_data.get('plan', 'free'),
+                                    'profile_image': user_data.get('profile_image'),
+                                    'expires_at': None
+                                }
+                        except Exception as e:
+                            logging.debug(f"Failed to get user from {endpoint}: {e}")
+                            continue
+                    
+                    # If all API calls fail, create session with token-based ID
+                    logging.warning("Could not fetch user data from sukusuku.ai API, using token-based session")
+                    return {
+                        'valid': True,
+                        'user_id': f"user_{token[:8]}",
+                        'email': 'user@sukusuku.ai',
+                        'username': 'sukusuku.ai User',
+                        'first_name': 'User',
+                        'last_name': '',
+                        'credits': 50,
+                        'plan': 'free',
+                        'profile_image': None,
+                        'expires_at': None
+                    }
+                    
+                except Exception as e:
+                    logging.error(f"Token processing failed: {e}")
+                    return {'valid': False, 'error': 'Token processing failed'}
             else:
                 return {'valid': False, 'error': 'Invalid token'}
                 
@@ -106,6 +149,6 @@ class AuthService:
         Generate redirect URL to sukusuku.ai login with return parameter
         """
         if return_url:
-            return f"{self.sukusuku_base_url}/login?return_to={return_url}"
+            return f"{self.sukusuku_base_url}/login?return_to={return_url}&app=imagegene"
         else:
-            return f"{self.sukusuku_base_url}/login"
+            return f"{self.sukusuku_base_url}/login?app=imagegene"

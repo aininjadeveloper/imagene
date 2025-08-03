@@ -112,6 +112,31 @@ def require_auth(f):
 def index():
     # Check for auth token in query params (from sukusuku.ai redirect)
     token = request.args.get('token')
+    user_id = request.args.get('user_id')
+    username = request.args.get('username') 
+    email = request.args.get('email')
+    credits = request.args.get('credits')
+    
+    # Handle direct parameter-based auth from sukusuku.ai
+    if user_id and username and email:
+        logging.info(f"Direct auth params received: user_id={user_id}, username={username}, email={email}")
+        session['auth_token'] = token or f"direct_auth_{user_id}"
+        session['user_data'] = {
+            'valid': True,
+            'user_id': user_id,
+            'username': username,
+            'email': email,
+            'credits': int(credits) if credits else 50,
+            'plan': 'free',
+            'first_name': username.split()[0] if username else 'User',
+            'last_name': username.split()[-1] if len(username.split()) > 1 else '',
+            'profile_image': None,
+            'expires_at': None
+        }
+        session.permanent = True
+        return redirect(url_for('index'))
+    
+    # Handle token-based auth
     if token:
         validation = auth_service.validate_token(token)
         if validation['valid']:
