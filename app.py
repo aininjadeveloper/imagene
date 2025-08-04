@@ -28,13 +28,13 @@ auth_service = AuthService()
 os.makedirs('static/images', exist_ok=True)
 
 def get_dimensions_from_ratio(aspect_ratio):
-    """Convert aspect ratio string to width/height dimensions"""
+    """Convert aspect ratio string to width/height dimensions optimized for SD3.5"""
     ratios = {
-        '1:1': (1024, 1024),
-        '16:9': (1152, 648),
-        '9:16': (648, 1152),
-        '4:3': (1024, 768),
-        '3:2': (1024, 683)
+        '1:1': (1024, 1024),      # Square - standard
+        '16:9': (1344, 768),      # Landscape - HD format
+        '9:16': (768, 1344),      # Portrait - HD format  
+        '4:3': (1152, 896),       # Standard - 4:3 ratio
+        '3:2': (1216, 832)        # Photo - 3:2 ratio
     }
     return ratios.get(aspect_ratio, (1024, 1024))
 
