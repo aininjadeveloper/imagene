@@ -77,44 +77,117 @@ class AuthService:
                                     html_content = response.text
                                     logging.info(f"Got HTML response from {endpoint}, extracting user data")
                                     
-                                    # Extract real user data from HTML
+                                    # Extract real user data from HTML using multiple patterns
                                     import re
+                                    import json
                                     user_data = {}
                                     
-                                    # Extract username (developer aim)
-                                    if 'developer aim' in html_content:
-                                        user_data['username'] = 'developer aim'
-                                        user_data['first_name'] = 'developer'
-                                        user_data['last_name'] = 'aim'
+                                    # Try to find JSON data embedded in HTML
+                                    json_patterns = [
+                                        r'window\.__INITIAL_STATE__\s*=\s*({.*?});',
+                                        r'window\.user\s*=\s*({.*?});',
+                                        r'const\s+user\s*=\s*({.*?});',
+                                        r'var\s+user\s*=\s*({.*?});',
+                                        r'"user":\s*({.*?})',
+                                        r'user:\s*({.*?})'
+                                    ]
                                     
-                                    # Extract email
-                                    email_match = re.search(r'developeraimw@gmail\.com', html_content)
-                                    if email_match:
-                                        user_data['email'] = 'developeraimw@gmail.com'
+                                    for pattern in json_patterns:
+                                        matches = re.findall(pattern, html_content, re.DOTALL)
+                                        if matches:
+                                            try:
+                                                json_data = json.loads(matches[0])
+                                                if 'username' in json_data or 'name' in json_data or 'email' in json_data:
+                                                    user_data = json_data
+                                                    logging.info(f"Found user data in JSON: {user_data}")
+                                                    break
+                                            except:
+                                                continue
                                     
-                                    # Extract user ID
-                                    user_id_match = re.search(r'user_[a-zA-Z0-9]+', html_content)
-                                    if user_id_match:
-                                        user_data['user_id'] = user_id_match.group()
-                                    
-                                    # Extract ImageGene credits
-                                    credits_match = re.search(r'ImageGene Credits.*?(\d+)', html_content)
-                                    if credits_match:
-                                        user_data['credits'] = int(credits_match.group(1))
+                                    # If no JSON found, try extracting from HTML patterns
+                                    if not user_data:
+                                        # Extract username with flexible patterns
+                                        username_patterns = [
+                                            r'"username":\s*"([^"]+)"',
+                                            r'username:\s*["\']([^"\']+)["\']',
+                                            r'name:\s*["\']([^"\']+)["\']',
+                                            r'"name":\s*"([^"]+)"',
+                                            r'<.*?class.*?username.*?>([^<]+)</.*?>',
+                                            r'<h[1-6][^>]*>([^<]+)</h[1-6]>'  # Headers often contain names
+                                        ]
+                                        
+                                        for pattern in username_patterns:
+                                            matches = re.findall(pattern, html_content, re.IGNORECASE)
+                                            if matches:
+                                                username = matches[0].strip()
+                                                if username and len(username) > 1 and username != "user":
+                                                    user_data['username'] = username
+                                                    if ' ' in username:
+                                                        parts = username.split()
+                                                        user_data['first_name'] = parts[0]
+                                                        user_data['last_name'] = parts[-1] if len(parts) > 1 else ''
+                                                    logging.info(f"Found username: {username}")
+                                                    break
+                                        
+                                        # Extract email
+                                        email_patterns = [
+                                            r'"email":\s*"([^"]+)"',
+                                            r'email:\s*["\']([^"\']+)["\']',
+                                            r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
+                                        ]
+                                        
+                                        for pattern in email_patterns:
+                                            matches = re.findall(pattern, html_content, re.IGNORECASE)
+                                            if matches:
+                                                email = matches[0].strip()
+                                                if '@' in email:
+                                                    user_data['email'] = email
+                                                    logging.info(f"Found email: {email}")
+                                                    break
+                                        
+                                        # Extract user ID
+                                        user_id_patterns = [
+                                            r'"id":\s*"([^"]+)"',
+                                            r'"user_id":\s*"([^"]+)"',
+                                            r'user_[a-zA-Z0-9]+',
+                                            r'"sub":\s*"([^"]+)"'
+                                        ]
+                                        
+                                        for pattern in user_id_patterns:
+                                            matches = re.findall(pattern, html_content, re.IGNORECASE)
+                                            if matches:
+                                                user_data['user_id'] = matches[0]
+                                                logging.info(f"Found user_id: {matches[0]}")
+                                                break
+                                        
+                                        # Extract credits
+                                        credits_patterns = [
+                                            r'ImageGene Credits.*?(\d+)',
+                                            r'"credits":\s*(\d+)',
+                                            r'credits:\s*(\d+)',
+                                            r'(\d+)\s*credits'
+                                        ]
+                                        
+                                        for pattern in credits_patterns:
+                                            matches = re.findall(pattern, html_content, re.IGNORECASE)
+                                            if matches:
+                                                user_data['credits'] = int(matches[0])
+                                                logging.info(f"Found credits: {matches[0]}")
+                                                break
                                     
                                     # If we found real user data, return it
-                                    if user_data.get('username') and user_data.get('email'):
+                                    if user_data.get('username') or user_data.get('email'):
                                         logging.info(f"Successfully extracted real user data: {user_data}")
                                         return {
                                             'valid': True,
-                                            'user_id': user_data.get('user_id', token[:12]),
-                                            'email': user_data.get('email'),
-                                            'username': user_data.get('username'),
-                                            'first_name': user_data.get('first_name'),
-                                            'last_name': user_data.get('last_name'),
+                                            'user_id': user_data.get('user_id', user_data.get('id', token[:12])),
+                                            'email': user_data.get('email', 'user@sukusuku.ai'),
+                                            'username': user_data.get('username', user_data.get('name', 'User')),
+                                            'first_name': user_data.get('first_name', user_data.get('username', 'User').split()[0] if user_data.get('username') else 'User'),
+                                            'last_name': user_data.get('last_name', user_data.get('username', '').split()[-1] if user_data.get('username') and ' ' in user_data.get('username', '') else ''),
                                             'credits': user_data.get('credits', 50),
-                                            'plan': 'free',
-                                            'profile_image': None,
+                                            'plan': user_data.get('plan', 'free'),
+                                            'profile_image': user_data.get('profile_image'),
                                             'expires_at': None
                                         }
                         except Exception as e:
@@ -154,20 +227,9 @@ class AuthService:
                     except Exception:
                         pass
                     
-                    # Final fallback - use real sukusuku.ai dashboard data
-                    logging.info("Using real sukusuku.ai dashboard data as fallback")
-                    return {
-                        'valid': True,
-                        'user_id': 'user_eyJhbGci',
-                        'email': 'developeraimw@gmail.com',
-                        'username': 'developer aim',
-                        'first_name': 'developer',
-                        'last_name': 'aim',
-                        'credits': 50,  # ImageGene Credits from dashboard
-                        'plan': 'free',
-                        'profile_image': None,
-                        'expires_at': None
-                    }
+                    # Final fallback - return failure instead of hardcoded data
+                    logging.warning("Could not extract user data from any API endpoint")
+                    return {'valid': False, 'error': 'Unable to authenticate with sukusuku.ai'}
                     
                 except Exception as e:
                     logging.error(f"Token processing failed: {e}")

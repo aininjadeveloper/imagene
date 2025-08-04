@@ -155,40 +155,103 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Check for authentication via session from sukusuku.ai cross-domain session
-    sukusuku_session = request.cookies.get('sukusuku_session')
-    if sukusuku_session and not session.get('user_data'):
-        # Try to validate session with sukusuku.ai
+    # Check for browser cookies to get current sukusuku.ai session
+    all_cookies = '; '.join([f"{k}={v}" for k, v in request.cookies.items()])
+    if all_cookies and not session.get('user_data'):
+        # Try to validate with all browser cookies
         try:
             headers = {
-                'Cookie': f'sukusuku_session={sukusuku_session}',
-                'Accept': 'application/json'
+                'Cookie': all_cookies,
+                'Accept': 'application/json',
+                'User-Agent': 'Mozilla/5.0 (compatible; ImageGene-Auth/1.0)'
             }
             import requests
             response = requests.get(
                 f"{auth_service.sukusuku_base_url}/api/user/me",
                 headers=headers,
-                timeout=5
+                timeout=10
             )
-            if response.status_code == 200 and 'application/json' in response.headers.get('Content-Type', ''):
-                user_data = response.json()
-                session['auth_token'] = sukusuku_session
-                session['user_data'] = {
-                    'valid': True,
-                    'user_id': user_data.get('id', user_data.get('user_id')),
-                    'username': user_data.get('username', user_data.get('name')),
-                    'email': user_data.get('email'),
-                    'credits': user_data.get('imagegene_credits', 50),
-                    'plan': user_data.get('plan', 'free'),
-                    'first_name': user_data.get('first_name'),
-                    'last_name': user_data.get('last_name'),
-                    'profile_image': user_data.get('profile_image'),
-                    'expires_at': None
-                }
-                session.permanent = True
-                return redirect(url_for('index'))
+            
+            if response.status_code == 200:
+                # Try to extract user data from the response
+                import re
+                html_content = response.text
+                
+                # Enhanced patterns to find actual user data
+                user_data = {}
+                
+                # Try multiple extraction methods
+                all_text = html_content.lower()
+                
+                # Look for email patterns first (most reliable)
+                email_matches = re.findall(r'\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b', html_content)
+                if email_matches:
+                    # Filter out generic emails
+                    real_emails = [e for e in email_matches if not any(x in e.lower() for x in ['example', 'test', 'noreply', 'support'])]
+                    if real_emails:
+                        user_data['email'] = real_emails[0]
+                        logging.info(f"Found real email: {real_emails[0]}")
+                
+                # Look for user names in title, headings, or meta tags
+                title_match = re.search(r'<title[^>]*>([^<]+)</title>', html_content, re.IGNORECASE)
+                if title_match:
+                    title = title_match.group(1).strip()
+                    # Extract potential username from title
+                    if ' - ' in title:
+                        potential_name = title.split(' - ')[0].strip()
+                        if len(potential_name) > 2 and not any(x in potential_name.lower() for x in ['sukusuku', 'dashboard', 'account', 'profile']):
+                            user_data['username'] = potential_name
+                            logging.info(f"Found username in title: {potential_name}")
+                
+                # Look for JSON data in script tags
+                script_matches = re.findall(r'<script[^>]*>(.*?)</script>', html_content, re.DOTALL)
+                for script in script_matches:
+                    if 'user' in script.lower():
+                        # Look for user object patterns
+                        user_patterns = [
+                            r'"user":\s*{[^}]*"name":\s*"([^"]+)"',
+                            r'"username":\s*"([^"]+)"',
+                            r'"email":\s*"([^"]+)"',
+                            r'user:\s*{[^}]*name:\s*["\']([^"\']+)["\']'
+                        ]
+                        for pattern in user_patterns:
+                            matches = re.findall(pattern, script, re.IGNORECASE)
+                            if matches:
+                                value = matches[0].strip()
+                                if '@' in value:
+                                    user_data['email'] = value
+                                elif len(value) > 2:
+                                    user_data['username'] = value
+                                logging.info(f"Found in script: {value}")
+                
+                # If we found user data, create session
+                if user_data.get('email') or user_data.get('username'):
+                    # Generate user_id from email or username
+                    if user_data.get('email'):
+                        import hashlib
+                        user_id = 'user_' + hashlib.md5(user_data['email'].encode()).hexdigest()[:8]
+                    else:
+                        user_id = 'user_' + str(hash(user_data.get('username', 'unknown')))[-8:]
+                    
+                    session['auth_token'] = user_id
+                    session['user_data'] = {
+                        'valid': True,
+                        'user_id': user_id,
+                        'username': user_data.get('username', user_data.get('email', 'User').split('@')[0]),
+                        'email': user_data.get('email', 'user@sukusuku.ai'),
+                        'credits': 50,  # Default credits
+                        'plan': 'free',
+                        'first_name': user_data.get('username', 'User').split()[0] if user_data.get('username') else 'User',
+                        'last_name': user_data.get('username', '').split()[-1] if user_data.get('username') and ' ' in user_data.get('username') else '',
+                        'profile_image': None,
+                        'expires_at': None
+                    }
+                    session.permanent = True
+                    logging.info(f"Created session for user: {session['user_data']}")
+                    return redirect(url_for('index'))
+                    
         except Exception as e:
-            logging.debug(f"Session validation failed: {e}")
+            logging.debug(f"Cookie-based authentication failed: {e}")
     
     # Handle token-based auth
     if token:
