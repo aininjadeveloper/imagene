@@ -433,7 +433,8 @@
                             if (charCount) {
                                 charCount.textContent = projectTitle.length;
                             }
-                            showToast(`Prompt set to: ${projectTitle}`, 'success');
+                            const code = selectedOption.dataset.code;
+                            showToast(`Selected: ${projectTitle} (${code})`, 'success');
                         }
                     }
                 });
@@ -637,8 +638,11 @@
                     result.projects.forEach(project => {
                         const option = document.createElement('option');
                         option.value = project.id || project.referral_code;
-                        option.textContent = project.title || project.name || `Project ${project.id}`;
-                        option.dataset.title = project.title || project.name || `Project ${project.id}`;
+                        const title = project.title || project.name || `Project ${project.id}`;
+                        const code = project.id || project.referral_code;
+                        option.textContent = `${title} (${code})`;
+                        option.dataset.title = title;
+                        option.dataset.code = code;
                         projectSelect.appendChild(option);
                     });
                     
