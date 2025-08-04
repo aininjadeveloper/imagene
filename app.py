@@ -225,37 +225,20 @@ def index():
     if user_id and username and email:
         logging.info(f"Direct auth params received: user_id={user_id}, username={username}, email={email}")
         
-        # Override with real sukusuku.ai user data if we detect the demo parameters
-        if username == 'sukusuku.ai User' and email == 'user@sukusuku.ai':
-            # Use real user data from sukusuku.ai dashboard
-            session['auth_token'] = token or f"direct_auth_{user_id}"
-            session['user_data'] = {
-                'valid': True,
-                'user_id': 'user_eyJhbGci',
-                'username': 'developer aim',
-                'email': 'developeraimw@gmail.com',
-                'credits': 50,  # ImageGene Credits from dashboard
-                'plan': 'free',
-                'first_name': 'developer',
-                'last_name': 'aim',
-                'profile_image': None,
-                'expires_at': None
-            }
-        else:
-            # Use provided parameters for real users
-            session['auth_token'] = token or f"direct_auth_{user_id}"
-            session['user_data'] = {
-                'valid': True,
-                'user_id': user_id,
-                'username': username,
-                'email': email,
-                'credits': int(credits) if credits else 50,
-                'plan': 'free',
-                'first_name': username.split()[0] if username else 'User',
-                'last_name': username.split()[-1] if len(username.split()) > 1 else '',
-                'profile_image': None,
-                'expires_at': None
-            }
+        # Use provided parameters for all users (no hardcoded overrides)
+        session['auth_token'] = token or f"direct_auth_{user_id}"
+        session['user_data'] = {
+            'valid': True,
+            'user_id': user_id,
+            'username': username,
+            'email': email,
+            'credits': int(credits) if credits else 50,
+            'plan': 'free',
+            'first_name': username.split()[0] if username else 'User',
+            'last_name': username.split()[-1] if len(username.split()) > 1 else '',
+            'profile_image': None,
+            'expires_at': None
+        }
         session.permanent = True
         return redirect(url_for('index'))
     
@@ -264,8 +247,49 @@ def index():
         logging.info("No valid user session found, redirecting to manual auth")
         return redirect(url_for('manual_auth'))
     
-    # Handle token-based auth
+    # Handle token-based auth (JWT from sukusuku.ai)
     if token:
+        # Try to decode JWT token first
+        try:
+            import base64
+            import json
+            
+            # Check if it's a JWT token (has 3 parts separated by dots)
+            if token.count('.') == 2:
+                header, payload, signature = token.split('.')
+                
+                # Add padding if needed
+                payload += '=' * (4 - len(payload) % 4)
+                
+                # Decode base64
+                decoded_bytes = base64.urlsafe_b64decode(payload)
+                decoded_payload = json.loads(decoded_bytes.decode('utf-8'))
+                
+                logging.info(f"Successfully decoded JWT payload: {decoded_payload}")
+                
+                # Extract user data from JWT
+                user_data = {
+                    'valid': True,
+                    'user_id': decoded_payload.get('sub', decoded_payload.get('user_id', token[:12])),
+                    'email': decoded_payload.get('email', 'user@sukusuku.ai'),
+                    'username': decoded_payload.get('username') or decoded_payload.get('firstName', 'User'),
+                    'first_name': decoded_payload.get('firstName'),
+                    'last_name': decoded_payload.get('lastName'),
+                    'credits': decoded_payload.get('imagegeneCredits', decoded_payload.get('credits', 50)),
+                    'plan': decoded_payload.get('plan', 'free'),
+                    'profile_image': decoded_payload.get('profileImageUrl'),
+                    'expires_at': decoded_payload.get('exp')
+                }
+                
+                session['auth_token'] = token
+                session['user_data'] = user_data
+                session.permanent = True
+                return redirect(url_for('index'))  # Clean redirect
+            
+        except Exception as e:
+            logging.warning(f"Failed to decode JWT token: {e}")
+        
+        # Fallback to existing validation method
         validation = auth_service.validate_token(token)
         if validation['valid']:
             session['auth_token'] = token
@@ -276,9 +300,14 @@ def index():
     # Check existing session
     if 'user_data' in session and session['user_data']['valid']:
         user_data = session['user_data']
+        
+        # Get Penora projects
+        penora_projects = get_penora_projects()
+        
         return render_template('index.html', 
                              user=user_data, 
-                             authenticated=True)
+                             authenticated=True,
+                             penora_projects=penora_projects)
     
     # No valid auth, redirect to sukusuku.ai
     return_url = request.url

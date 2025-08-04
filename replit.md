@@ -18,13 +18,13 @@ Design Quality: User wants the application to match the design quality of their 
 - Improved success messages to show connected Penora project names
 - Added fallback sample projects for demonstration when API endpoints are unavailable
 
-## Dynamic User Authentication
-- Enhanced HTML parsing to extract real user data from sukusuku.ai API responses
-- Implemented cookie-based session authentication to capture logged-in user details
-- Added comprehensive user data extraction using multiple regex patterns and JSON parsing
-- Removed hardcoded fallback data to ensure only real user information is displayed
-- Enhanced authentication to work with any sukusuku.ai user account dynamically
-- User details now properly change based on actual logged-in user from sukusuku.ai
+## Dynamic User Authentication (FIXED August 2025)
+- **Fixed JWT token decoding** - Now properly decodes JWT tokens from sukusuku.ai with real user data
+- **Removed hardcoded demo data** - Eliminated placeholder "data-component-name" and "user@sukusuku.ai" text
+- **Real user extraction** - Extracts firstName, lastName, email, imagegeneCredits from JWT payload
+- **Proper authentication flow** - Token-based auth with JWT decoding and parameter fallback
+- **Session management** - Stores decoded user data in Flask session for persistent login
+- **Dynamic user display** - Shows actual logged-in user details from sukusuku.ai across the app
 
 ## Integration with Sukusuku.ai
 - Implemented shared authentication system mirroring Penora's setup
