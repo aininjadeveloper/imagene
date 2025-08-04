@@ -67,38 +67,53 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     
     return enhanced
 
-def validate_penora_referral(referral_code):
-    """Validate Penora referral code and fetch project title"""
+def get_penora_projects():
+    """Fetch available projects from Penora"""
     try:
-        # Make request to Penora API to validate referral code
         import requests
-        penora_api_url = f"https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/api/projects/validate-referral"
+        penora_api_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api/projects"
         
         headers = {
             'Content-Type': 'application/json',
             'User-Agent': 'ImageGene/1.0'
         }
         
-        payload = {
-            'referral_code': referral_code
-        }
-        
-        response = requests.post(penora_api_url, json=payload, headers=headers, timeout=10)
+        response = requests.get(penora_api_url, headers=headers, timeout=10)
         
         if response.status_code == 200:
-            data = response.json()
-            if data.get('valid'):
-                return {
-                    'valid': True,
-                    'project_title': data.get('project_title', 'Penora Project'),
-                    'project_id': data.get('project_id')
-                }
-            else:
-                return {'valid': False, 'error': 'Invalid referral code'}
+            projects = response.json()
+            return {'success': True, 'projects': projects}
         else:
-            # For now, accept any referral code as valid (fallback)
-            # This ensures the feature works even if Penora API is unavailable
-            logging.warning(f"Penora API unavailable, accepting referral code: {referral_code}")
+            logging.warning(f"Penora API unavailable: {response.status_code}")
+            return {'success': False, 'error': 'Unable to fetch projects'}
+            
+    except Exception as e:
+        logging.error(f"Error fetching Penora projects: {e}")
+        return {'success': False, 'error': str(e)}
+
+def validate_penora_referral(referral_code):
+    """Validate Penora referral code and fetch project title"""
+    try:
+        import requests
+        penora_api_url = f"https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api/projects/{referral_code}"
+        
+        headers = {
+            'Content-Type': 'application/json',
+            'User-Agent': 'ImageGene/1.0'
+        }
+        
+        response = requests.get(penora_api_url, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            project_data = response.json()
+            return {
+                'valid': True,
+                'project_title': project_data.get('title', 'Penora Project'),
+                'project_id': project_data.get('id', referral_code)
+            }
+        else:
+            # Fallback for any referral code
+            logging.warning(f"Penora project not found: {referral_code}")
             return {
                 'valid': True,
                 'project_title': f'Penora Project ({referral_code})',
@@ -107,7 +122,6 @@ def validate_penora_referral(referral_code):
             
     except Exception as e:
         logging.error(f"Error validating Penora referral code: {e}")
-        # Fallback: accept any non-empty referral code
         if referral_code:
             return {
                 'valid': True,
@@ -376,6 +390,15 @@ def get_user_credits():
         return jsonify(credits_data)
     else:
         return jsonify(credits_data), 500
+
+@app.route('/api/penora/projects')
+def get_penora_projects_api():
+    """API endpoint to fetch Penora projects"""
+    try:
+        result = get_penora_projects()
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/profile')
 @require_auth

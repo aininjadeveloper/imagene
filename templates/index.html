@@ -238,18 +238,21 @@
                             <h3 class="font-medium text-blue-900">Penora Project Integration</h3>
                         </div>
                         <p class="text-sm text-blue-800 mb-3">
-                            Connect this image to a specific Penora project by entering a referral code.
+                            Select a Penora project to automatically set the prompt and link your generated image.
                         </p>
                         <div>
-                            <label for="referral-code" class="block text-sm font-medium text-gray-700 mb-2">Penora Referral Code (Optional)</label>
-                            <input type="text" id="referral-code" name="referral_code" 
-                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" 
-                                   placeholder="Enter Penora project referral code">
+                            <label for="penora-project" class="block text-sm font-medium text-gray-700 mb-2">Select Penora Project (Optional)</label>
+                            <select id="penora-project" name="referral_code" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                <option value="">Select a Penora project...</option>
+                                <!-- Projects will be loaded here -->
+                            </select>
                             <div class="text-xs text-gray-500 mt-1">
-                                Generate images for your specific Penora projects
+                                Choose a project to automatically populate the prompt with its title
                             </div>
-                            <div id="project-title-display" class="hidden mt-2 p-2 bg-green-50 border border-green-200 rounded text-sm text-green-800">
-                                <!-- Project title will appear here when validated -->
+                            <div id="project-loading" class="hidden mt-2 text-sm text-blue-600">
+                                <i data-feather="loader" class="w-4 h-4 inline mr-1 animate-spin"></i>
+                                Loading projects...
                             </div>
                         </div>
                     </div>
@@ -412,17 +415,26 @@
                 exampleBtn.addEventListener('click', showExamplePrompts);
             }
 
-            // Penora referral code validation
-            const referralCodeInput = document.getElementById('referral-code');
-            const projectTitleDisplay = document.getElementById('project-title-display');
+            // Load Penora projects and handle selection
+            loadPenoraProjects();
             
-            if (referralCodeInput) {
-                referralCodeInput.addEventListener('blur', function() {
-                    const code = this.value.trim();
-                    if (code) {
-                        validateReferralCode(code);
-                    } else {
-                        projectTitleDisplay.classList.add('hidden');
+            const penoraProjectSelect = document.getElementById('penora-project');
+            if (penoraProjectSelect) {
+                penoraProjectSelect.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.value && selectedOption.dataset.title) {
+                        // Auto-populate prompt with project title
+                        const promptInput = document.getElementById('prompt');
+                        const charCount = document.getElementById('char-count');
+                        const projectTitle = selectedOption.dataset.title;
+                        
+                        if (promptInput) {
+                            promptInput.value = projectTitle;
+                            if (charCount) {
+                                charCount.textContent = projectTitle.length;
+                            }
+                            showToast(`Prompt set to: ${projectTitle}`, 'success');
+                        }
                     }
                 });
             }
@@ -605,22 +617,40 @@
             }, 3000);
         }
 
-        async function validateReferralCode(code) {
-            const projectTitleDisplay = document.getElementById('project-title-display');
+        async function loadPenoraProjects() {
+            const projectSelect = document.getElementById('penora-project');
+            const loadingIndicator = document.getElementById('project-loading');
+            
+            if (!projectSelect) return;
             
             try {
-                // For now, just show the referral code as valid 
-                // The actual validation happens on the server during generation
-                if (code.trim()) {
-                    projectTitleDisplay.innerHTML = `<i data-feather="check-circle" class="w-4 h-4 inline mr-1"></i> Connected to Penora project: ${code}`;
-                    projectTitleDisplay.classList.remove('hidden');
-                    feather.replace();
+                loadingIndicator.classList.remove('hidden');
+                
+                const response = await fetch('/api/penora/projects');
+                const result = await response.json();
+                
+                if (result.success && result.projects) {
+                    // Clear existing options (except the first one)
+                    projectSelect.innerHTML = '<option value="">Select a Penora project...</option>';
+                    
+                    // Add projects to dropdown
+                    result.projects.forEach(project => {
+                        const option = document.createElement('option');
+                        option.value = project.id || project.referral_code;
+                        option.textContent = project.title || project.name || `Project ${project.id}`;
+                        option.dataset.title = project.title || project.name || `Project ${project.id}`;
+                        projectSelect.appendChild(option);
+                    });
+                    
+                    showToast(`Loaded ${result.projects.length} Penora projects`, 'success');
                 } else {
-                    projectTitleDisplay.classList.add('hidden');
+                    showToast('Unable to load Penora projects', 'error');
                 }
             } catch (error) {
-                console.error('Error validating referral code:', error);
-                projectTitleDisplay.classList.add('hidden');
+                console.error('Error loading Penora projects:', error);
+                showToast('Error loading Penora projects', 'error');
+            } finally {
+                loadingIndicator.classList.add('hidden');
             }
         }
     </script>
