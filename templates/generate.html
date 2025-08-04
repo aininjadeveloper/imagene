@@ -253,7 +253,7 @@
                     {% endif %}
                 };
                 
-                const response = await fetch('/generate', {
+                const response = await fetch('/generate-image', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -313,6 +313,15 @@
             if (currentPrompt) {
                 document.getElementById('prompt').value = currentPrompt;
                 document.getElementById('generation-form').dispatchEvent(new Event('submit'));
+            }
+        }
+        
+        function downloadImage() {
+            if (currentImageUrl) {
+                const link = document.createElement('a');
+                link.href = currentImageUrl;
+                link.download = `imagegene-${currentPrompt.substring(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+                link.click();
             }
         }
         

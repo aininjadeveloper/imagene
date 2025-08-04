@@ -12,10 +12,26 @@ load_dotenv()
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
 
-# Initialize Flask app
+# Initialize Flask app with database
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+
+class Base(DeclarativeBase):
+    pass
+
+db = SQLAlchemy(model_class=Base)
+
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+# Configure database
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+}
+db.init_app(app)
 
 # Import services
 from image_service import ImageService
@@ -713,6 +729,34 @@ def process_with_ai(content, instruction):
     except Exception as e:
         logging.error(f"AI processing failed: {e}")
         return content
+
+@app.route('/generate')
+def generate():
+    """New generate route for the revamped interface"""
+    user_data = session.get('user_data')
+    if not user_data or not user_data.get('valid'):
+        return redirect(url_for('manual_auth'))
+    
+    # GET request - show generation page
+    mode = request.args.get('mode', 'upload')
+    project_id = request.args.get('project_id')
+    penora_project = request.args.get('penora_project')
+    title = request.args.get('title', '')
+    prompt = request.args.get('prompt', '')
+    
+    return render_template('generate.html', 
+                         user=user_data, 
+                         authenticated=True,
+                         mode=mode,
+                         project_id=project_id,
+                         penora_project=penora_project,
+                         title=title,
+                         initial_prompt=prompt)
+
+# Initialize database
+with app.app_context():
+    import models_new as models  # noqa: F401
+    db.create_all()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
