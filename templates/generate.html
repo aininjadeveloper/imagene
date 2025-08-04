@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Images - ImageGene</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="flex items-center">
+                        <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-red-700 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <span class="text-red-600">Image</span><span class="text-gray-800">Gene</span>
+                        </h1>
+                    </a>
+                    <span class="text-gray-400">•</span>
+                    <span class="text-gray-600">Generate Images</span>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 bg-gradient-to-r from-red-50 to-purple-50 px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-red-600"></i>
+                        <span id="credits-display" class="text-sm font-medium text-red-700">{{ user.credits }}</span>
+                        <span class="text-xs text-red-600">credits</span>
+                    </div>
+                    
+                    <a href="/" class="text-gray-600 hover:text-gray-800">
+                        <i data-feather="home" class="w-5 h-5"></i>
+                    </a>
+                    <a href="/workspace" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                        <i data-feather="folder" class="w-4 h-4 inline mr-1"></i>
+                        Workspace
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Project Info (if applicable) -->
+        {% if title %}
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div class="flex items-center">
+                <i data-feather="file-text" class="w-5 h-5 text-blue-600 mr-2"></i>
+                <h3 class="font-medium text-blue-900">Project: {{ title }}</h3>
+                {% if penora_project %}
+                <span class="ml-2 text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">Penora: {{ penora_project }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Generation Form -->
+        <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-8">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Generate Images with AI</h2>
+                <p class="text-gray-600">Create stunning visuals from your text descriptions. Each generation costs 2 credits.</p>
+            </div>
+            
+            <form id="generation-form" class="space-y-6">
+                <!-- Prompt Input -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i data-feather="edit-3" class="w-4 h-4 inline mr-1"></i>
+                        Image Description
+                    </label>
+                    <textarea id="prompt" 
+                              class="w-full h-32 border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none"
+                              placeholder="Describe the image you want to generate... Be as detailed as possible for best results."
+                              required>{{ initial_prompt or '' }}</textarea>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-xs text-gray-500">Be specific and detailed for better results</span>
+                        <span id="char-count" class="text-xs text-gray-400">0/500</span>
+                    </div>
+                </div>
+                
+                <!-- Creative Type -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">
+                        <i data-feather="layers" class="w-4 h-4 inline mr-1"></i>
+                        Creative Type
+                    </label>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                            <input type="radio" name="creative_type" value="single_image" checked class="mr-3">
+                            <div>
+                                <div class="font-medium text-gray-900">Single Image</div>
+                                <div class="text-sm text-gray-600">Movie posters, book covers</div>
+                            </div>
+                        </label>
+                        
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                            <input type="radio" name="creative_type" value="character_design" class="mr-3">
+                            <div>
+                                <div class="font-medium text-gray-900">Character Design</div>
+                                <div class="text-sm text-gray-600">Heroes, villains, portraits</div>
+                            </div>
+                        </label>
+                        
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                            <input type="radio" name="creative_type" value="concept_art" class="mr-3">
+                            <div>
+                                <div class="font-medium text-gray-900">Concept Art</div>
+                                <div class="text-sm text-gray-600">Environments, scenes</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Advanced Settings (Collapsible) -->
+                <div>
+                    <button type="button" onclick="toggleAdvanced()" class="flex items-center text-sm font-medium text-gray-700 hover:text-gray-900">
+                        <i data-feather="settings" class="w-4 h-4 mr-1"></i>
+                        Advanced Settings
+                        <i data-feather="chevron-down" id="advanced-chevron" class="w-4 h-4 ml-1 transition-transform"></i>
+                    </button>
+                    
+                    <div id="advanced-settings" class="hidden mt-4 p-4 bg-gray-50 rounded-lg space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Guidance Scale</label>
+                                <input type="range" id="guidance_scale" min="1" max="20" value="7.5" step="0.5" 
+                                       class="w-full" onchange="updateValue('guidance_scale_value', this.value)">
+                                <span id="guidance_scale_value" class="text-xs text-gray-500">7.5</span>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Steps</label>
+                                <input type="range" id="steps" min="20" max="100" value="50" step="10"
+                                       class="w-full" onchange="updateValue('steps_value', this.value)">
+                                <span id="steps_value" class="text-xs text-gray-500">50</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Negative Prompt (Optional)</label>
+                            <input type="text" id="negative_prompt" 
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                                   placeholder="Things to avoid in the image...">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Seed (Optional)</label>
+                            <input type="number" id="seed" 
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                                   placeholder="Leave empty for random">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="pt-6">
+                    <button type="submit" id="generate-btn"
+                            class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-4 px-6 rounded-lg hover:from-red-700 hover:to-red-800 transition-all duration-200 font-medium text-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-feather="play" class="w-5 h-5 inline mr-2"></i>
+                        Generate Image (2 Credits)
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Generated Image -->
+        <div id="result-section" class="hidden mt-8">
+            <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-8">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">Generated Image</h3>
+                <div class="text-center">
+                    <img id="generated-image" src="" alt="Generated image" class="max-w-full h-auto rounded-lg shadow-lg mx-auto">
+                    <div class="mt-6 flex items-center justify-center space-x-4">
+                        <button onclick="downloadImage()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            <i data-feather="download" class="w-4 h-4 inline mr-1"></i>
+                            Download
+                        </button>
+                        <button onclick="regenerate()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                            <i data-feather="refresh-cw" class="w-4 h-4 inline mr-1"></i>
+                            Re-generate
+                        </button>
+                        <a href="/workspace" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i data-feather="folder" class="w-4 h-4 inline mr-1"></i>
+                            View in Workspace
+                        </a>
+                    </div>
+                    <div class="mt-4 text-sm text-gray-600">
+                        <span>Reference: </span><span id="ref-code" class="font-mono bg-gray-100 px-2 py-1 rounded"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loading-section" class="hidden mt-8">
+            <div class="bg-white rounded-xl shadow-lg border border-gray-200 p-8 text-center">
+                <div class="animate-spin w-16 h-16 border-4 border-red-200 border-t-red-600 rounded-full mx-auto mb-4"></div>
+                <h3 class="text-xl font-medium text-gray-900 mb-2">Generating Your Image...</h3>
+                <p class="text-gray-600">This may take 30-60 seconds. Please wait...</p>
+            </div>
+        </div>
+    </main>
+    
+    <script>
+        feather.replace();
+        
+        let currentImageUrl = '';
+        let currentPrompt = '';
+        
+        // Character counter
+        document.getElementById('prompt').addEventListener('input', function() {
+            const count = this.value.length;
+            document.getElementById('char-count').textContent = `${count}/500`;
+            if (count > 500) {
+                this.value = this.value.substring(0, 500);
+                document.getElementById('char-count').textContent = '500/500';
+            }
+        });
+        
+        // Form submission
+        document.getElementById('generation-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const prompt = document.getElementById('prompt').value.trim();
+            if (!prompt) {
+                alert('Please enter a description for your image.');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loading-section').classList.remove('hidden');
+            document.getElementById('result-section').classList.add('hidden');
+            document.getElementById('generate-btn').disabled = true;
+            document.getElementById('generate-btn').innerHTML = '<i data-feather="loader" class="w-5 h-5 inline mr-2 animate-spin"></i>Generating...';
+            
+            try {
+                const formData = {
+                    prompt: prompt,
+                    creative_type: document.querySelector('input[name="creative_type"]:checked').value,
+                    guidance_scale: parseFloat(document.getElementById('guidance_scale').value),
+                    num_inference_steps: parseInt(document.getElementById('steps').value),
+                    negative_prompt: document.getElementById('negative_prompt').value,
+                    seed: document.getElementById('seed').value ? parseInt(document.getElementById('seed').value) : null,
+                    {% if project_id %}
+                    project_id: '{{ project_id }}',
+                    {% endif %}
+                };
+                
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Update credits display
+                    document.getElementById('credits-display').textContent = result.remaining_credits;
+                    
+                    // Show generated image
+                    document.getElementById('generated-image').src = result.image_url;
+                    document.getElementById('ref-code').textContent = result.ref_code;
+                    document.getElementById('result-section').classList.remove('hidden');
+                    
+                    currentImageUrl = result.image_url;
+                    currentPrompt = prompt;
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('An error occurred: ' + error.message);
+            } finally {
+                // Hide loading
+                document.getElementById('loading-section').classList.add('hidden');
+                document.getElementById('generate-btn').disabled = false;
+                document.getElementById('generate-btn').innerHTML = '<i data-feather="play" class="w-5 h-5 inline mr-2"></i>Generate Image (2 Credits)';
+                feather.replace();
+            }
+        });
+        
+        function toggleAdvanced() {
+            const settings = document.getElementById('advanced-settings');
+            const chevron = document.getElementById('advanced-chevron');
+            
+            settings.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+        
+        function updateValue(elementId, value) {
+            document.getElementById(elementId).textContent = value;
+        }
+        
+        function downloadImage() {
+            if (currentImageUrl) {
+                const link = document.createElement('a');
+                link.href = currentImageUrl;
+                link.download = `imagegene-${currentPrompt.substring(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+                link.click();
+            }
+        }
+        
+        function regenerate() {
+            if (currentPrompt) {
+                document.getElementById('prompt').value = currentPrompt;
+                document.getElementById('generation-form').dispatchEvent(new Event('submit'));
+            }
+        }
+        
+        // Initialize character count
+        document.getElementById('prompt').dispatchEvent(new Event('input'));
+    </script>
+</body>
+</html>
