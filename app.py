@@ -68,79 +68,69 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     return enhanced
 
 def get_penora_projects():
-    """Fetch available projects from Penora"""
+    """Fetch available projects from Penora workspace by scraping the HTML"""
     try:
         import requests
+        import re
         
-        # Try multiple possible API endpoints
-        possible_endpoints = [
-            "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api/projects",
-            "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api/user/projects",
-            "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/workspace/api/projects"
-        ]
+        # Fetch the workspace HTML page
+        workspace_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/workspace"
         
         headers = {
-            'Content-Type': 'application/json',
-            'User-Agent': 'ImageGene/1.0'
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
         }
         
-        for endpoint in possible_endpoints:
-            try:
-                response = requests.get(endpoint, headers=headers, timeout=10)
-                if response.status_code == 200:
-                    projects = response.json()
-                    return {'success': True, 'projects': projects}
-            except:
-                continue
+        response = requests.get(workspace_url, headers=headers, timeout=15)
         
-        # If all API endpoints fail, return sample projects for demonstration
-        logging.warning("Penora API endpoints unavailable, using sample projects")
-        sample_projects = [
-            {
-                "id": "PROJ001",
-                "title": "The Adventure of Zara",
-                "name": "Adventure Story",
-                "referral_code": "PROJ001"
-            },
-            {
-                "id": "PROJ002", 
-                "title": "Mystery in the Old Castle",
-                "name": "Mystery Novel",
-                "referral_code": "PROJ002"
-            },
-            {
-                "id": "PROJ003",
-                "title": "Space Explorer Chronicles", 
-                "name": "Sci-Fi Series",
-                "referral_code": "PROJ003"
-            },
-            {
-                "id": "PROJ004",
-                "title": "Romance Under the Stars",
-                "name": "Romance Story",
-                "referral_code": "PROJ004"
-            },
-            {
-                "id": "PROJ005",
-                "title": "The Dragon's Quest",
-                "name": "Fantasy Epic",
-                "referral_code": "PROJ005"
-            }
-        ]
-        return {'success': True, 'projects': sample_projects}
+        if response.status_code == 200:
+            html_content = response.text
+            projects = []
+            
+            # Extract project data using regex patterns
+            # Pattern to find referral codes
+            code_pattern = r'data-code="([A-Z0-9]+)"'
+            codes = re.findall(code_pattern, html_content)
+            
+            # Pattern to find titles (looking for "Title: " followed by the actual title)
+            title_pattern = r'Title:\s*([^<\n\r]+?)(?:\s*(?:Page|In\s+the|$))'
+            titles = re.findall(title_pattern, html_content)
+            
+            # Clean up titles and match with codes
+            clean_titles = []
+            for title in titles:
+                clean_title = title.strip()
+                if clean_title and len(clean_title) > 10:  # Filter out very short titles
+                    clean_titles.append(clean_title)
+            
+            # Create projects list by matching codes with titles
+            for i, code in enumerate(codes):
+                if i < len(clean_titles):
+                    title = clean_titles[i]
+                else:
+                    title = f"Project {code}"
+                
+                project = {
+                    "id": code,
+                    "title": title,
+                    "name": title,
+                    "referral_code": code
+                }
+                projects.append(project)
+            
+            if projects:
+                logging.info(f"Successfully extracted {len(projects)} projects from Penora workspace")
+                return {'success': True, 'projects': projects}
+            else:
+                logging.warning("No projects found in workspace HTML")
+                return {'success': False, 'error': 'No projects found'}
+        
+        else:
+            logging.error(f"Failed to fetch workspace: {response.status_code}")
+            return {'success': False, 'error': f'HTTP {response.status_code}'}
             
     except Exception as e:
         logging.error(f"Error fetching Penora projects: {e}")
-        # Return sample projects as fallback
-        sample_projects = [
-            {
-                "id": "SAMPLE001",
-                "title": "Sample Story Project",
-                "name": "Sample Project",
-                "referral_code": "SAMPLE001"
-            }
-        ]
-        return {'success': True, 'projects': sample_projects}
+        return {'success': False, 'error': str(e)}
 
 def validate_penora_referral(referral_code):
     """Validate Penora referral code and fetch project title"""
