@@ -32,7 +32,7 @@ Design Quality: User wants the application to match the design quality of their 
 - **Real-time synchronization** - Credit system and user data sync through local API
 - **Cross-platform compatibility** - Works instantly with sukusuku.ai ecosystem
 - **Unified authentication** - Single sign-on through localhost API endpoints
-- **Dynamic project fetching** - Penora workspace integration via localhost:5000/workspace
+- **Dynamic project fetching** - Penora workspace integration via penora-writer-developeraim.replit.app
 
 ## Previous Technical Updates
 - Migrated from deprecated SDXL to Stable Diffusion 3.5 Medium model
