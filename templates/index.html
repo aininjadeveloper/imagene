@@ -519,7 +519,14 @@
             const container = document.getElementById('image-container');
             container.innerHTML = `
                 <div class="space-y-4">
-                    <img src="${result.image_url}" alt="Generated Image" class="max-w-full h-auto rounded-lg shadow-lg mx-auto">
+                    <div class="flex justify-center">
+                        <img src="${result.image_url}" alt="Generated Image" 
+                             class="max-w-sm md:max-w-md lg:max-w-lg h-auto rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow"
+                             onclick="openImageFullscreen('${result.image_url}')">
+                    </div>
+                    <div class="text-center text-sm text-gray-600 mb-4">
+                        Click image to view full size
+                    </div>
                     <div class="flex justify-center space-x-4">
                         <a href="${result.image_url}" download="${result.filename}" 
                            class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
@@ -535,13 +542,49 @@
                 </div>
             `;
             
-            document.getElementById('results-section').classList.remove('hidden');
+            const resultsSection = document.getElementById('results-section');
+            resultsSection.classList.remove('hidden');
+            
+            // Auto-scroll to the generated image
+            setTimeout(() => {
+                resultsSection.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }, 100);
+            
             feather.replace();
         }
 
         function generateAnother() {
             document.getElementById('results-section').classList.add('hidden');
             document.getElementById('prompt').focus();
+            // Scroll back to the top form
+            document.getElementById('generation-form').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'start' 
+            });
+        }
+
+        function openImageFullscreen(imageUrl) {
+            // Create fullscreen overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 cursor-pointer';
+            overlay.onclick = () => document.body.removeChild(overlay);
+            
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.className = 'max-w-full max-h-full object-contain';
+            img.onclick = (e) => e.stopPropagation();
+            
+            const closeBtn = document.createElement('button');
+            closeBtn.innerHTML = '×';
+            closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors';
+            closeBtn.onclick = () => document.body.removeChild(overlay);
+            
+            overlay.appendChild(img);
+            overlay.appendChild(closeBtn);
+            document.body.appendChild(overlay);
         }
 
         function showLoading(show) {
