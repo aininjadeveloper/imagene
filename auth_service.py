@@ -106,21 +106,21 @@ class AuthService:
                                     
                                     # If no JSON found, try extracting from HTML patterns
                                     if not user_data:
-                                        # Extract username with flexible patterns
+                                        # Extract username with better filtering
                                         username_patterns = [
                                             r'"username":\s*"([^"]+)"',
                                             r'username:\s*["\']([^"\']+)["\']',
                                             r'name:\s*["\']([^"\']+)["\']',
-                                            r'"name":\s*"([^"]+)"',
-                                            r'<.*?class.*?username.*?>([^<]+)</.*?>',
-                                            r'<h[1-6][^>]*>([^<]+)</h[1-6]>'  # Headers often contain names
+                                            r'"name":\s*"([^"]+)"'
                                         ]
                                         
                                         for pattern in username_patterns:
                                             matches = re.findall(pattern, html_content, re.IGNORECASE)
                                             if matches:
                                                 username = matches[0].strip()
-                                                if username and len(username) > 1 and username != "user":
+                                                # Filter out technical/component names
+                                                if (username and len(username) > 1 and username != "user" and 
+                                                    not any(x in username.lower() for x in ['component', 'data-', 'class', 'id', 'div', 'span'])):
                                                     user_data['username'] = username
                                                     if ' ' in username:
                                                         parts = username.split()

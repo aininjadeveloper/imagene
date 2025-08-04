@@ -224,8 +224,8 @@ def index():
                                     user_data['username'] = value
                                 logging.info(f"Found in script: {value}")
                 
-                # If we found user data, create session
-                if user_data.get('email') or user_data.get('username'):
+                # If we found user data, create session (but filter out technical names)
+                if user_data.get('email') or (user_data.get('username') and not any(x in user_data['username'].lower() for x in ['component', 'data-', 'class'])):
                     # Generate user_id from email or username
                     if user_data.get('email'):
                         import hashlib
@@ -416,6 +416,83 @@ def profile():
     """Display user profile page"""
     user_data = session.get('user_data')
     return render_template('profile.html', user=user_data, authenticated=True)
+
+@app.route('/manual_auth')
+def manual_auth():
+    """Manual authentication form to enter your real sukusuku.ai details"""
+    return '''
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Enter Your sukusuku.ai Details</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+    </head>
+    <body class="bg-gray-100 min-h-screen flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-md w-96">
+            <h2 class="text-2xl font-bold mb-6 text-center">Enter Your Real User Details</h2>
+            <p class="text-gray-600 mb-4 text-sm">
+                Enter the exact same details you see on your sukusuku.ai account dashboard:
+            </p>
+            <form action="/set_user" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Username/Name</label>
+                    <input type="text" name="username" required 
+                           class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
+                           placeholder="e.g., developer aim">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" name="email" required
+                           class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
+                           placeholder="e.g., developeraimw@gmail.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Credits (optional)</label>
+                    <input type="number" name="credits" value="50"
+                           class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <button type="submit" 
+                        class="w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
+                    Set User Details
+                </button>
+            </form>
+            <div class="mt-4 text-center">
+                <a href="/" class="text-sm text-gray-500 hover:text-gray-700">Back to ImageGene</a>
+            </div>
+        </div>
+    </body>
+    </html>
+    '''
+
+@app.route('/set_user', methods=['POST'])
+def set_user():
+    """Set user details manually"""
+    username = request.form.get('username', '').strip()
+    email = request.form.get('email', '').strip()
+    credits = request.form.get('credits', '50')
+    
+    if username and email:
+        import hashlib
+        user_id = 'user_' + hashlib.md5(email.encode()).hexdigest()[:8]
+        
+        session['auth_token'] = user_id
+        session['user_data'] = {
+            'valid': True,
+            'user_id': user_id,
+            'username': username,
+            'email': email,
+            'credits': int(credits) if credits.isdigit() else 50,
+            'plan': 'free',
+            'first_name': username.split()[0] if username else 'User',
+            'last_name': username.split()[-1] if len(username.split()) > 1 else '',
+            'profile_image': None,
+            'expires_at': None
+        }
+        session.permanent = True
+        logging.info(f"Manual user auth set: {session['user_data']}")
+        return redirect(url_for('index'))
+    else:
+        return redirect(url_for('manual_auth') + '?error=missing_fields')
 
 @app.route('/test_auth')
 def test_auth():
