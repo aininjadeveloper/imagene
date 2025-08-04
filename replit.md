@@ -26,13 +26,13 @@ Design Quality: User wants the application to match the design quality of their 
 - **Session management** - Stores decoded user data in Flask session for persistent login
 - **Dynamic user display** - Shows actual logged-in user details from sukusuku.ai across the app
 
-## Integration with Sukusuku.ai
-- Implemented shared authentication system mirroring Penora's setup
-- Added seamless token validation and user session management
-- Integrated credit system with sukusuku.ai shared database
-- Users can switch between Penora and ImageGene without re-login
-- Added proper credit deduction and real-time credit display
-- Redirect to sukusuku.ai for login/logout and credit purchases
+## Integration with Sukusuku.ai (Updated August 2025)
+- **Updated API configuration** - Now uses localhost:5000/api for cross-platform functionality
+- **Local API integration** - Seamless connection with sukusuku.ai main application
+- **Real-time synchronization** - Credit system and user data sync through local API
+- **Cross-platform compatibility** - Works instantly with sukusuku.ai ecosystem
+- **Unified authentication** - Single sign-on through localhost API endpoints
+- **Dynamic project fetching** - Penora workspace integration via localhost:5000/workspace
 
 ## Previous Technical Updates
 - Migrated from deprecated SDXL to Stable Diffusion 3.5 Medium model

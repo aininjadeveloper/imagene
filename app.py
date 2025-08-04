@@ -74,7 +74,7 @@ def get_penora_projects():
         import re
         
         # Fetch the workspace HTML page
-        workspace_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/workspace"
+        workspace_url = "http://localhost:5000/workspace"
         
         headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
@@ -136,7 +136,7 @@ def validate_penora_referral(referral_code):
     """Validate Penora referral code and fetch project title"""
     try:
         import requests
-        penora_api_url = f"https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api/projects/{referral_code}"
+        penora_api_url = f"http://localhost:5000/api/projects/{referral_code}"
         
         headers = {
             'Content-Type': 'application/json',

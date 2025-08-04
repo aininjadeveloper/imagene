@@ -7,8 +7,8 @@ import jwt
 
 class AuthService:
     def __init__(self):
-        self.sukusuku_api_base = "https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/api"
-        self.sukusuku_base_url = "https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev"
+        self.sukusuku_api_base = "http://localhost:5000/api"
+        self.sukusuku_base_url = "http://localhost:5000"
         self.shared_secret = os.getenv('SHARED_AUTH_SECRET', 'shared-secret-key')
         self.session_timeout = timedelta(hours=24)
         
