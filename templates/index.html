@@ -305,8 +305,8 @@
 
         <!-- Results Section -->
         <div id="results-section" class="hidden">
-            <div class="bg-white rounded-2xl shadow-lg p-8">
-                <h3 class="text-2xl font-bold text-gray-900 mb-6">Generated Image</h3>
+            <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
+                <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-4 text-center">Your Generated Image</h3>
                 <div id="image-container" class="text-center">
                     <!-- Generated image will appear here -->
                 </div>
@@ -521,21 +521,21 @@
                 <div class="space-y-4">
                     <div class="flex justify-center">
                         <img src="${result.image_url}" alt="Generated Image" 
-                             class="max-w-sm md:max-w-md lg:max-w-lg h-auto rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow"
+                             class="w-48 h-48 sm:w-56 sm:h-56 md:w-64 md:h-64 object-cover rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow"
                              onclick="openImageFullscreen('${result.image_url}')">
                     </div>
-                    <div class="text-center text-sm text-gray-600 mb-4">
-                        Click image to view full size
+                    <div class="text-center text-xs text-gray-500 mb-3">
+                        Tap to view full size
                     </div>
-                    <div class="flex justify-center space-x-4">
+                    <div class="flex flex-col sm:flex-row justify-center items-center space-y-2 sm:space-y-0 sm:space-x-3">
                         <a href="${result.image_url}" download="${result.filename}" 
-                           class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
-                            <i data-feather="download" class="w-4 h-4 mr-2 inline"></i>
+                           class="bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto text-center">
+                            <i data-feather="download" class="w-4 h-4 mr-1 inline"></i>
                             Download
                         </a>
                         <button onclick="generateAnother()" 
-                                class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
-                            <i data-feather="refresh-cw" class="w-4 h-4 mr-2 inline"></i>
+                                class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto">
+                            <i data-feather="refresh-cw" class="w-4 h-4 mr-1 inline"></i>
                             Generate Another
                         </button>
                     </div>
