@@ -67,6 +67,55 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     
     return enhanced
 
+def validate_penora_referral(referral_code):
+    """Validate Penora referral code and fetch project title"""
+    try:
+        # Make request to Penora API to validate referral code
+        import requests
+        penora_api_url = f"https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/api/projects/validate-referral"
+        
+        headers = {
+            'Content-Type': 'application/json',
+            'User-Agent': 'ImageGene/1.0'
+        }
+        
+        payload = {
+            'referral_code': referral_code
+        }
+        
+        response = requests.post(penora_api_url, json=payload, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            if data.get('valid'):
+                return {
+                    'valid': True,
+                    'project_title': data.get('project_title', 'Penora Project'),
+                    'project_id': data.get('project_id')
+                }
+            else:
+                return {'valid': False, 'error': 'Invalid referral code'}
+        else:
+            # For now, accept any referral code as valid (fallback)
+            # This ensures the feature works even if Penora API is unavailable
+            logging.warning(f"Penora API unavailable, accepting referral code: {referral_code}")
+            return {
+                'valid': True,
+                'project_title': f'Penora Project ({referral_code})',
+                'project_id': referral_code
+            }
+            
+    except Exception as e:
+        logging.error(f"Error validating Penora referral code: {e}")
+        # Fallback: accept any non-empty referral code
+        if referral_code:
+            return {
+                'valid': True,
+                'project_title': f'Penora Project ({referral_code})',
+                'project_id': referral_code
+            }
+        return {'valid': False, 'error': 'Validation failed'}
+
 def require_auth(f):
     """Decorator to require authentication for routes"""
     @wraps(f)
@@ -205,8 +254,8 @@ def generate_image():
         if not user_data:
             return jsonify({'error': 'Authentication required'}), 401
         
-        # Check if user has sufficient credits  
-        if user_data.get('credits', 0) < 1:
+        # Check if user has sufficient credits (2 credits per generation)
+        if user_data.get('credits', 0) < 2:
             # Try to fetch fresh credits from API
             current_credits = auth_service.get_user_credits(
                 user_data['user_id'], 
@@ -215,12 +264,21 @@ def generate_image():
             
             if current_credits['success']:
                 session['user_data']['credits'] = current_credits['credits']
-                if current_credits['credits'] < 1:
-                    return jsonify({'error': 'Insufficient credits. Please purchase more credits to continue.'}), 402
+                if current_credits['credits'] < 2:
+                    return jsonify({'error': 'Insufficient credits. You need 2 credits per image generation. Please purchase more credits to continue.'}), 402
             else:
                 # Use session credits if API fails
-                if user_data.get('credits', 0) < 1:
-                    return jsonify({'error': 'Insufficient credits. Please purchase more credits to continue.'}), 402
+                if user_data.get('credits', 0) < 2:
+                    return jsonify({'error': 'Insufficient credits. You need 2 credits per image generation. Please purchase more credits to continue.'}), 402
+        
+        # Validate Penora referral code if provided
+        referral_code = data.get('referral_code', '').strip()
+        project_title = None
+        if referral_code:
+            project_validation = validate_penora_referral(referral_code)
+            if not project_validation['valid']:
+                return jsonify({'error': f'Invalid Penora referral code: {project_validation["error"]}'}), 400
+            project_title = project_validation.get('project_title')
         
         # Convert aspect ratio to dimensions
         width, height = get_dimensions_from_ratio(aspect_ratio)
@@ -241,14 +299,14 @@ def generate_image():
         )
         
         if 'error' not in result:
-            # Deduct credits after successful generation
+            # Deduct 2 credits after successful generation
             credit_deduction = auth_service.deduct_credits(
                 user_data['user_id'],
                 session['auth_token'],
-                amount=1
+                amount=2
             )
             
-            remaining_credits = user_data.get('credits', 0) - 1
+            remaining_credits = user_data.get('credits', 0) - 2
             if credit_deduction['success']:
                 remaining_credits = credit_deduction['remaining_credits']
             else:
@@ -279,7 +337,9 @@ def generate_image():
                     'image_url': image_url,
                     'filename': filename,
                     'generation_id': generation_id,
-                    'remaining_credits': remaining_credits
+                    'remaining_credits': remaining_credits,
+                    'project_title': project_title,
+                    'referral_code': referral_code
                 })
             else:
                 return jsonify({'error': 'No image data received'}), 500

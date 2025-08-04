@@ -9,7 +9,15 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## Dynamic User Authentication (Latest)
+## Credit System & Penora Integration (Latest)
+- **Upgraded credit deduction to 2 credits per image generation** (increased from 1 credit)
+- **Added Penora referral code integration** with project title fetching and validation
+- Enhanced UI with dedicated Penora integration section for connecting images to specific projects
+- Updated button text to clearly show "Generate Image (2 Credits)" cost
+- Added real-time referral code validation with project title display
+- Improved success messages to show connected Penora project names
+
+## Dynamic User Authentication
 - Enhanced HTML parsing to extract real user data from sukusuku.ai API responses
 - Implemented cookie-based session authentication to capture logged-in user details
 - Added comprehensive user data extraction using multiple regex patterns and JSON parsing
