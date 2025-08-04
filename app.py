@@ -155,103 +155,10 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Check for browser cookies to get current sukusuku.ai session
-    all_cookies = '; '.join([f"{k}={v}" for k, v in request.cookies.items()])
-    if all_cookies and not session.get('user_data'):
-        # Try to validate with all browser cookies
-        try:
-            headers = {
-                'Cookie': all_cookies,
-                'Accept': 'application/json',
-                'User-Agent': 'Mozilla/5.0 (compatible; ImageGene-Auth/1.0)'
-            }
-            import requests
-            response = requests.get(
-                f"{auth_service.sukusuku_base_url}/api/user/me",
-                headers=headers,
-                timeout=10
-            )
-            
-            if response.status_code == 200:
-                # Try to extract user data from the response
-                import re
-                html_content = response.text
-                
-                # Enhanced patterns to find actual user data
-                user_data = {}
-                
-                # Try multiple extraction methods
-                all_text = html_content.lower()
-                
-                # Look for email patterns first (most reliable)
-                email_matches = re.findall(r'\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b', html_content)
-                if email_matches:
-                    # Filter out generic emails
-                    real_emails = [e for e in email_matches if not any(x in e.lower() for x in ['example', 'test', 'noreply', 'support'])]
-                    if real_emails:
-                        user_data['email'] = real_emails[0]
-                        logging.info(f"Found real email: {real_emails[0]}")
-                
-                # Look for user names in title, headings, or meta tags
-                title_match = re.search(r'<title[^>]*>([^<]+)</title>', html_content, re.IGNORECASE)
-                if title_match:
-                    title = title_match.group(1).strip()
-                    # Extract potential username from title
-                    if ' - ' in title:
-                        potential_name = title.split(' - ')[0].strip()
-                        if len(potential_name) > 2 and not any(x in potential_name.lower() for x in ['sukusuku', 'dashboard', 'account', 'profile']):
-                            user_data['username'] = potential_name
-                            logging.info(f"Found username in title: {potential_name}")
-                
-                # Look for JSON data in script tags
-                script_matches = re.findall(r'<script[^>]*>(.*?)</script>', html_content, re.DOTALL)
-                for script in script_matches:
-                    if 'user' in script.lower():
-                        # Look for user object patterns
-                        user_patterns = [
-                            r'"user":\s*{[^}]*"name":\s*"([^"]+)"',
-                            r'"username":\s*"([^"]+)"',
-                            r'"email":\s*"([^"]+)"',
-                            r'user:\s*{[^}]*name:\s*["\']([^"\']+)["\']'
-                        ]
-                        for pattern in user_patterns:
-                            matches = re.findall(pattern, script, re.IGNORECASE)
-                            if matches:
-                                value = matches[0].strip()
-                                if '@' in value:
-                                    user_data['email'] = value
-                                elif len(value) > 2:
-                                    user_data['username'] = value
-                                logging.info(f"Found in script: {value}")
-                
-                # If we found user data, create session (but filter out technical names)
-                if user_data.get('email') or (user_data.get('username') and not any(x in user_data['username'].lower() for x in ['component', 'data-', 'class'])):
-                    # Generate user_id from email or username
-                    if user_data.get('email'):
-                        import hashlib
-                        user_id = 'user_' + hashlib.md5(user_data['email'].encode()).hexdigest()[:8]
-                    else:
-                        user_id = 'user_' + str(hash(user_data.get('username', 'unknown')))[-8:]
-                    
-                    session['auth_token'] = user_id
-                    session['user_data'] = {
-                        'valid': True,
-                        'user_id': user_id,
-                        'username': user_data.get('username', user_data.get('email', 'User').split('@')[0]),
-                        'email': user_data.get('email', 'user@sukusuku.ai'),
-                        'credits': 50,  # Default credits
-                        'plan': 'free',
-                        'first_name': user_data.get('username', 'User').split()[0] if user_data.get('username') else 'User',
-                        'last_name': user_data.get('username', '').split()[-1] if user_data.get('username') and ' ' in user_data.get('username') else '',
-                        'profile_image': None,
-                        'expires_at': None
-                    }
-                    session.permanent = True
-                    logging.info(f"Created session for user: {session['user_data']}")
-                    return redirect(url_for('index'))
-                    
-        except Exception as e:
-            logging.debug(f"Cookie-based authentication failed: {e}")
+    # Force redirect to manual auth if no valid session exists
+    if not session.get('user_data'):
+        logging.info("No valid user session found, redirecting to manual auth")
+        return redirect(url_for('manual_auth'))
     
     # Handle token-based auth
     if token:
@@ -424,42 +331,82 @@ def manual_auth():
     <!DOCTYPE html>
     <html>
     <head>
-        <title>Enter Your sukusuku.ai Details</title>
+        <title>ImageGene - Enter Your Details</title>
         <script src="https://cdn.tailwindcss.com"></script>
+        <script src="https://unpkg.com/feather-icons"></script>
     </head>
-    <body class="bg-gray-100 min-h-screen flex items-center justify-center">
-        <div class="bg-white p-8 rounded-lg shadow-md w-96">
-            <h2 class="text-2xl font-bold mb-6 text-center">Enter Your Real User Details</h2>
-            <p class="text-gray-600 mb-4 text-sm">
-                Enter the exact same details you see on your sukusuku.ai account dashboard:
-            </p>
+    <body class="bg-gray-50 min-h-screen flex items-center justify-center">
+        <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-red-500 to-red-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="image" class="w-8 h-8 text-white"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                    <span class="text-red-600">Image</span><span class="text-gray-800">Gene</span>
+                </h1>
+                <p class="text-gray-600">AI-Powered Image Generator</p>
+            </div>
+            
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                <div class="flex items-center mb-2">
+                    <i data-feather="info" class="w-5 h-5 text-blue-600 mr-2"></i>
+                    <h3 class="font-medium text-blue-900">Authentication Required</h3>
+                </div>
+                <p class="text-sm text-blue-800">
+                    Please enter your sukusuku.ai account details below to access ImageGene. 
+                    Use the exact same username and email from your sukusuku.ai dashboard.
+                </p>
+            </div>
+            
             <form action="/set_user" method="POST" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Username/Name</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i data-feather="user" class="w-4 h-4 inline mr-1"></i>
+                        Username/Name
+                    </label>
                     <input type="text" name="username" required 
-                           class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
-                           placeholder="e.g., developer aim">
+                           class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                           placeholder="Enter your exact username from sukusuku.ai">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i data-feather="mail" class="w-4 h-4 inline mr-1"></i>
+                        Email Address
+                    </label>
                     <input type="email" name="email" required
-                           class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
-                           placeholder="e.g., developeraimw@gmail.com">
+                           class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                           placeholder="Enter your email from sukusuku.ai">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Credits (optional)</label>
-                    <input type="number" name="credits" value="50"
-                           class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <i data-feather="zap" class="w-4 h-4 inline mr-1"></i>
+                        ImageGene Credits
+                    </label>
+                    <input type="number" name="credits" value="50" min="0"
+                           class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500">
                 </div>
                 <button type="submit" 
-                        class="w-full bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
-                    Set User Details
+                        class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-4 rounded-lg hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 font-medium transition-all duration-200 flex items-center justify-center">
+                    <i data-feather="log-in" class="w-5 h-5 mr-2"></i>
+                    Continue to ImageGene
                 </button>
             </form>
-            <div class="mt-4 text-center">
-                <a href="/" class="text-sm text-gray-500 hover:text-gray-700">Back to ImageGene</a>
+            
+            <div class="mt-6 text-center">
+                <p class="text-xs text-gray-500">
+                    Need help? Visit your 
+                    <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/account" 
+                       target="_blank" class="text-red-600 hover:text-red-700 underline">
+                        sukusuku.ai account page
+                    </a>
+                    to check your details.
+                </p>
             </div>
         </div>
+        
+        <script>
+            feather.replace();
+        </script>
     </body>
     </html>
     '''
