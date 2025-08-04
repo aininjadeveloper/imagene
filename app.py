@@ -242,12 +242,7 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Force redirect to manual auth if no valid session exists
-    if not session.get('user_data'):
-        logging.info("No valid user session found, redirecting to manual auth")
-        return redirect(url_for('manual_auth'))
-    
-    # Handle token-based auth (JWT from sukusuku.ai)
+    # Handle token-based auth BEFORE checking session
     if token:
         # Try to decode JWT token first
         try:
@@ -270,9 +265,9 @@ def index():
                 # Extract user data from JWT
                 user_data = {
                     'valid': True,
-                    'user_id': decoded_payload.get('sub', decoded_payload.get('user_id', token[:12])),
+                    'user_id': decoded_payload.get('userId', decoded_payload.get('sub', token[:12])),
                     'email': decoded_payload.get('email', 'user@sukusuku.ai'),
-                    'username': decoded_payload.get('username') or decoded_payload.get('firstName', 'User'),
+                    'username': f"{decoded_payload.get('firstName', 'User')} {decoded_payload.get('lastName', '')}".strip(),
                     'first_name': decoded_payload.get('firstName'),
                     'last_name': decoded_payload.get('lastName'),
                     'credits': decoded_payload.get('imagegeneCredits', decoded_payload.get('credits', 50)),
@@ -284,7 +279,15 @@ def index():
                 session['auth_token'] = token
                 session['user_data'] = user_data
                 session.permanent = True
-                return redirect(url_for('index'))  # Clean redirect
+                
+                # Get Penora projects
+                penora_projects = get_penora_projects()
+                
+                # Directly render the page with user data
+                return render_template('index.html', 
+                                     user=user_data, 
+                                     authenticated=True,
+                                     penora_projects=penora_projects)
             
         except Exception as e:
             logging.warning(f"Failed to decode JWT token: {e}")
@@ -295,7 +298,21 @@ def index():
             session['auth_token'] = token
             session['user_data'] = validation
             session.permanent = True
-            return redirect(url_for('index'))  # Clean redirect
+            
+            # Get Penora projects
+            penora_projects = get_penora_projects()
+            
+            return render_template('index.html', 
+                                 user=validation, 
+                                 authenticated=True,
+                                 penora_projects=penora_projects)
+    
+    # Force redirect to manual auth if no valid session exists
+    if not session.get('user_data'):
+        logging.info("No valid user session found, redirecting to manual auth")
+        return redirect(url_for('manual_auth'))
+    
+
     
     # Check existing session
     if 'user_data' in session and session['user_data']['valid']:
