@@ -11,11 +11,12 @@ Design Quality: User wants the application to match the design quality of their 
 
 ## Credit System & Penora Integration (Latest)
 - **Upgraded credit deduction to 2 credits per image generation** (increased from 1 credit)
-- **Added Penora referral code integration** with project title fetching and validation
-- Enhanced UI with dedicated Penora integration section for connecting images to specific projects
+- **Added Penora project dropdown integration** with automatic prompt population
+- Enhanced UI with project selection dropdown that fetches from Penora workspace
 - Updated button text to clearly show "Generate Image (2 Credits)" cost
-- Added real-time referral code validation with project title display
+- Auto-populate prompt field when selecting a Penora project from dropdown
 - Improved success messages to show connected Penora project names
+- Added fallback sample projects for demonstration when API endpoints are unavailable
 
 ## Dynamic User Authentication
 - Enhanced HTML parsing to extract real user data from sukusuku.ai API responses
