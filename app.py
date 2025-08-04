@@ -337,6 +337,7 @@ def generate_image():
         
         # Convert aspect ratio to dimensions
         width, height = get_dimensions_from_ratio(aspect_ratio)
+        logging.info(f"Aspect ratio: {aspect_ratio}, Dimensions: {width}x{height}")
         
         # Add style to prompt if specified
         enhanced_prompt = enhance_prompt_with_style(prompt, style, creative_type)
