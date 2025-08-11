@@ -291,7 +291,14 @@ class ProcessingService:
             filename = f"convert_{uuid.uuid4().hex[:8]}.{target_format.lower()}"
             filepath = os.path.join(self.output_dir, filename)
             
-            image.save(filepath, target_format.upper())
+            # Map format names correctly
+            format_map = {
+                'JPG': 'JPEG',
+                'PNG': 'PNG', 
+                'WEBP': 'WEBP'
+            }
+            save_format = format_map.get(target_format.upper(), target_format.upper())
+            image.save(filepath, save_format)
             
             return {
                 "success": True,
