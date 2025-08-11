@@ -55,7 +55,7 @@ def get_base_url():
 @app.route('/')
 def root():
     """Main web interface for image generation"""
-    return render_template('index.html')
+    return render_template('index_original.html')
 
 # API info endpoint  
 @app.route('/api')
