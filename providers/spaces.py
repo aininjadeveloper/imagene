@@ -209,6 +209,14 @@ class SpacesClient:
         }
         return self.call(space_id, kwargs)
     
+    def upscale(self, image_bytes: bytes, scale: int, space_id: str) -> bytes:
+        """Image upscaling via Space"""
+        kwargs = {
+            'image': image_bytes,
+            'scale': scale
+        }
+        return self.call(space_id, kwargs)
+    
     def enhance(self, image_bytes: bytes, scale_or_none: Optional[int], space_id: str) -> bytes:
         """Image enhancement/upscaling via Space"""
         kwargs = {'image': image_bytes}

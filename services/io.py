@@ -6,14 +6,22 @@ import base64
 import logging
 from io import BytesIO
 from PIL import Image
-from fastapi import UploadFile
+# Compatible with both FastAPI UploadFile and Flask FileStorage
 
 logger = logging.getLogger(__name__)
 
-def to_png_bytes(upload: UploadFile) -> bytes:
-    """Convert uploaded file to PNG bytes"""
-    # Read the uploaded file
-    file_content = upload.file.read()
+def to_png_bytes(upload) -> bytes:
+    """Convert uploaded file to PNG bytes - compatible with Flask and FastAPI"""
+    # Handle different upload types
+    if hasattr(upload, 'file'):
+        # FastAPI UploadFile
+        file_content = upload.file.read()
+    elif hasattr(upload, 'read'):
+        # Flask FileStorage or BytesIO
+        file_content = upload.read()
+    else:
+        # Direct bytes
+        file_content = upload
     
     # Open with PIL and convert to PNG
     image = Image.open(BytesIO(file_content))
