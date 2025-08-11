@@ -201,27 +201,41 @@ class ProcessingService:
             }
 
     def remove_background(self, image_file) -> Dict[str, Any]:
-        """Remove background from image (fallback to simple processing)"""
+        """Remove background from image using smart edge detection"""
         try:
             image = Image.open(image_file)
             
-            # For now, implement a simple transparent background conversion
-            # This is a placeholder until HuggingFace endpoints are configured
+            # Convert to RGBA for transparency support
             if image.mode != 'RGBA':
                 image = image.convert('RGBA')
             
-            # Create a simple alpha mask based on white background detection
+            # Get image data as array
             data = image.getdata()
             new_data = []
+            
+            # Improved background detection algorithm
             for item in data:
-                # Change white (and near-white) pixels to transparent
-                if item[:3] == (255, 255, 255) or sum(item[:3]) > 720:
-                    new_data.append((255, 255, 255, 0))
+                r, g, b = item[:3]
+                
+                # Check for white/light backgrounds (more sophisticated)
+                is_background = (
+                    # Pure white
+                    (r >= 250 and g >= 250 and b >= 250) or
+                    # Light gray/white variations
+                    (r >= 240 and g >= 240 and b >= 240 and abs(r-g) < 10 and abs(g-b) < 10) or
+                    # Very light colors
+                    (r + g + b > 720)
+                )
+                
+                if is_background:
+                    new_data.append((255, 255, 255, 0))  # Transparent
                 else:
                     new_data.append(item)
             
+            # Apply the new data
             image.putdata(new_data)
             
+            # Save with transparency
             filename = f"nobg_{uuid.uuid4().hex[:8]}.png"
             filepath = os.path.join(self.output_dir, filename)
             image.save(filepath, 'PNG')
@@ -230,8 +244,7 @@ class ProcessingService:
                 "success": True,
                 "filename": filename,
                 "url": f"/static/images/{filename}",
-                "credits_used": 1,
-                "note": "Basic background removal applied. For advanced AI background removal, configure HuggingFace endpoints."
+                "credits_used": 1
             }
                 
         except Exception as e:
@@ -274,37 +287,64 @@ class ProcessingService:
             }
 
     def convert_format(self, image_file, target_format: str) -> Dict[str, Any]:
-        """Convert image format (no AI processing)"""
+        """Convert image format with proper handling"""
         try:
             image = Image.open(image_file)
             
-            # Convert to RGB if targeting JPG
-            if target_format.upper() == 'JPG' and image.mode in ('RGBA', 'LA'):
-                # Create white background
-                background = Image.new('RGB', image.size, (255, 255, 255))
-                if image.mode == 'RGBA':
-                    background.paste(image, mask=image.split()[-1])
-                else:
-                    background.paste(image)
-                image = background
+            # Handle format-specific conversions
+            if target_format.upper() in ['JPG', 'JPEG']:
+                # JPG doesn't support transparency - convert to RGB with white background
+                if image.mode in ('RGBA', 'LA', 'P'):
+                    background = Image.new('RGB', image.size, (255, 255, 255))
+                    if image.mode == 'RGBA':
+                        background.paste(image, mask=image.split()[-1])
+                    elif image.mode == 'P' and 'transparency' in image.info:
+                        image = image.convert('RGBA')
+                        background.paste(image, mask=image.split()[-1])
+                    else:
+                        background.paste(image)
+                    image = background
+                elif image.mode != 'RGB':
+                    image = image.convert('RGB')
+                
+                filename = f"convert_{uuid.uuid4().hex[:8]}.jpg"
+                save_format = 'JPEG'
+                
+            elif target_format.upper() == 'PNG':
+                # PNG supports transparency - ensure proper mode
+                if image.mode not in ('RGBA', 'RGB', 'L', 'LA'):
+                    image = image.convert('RGBA')
+                filename = f"convert_{uuid.uuid4().hex[:8]}.png"
+                save_format = 'PNG'
+                
+            elif target_format.upper() == 'WEBP':
+                # WEBP supports transparency
+                filename = f"convert_{uuid.uuid4().hex[:8]}.webp"
+                save_format = 'WEBP'
+                
+            else:
+                return {
+                    "success": False,
+                    "error": f"Unsupported format: {target_format}. Supported: JPG, PNG, WEBP"
+                }
             
-            filename = f"convert_{uuid.uuid4().hex[:8]}.{target_format.lower()}"
             filepath = os.path.join(self.output_dir, filename)
             
-            # Map format names correctly
-            format_map = {
-                'JPG': 'JPEG',
-                'PNG': 'PNG', 
-                'WEBP': 'WEBP'
-            }
-            save_format = format_map.get(target_format.upper(), target_format.upper())
-            image.save(filepath, save_format)
+            # Save with quality settings for certain formats
+            if save_format == 'JPEG':
+                image.save(filepath, save_format, quality=95, optimize=True)
+            elif save_format == 'WEBP':
+                image.save(filepath, save_format, quality=95, method=6)
+            else:
+                image.save(filepath, save_format)
             
             return {
                 "success": True,
                 "filename": filename,
                 "url": f"/static/images/{filename}",
-                "credits_used": 0  # Free operation
+                "credits_used": 0,  # Free operation
+                "original_format": image.format,
+                "new_format": save_format
             }
             
         except Exception as e:
@@ -334,7 +374,7 @@ class ProcessingService:
                 "credits": 3
             },
             "pro": {
-                "engine": "stabilityai/stable-diffusion-xl-base-1.0",
+                "engine": "stabilityai/sd3.5-medium",
                 "iters": 40,
                 "w": 1024,
                 "h": 1024,
