@@ -840,15 +840,29 @@ def api_inpaint():
         return jsonify({'error': str(e)}), 422
     except Exception as e:
         logging.error(f"Inpaint API error: {e}")
-        if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
+        
+        # Handle Space-specific errors with user-friendly messages
+        error_msg = str(e)
+        if 'unavailable' in error_msg or 'sleeping' in error_msg:
             return jsonify({
-                'error': 'Space is currently unavailable. Please try again in a moment.',
-                'space_id': os.environ.get('SPACE_INPAINT'),
-                'detail': str(e)
+                'error': 'The AI inpainting service is currently starting up. Please try again in a moment.',
+                'retry': True
             }), 503
-        return jsonify({
-            'error': f'Inpainting failed: {str(e)[:300]}'
-        }), 500
+        elif 'busy' in error_msg or 'queue' in error_msg:
+            return jsonify({
+                'error': 'The AI inpainting service is busy. Please try again in a moment.',
+                'retry': True
+            }), 503
+        elif 'timeout' in error_msg:
+            return jsonify({
+                'error': 'The inpainting request timed out. Please try again.',
+                'retry': True
+            }), 504
+        else:
+            return jsonify({
+                'error': 'Inpainting failed. Please try again or contact support.',
+                'retry': True
+            }), 500
 
 @app.route('/api/outpaint', methods=['POST'])
 @require_auth
@@ -1187,15 +1201,29 @@ def api_remove_background():
         return jsonify({'error': str(e)}), 422
     except Exception as e:
         logging.error(f"Background removal API error: {e}")
-        if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
+        
+        # Handle Space-specific errors with user-friendly messages
+        error_msg = str(e)
+        if 'unavailable' in error_msg or 'sleeping' in error_msg:
             return jsonify({
-                'error': 'Space is currently unavailable. Please try again in a moment.',
-                'space_id': os.environ.get('SPACE_REMOVE_BG'),
-                'detail': str(e)
+                'error': 'The AI service is currently starting up. Please try again in a moment.',
+                'retry': True
             }), 503
-        return jsonify({
-            'error': f'Background removal failed: {str(e)[:300]}'
-        }), 500
+        elif 'busy' in error_msg or 'queue' in error_msg:
+            return jsonify({
+                'error': 'The AI service is busy. Please try again in a moment.',
+                'retry': True
+            }), 503
+        elif 'timeout' in error_msg:
+            return jsonify({
+                'error': 'The request timed out. Please try again.',
+                'retry': True
+            }), 504
+        else:
+            return jsonify({
+                'error': 'Background removal failed. Please try again or contact support.',
+                'retry': True
+            }), 500
 
 @app.route('/api/upscale', methods=['POST'])
 @require_auth
@@ -1264,16 +1292,30 @@ def api_upscale():
     except ValueError as e:
         return jsonify({'error': str(e)}), 422
     except Exception as e:
-        logging.error(f"Upscale API error: {e}")
-        if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
+        logging.error(f"Enhancement API error: {e}")
+        
+        # Handle Space-specific errors with user-friendly messages
+        error_msg = str(e)
+        if 'unavailable' in error_msg or 'sleeping' in error_msg:
             return jsonify({
-                'error': 'Space is currently unavailable. Please try again in a moment.',
-                'space_id': os.environ.get('SPACE_ENHANCE'),
-                'detail': str(e)
+                'error': 'The AI enhancement service is currently starting up. Please try again in a moment.',
+                'retry': True
             }), 503
-        return jsonify({
-            'error': f'Enhancement failed: {str(e)[:300]}'
-        }), 500
+        elif 'busy' in error_msg or 'queue' in error_msg:
+            return jsonify({
+                'error': 'The AI enhancement service is busy. Please try again in a moment.',
+                'retry': True
+            }), 503
+        elif 'timeout' in error_msg:
+            return jsonify({
+                'error': 'The enhancement request timed out. Please try again.',
+                'retry': True
+            }), 504
+        else:
+            return jsonify({
+                'error': 'Image enhancement failed. Please try again or contact support.',
+                'retry': True
+            }), 500
 
 @app.route('/api/convert', methods=['POST'])
 @require_auth
