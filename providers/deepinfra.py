@@ -112,22 +112,75 @@ class DeepInfraClient:
     
     def upscale(self, model: str, image_b64: str, scale: int = 2) -> bytes:
         """Image upscaling"""
-        payload = {
-            "image": image_b64,
-            "scale": scale
+        # Use multipart form data for Real-ESRGAN model
+        url = f"{self.base_url}/inference/{model}"
+        
+        # Decode base64 to bytes for file upload
+        import base64
+        image_bytes = base64.b64decode(image_b64)
+        
+        files = {
+            'image': ('image.png', image_bytes, 'image/png')
         }
         
-        response = self.infer(model, payload)
-        return self._extract_image_bytes(response)
+        data = {
+            'scale': str(scale)
+        }
+        
+        headers = {
+            'Authorization': f'bearer {self.api_key}' if self.api_key else ''
+        }
+        
+        logger.info(f"DeepInfra upscale: {model}")
+        
+        try:
+            response = requests.post(url, headers=headers, files=files, data=data, timeout=120)
+            
+            if response.status_code == 200:
+                # Response should be image bytes directly
+                return response.content
+            else:
+                error_detail = response.text[:300] if response.text else "Unknown error"
+                raise ProviderError(response.status_code, error_detail)
+                
+        except requests.exceptions.Timeout:
+            raise ProviderError(504, "Request timed out")
+        except requests.exceptions.RequestException as e:
+            raise ProviderError(500, f"Network error: {str(e)}")
     
     def remove_bg(self, model: str, image_b64: str) -> bytes:
         """Background removal"""
-        payload = {
-            "image": image_b64
+        # Use multipart form data for RMBG model
+        url = f"{self.base_url}/inference/{model}"
+        
+        # Decode base64 to bytes for file upload
+        import base64
+        image_bytes = base64.b64decode(image_b64)
+        
+        files = {
+            'image': ('image.png', image_bytes, 'image/png')
         }
         
-        response = self.infer(model, payload)
-        return self._extract_image_bytes(response)
+        headers = {
+            'Authorization': f'bearer {self.api_key}' if self.api_key else ''
+        }
+        
+        logger.info(f"DeepInfra remove_bg: {model}")
+        
+        try:
+            response = requests.post(url, headers=headers, files=files, timeout=120)
+            
+            if response.status_code == 200:
+                # Response should be image bytes directly
+                return response.content
+            else:
+                error_detail = response.text[:300] if response.text else "Unknown error"
+                raise ProviderError(response.status_code, error_detail)
+                
+        except requests.exceptions.Timeout:
+            raise ProviderError(504, "Request timed out")
+        except requests.exceptions.RequestException as e:
+            raise ProviderError(500, f"Network error: {str(e)}")
 
 # Global instance
 deepinfra_client = DeepInfraClient()

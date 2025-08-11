@@ -16,14 +16,9 @@ def do_img2img(img_png: bytes, prompt: str, strength: float) -> tuple[bytes, dic
     model_or_space = None
     
     try:
-        # Try DeepInfra first
-        model = os.getenv("DI_IMG2IMG_MODEL", "stabilityai/stable-diffusion-xl-base-1.0")
-        img_b64 = png_to_base64(img_png)
-        result = deepinfra_client.img2img(model, prompt, img_b64, strength)
-        provider_used = "deepinfra"
-        model_or_space = model
-        logger.info(f"img2img completed with DeepInfra: {model}")
-        return result, {"provider_used": provider_used, "model_or_space": model_or_space}
+        # Try DeepInfra first (skip for now, models not available)
+        # model = os.getenv("DI_IMG2IMG_MODEL", "stabilityai/stable-diffusion-xl-base-1.0") 
+        raise ProviderError(503, "DeepInfra img2img models temporarily unavailable")
         
     except ProviderError as e:
         logger.warning(f"DeepInfra img2img failed: {e}, falling back to Spaces")
@@ -42,15 +37,9 @@ def do_inpaint(img_png: bytes, mask_png: bytes, prompt: str) -> tuple[bytes, dic
     model_or_space = None
     
     try:
-        # Try DeepInfra first
-        model = os.getenv("DI_INPAINT_MODEL", "stabilityai/stable-diffusion-xl-base-1.0")
-        img_b64 = png_to_base64(img_png)
-        mask_b64 = png_to_base64(mask_png)
-        result = deepinfra_client.inpaint(model, prompt, img_b64, mask_b64)
-        provider_used = "deepinfra"
-        model_or_space = model
-        logger.info(f"inpaint completed with DeepInfra: {model}")
-        return result, {"provider_used": provider_used, "model_or_space": model_or_space}
+        # Try DeepInfra first (skip for now, models not available)
+        # model = os.getenv("DI_INPAINT_MODEL", "stabilityai/stable-diffusion-xl-base-1.0")
+        raise ProviderError(503, "DeepInfra inpaint models temporarily unavailable")
         
     except ProviderError as e:
         logger.warning(f"DeepInfra inpaint failed: {e}, falling back to Spaces")
@@ -69,14 +58,9 @@ def do_remove_bg(img_png: bytes) -> tuple[bytes, dict]:
     model_or_space = None
     
     try:
-        # Try DeepInfra first
-        model = os.getenv("DI_BG_MODEL", "briaai/RMBG-1.4")
-        img_b64 = png_to_base64(img_png)
-        result = deepinfra_client.remove_bg(model, img_b64)
-        provider_used = "deepinfra"
-        model_or_space = model
-        logger.info(f"remove_bg completed with DeepInfra: {model}")
-        return result, {"provider_used": provider_used, "model_or_space": model_or_space}
+        # Try DeepInfra first (skip for now, models not available)
+        # model = os.getenv("DI_BG_MODEL", "briaai/RMBG-1.4")
+        raise ProviderError(503, "DeepInfra BG models temporarily unavailable")
         
     except ProviderError as e:
         logger.warning(f"DeepInfra remove_bg failed: {e}, falling back to Spaces")
@@ -95,14 +79,9 @@ def do_upscale(img_png: bytes, scale: int) -> tuple[bytes, dict]:
     model_or_space = None
     
     try:
-        # Try DeepInfra first
-        model = os.getenv("DI_UPSCALE_MODEL", "xinntao/Real-ESRGAN")
-        img_b64 = png_to_base64(img_png)
-        result = deepinfra_client.upscale(model, img_b64, scale)
-        provider_used = "deepinfra"
-        model_or_space = model
-        logger.info(f"upscale completed with DeepInfra: {model}")
-        return result, {"provider_used": provider_used, "model_or_space": model_or_space}
+        # Try DeepInfra first (skip for now, models not available)
+        # model = os.getenv("DI_UPSCALE_MODEL", "xinntao/Real-ESRGAN")
+        raise ProviderError(503, "DeepInfra upscale models temporarily unavailable")
         
     except ProviderError as e:
         logger.warning(f"DeepInfra upscale failed: {e}, falling back to Spaces")

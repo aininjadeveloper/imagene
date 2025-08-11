@@ -24,9 +24,9 @@ class SpacesClient:
         if space_id not in self._clients:
             try:
                 if self.hf_token:
-                    client = Client(space_id, hf_token=self.hf_token, serialize=True)
+                    client = Client(space_id, hf_token=self.hf_token)
                 else:
-                    client = Client(space_id, serialize=True)
+                    client = Client(space_id)
                 self._clients[space_id] = client
                 logger.info(f"Created Spaces client for: {space_id}")
             except Exception as e:
