@@ -45,22 +45,28 @@ def text2img(prompt: str, width: int = 512, height: int = 512, style: Optional[s
     caller = SpaceCaller(space_id)
     
     try:
-        # Try common parameter patterns for text-to-image Spaces
-        kwargs = {'prompt': prompt, 'width': width, 'height': height}
-        if style:
-            kwargs['style'] = style
-            
-        # Most text2img Spaces use index 0 or "generate" function
-        try:
-            return caller.predict(0, **kwargs)
-        except Exception as e1:
-            logger.warning(f"Failed with index 0: {e1}")
+        # For FLUX.1-schnell Space, use positional arguments only
+        if "FLUX" in space_id or "flux" in space_id.lower():
+            # FLUX.1 expects prompt as first positional argument
+            logger.info(f"Using FLUX.1 Space with prompt: {prompt[:50]}...")
+            return caller.predict(prompt)
+        else:
+            # Try common parameter patterns for other text-to-image Spaces
+            kwargs = {'prompt': prompt, 'width': width, 'height': height}
+            if style:
+                kwargs['style'] = style
+                
+            # Most text2img Spaces use index 0 or "generate" function
             try:
-                return caller.predict("generate", **kwargs)
-            except Exception as e2:
-                logger.warning(f"Failed with 'generate': {e2}")
-                # Try without dimensions
-                return caller.predict(0, prompt=prompt)
+                return caller.predict(0, **kwargs)
+            except Exception as e1:
+                logger.warning(f"Failed with index 0: {e1}")
+                try:
+                    return caller.predict("generate", **kwargs)
+                except Exception as e2:
+                    logger.warning(f"Failed with 'generate': {e2}")
+                    # Try without dimensions
+                    return caller.predict(0, prompt=prompt)
                 
     except Exception as e:
         raise RuntimeError(f"Text2img failed with Space {space_id}: {e}")

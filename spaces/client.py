@@ -77,13 +77,14 @@ class SpaceCaller:
         
         raise ValueError(f"Cannot convert output to bytes: {type(output)}")
     
-    def predict(self, fn_name_or_index: Union[str, int], **kwargs) -> bytes:
+    def predict(self, fn_name_or_index: Union[str, int], *args, **kwargs) -> bytes:
         """
         Call Space endpoint and return normalized bytes
         
         Args:
             fn_name_or_index: Function name or index to call
-            **kwargs: Arguments to pass to the function
+            *args: Positional arguments to pass to the function
+            **kwargs: Keyword arguments to pass to the function
             
         Returns:
             bytes: Normalized PNG bytes
@@ -104,10 +105,25 @@ class SpaceCaller:
                 else:
                     processed_kwargs[key] = value
             
-            logger.info(f"Calling {self.space_id} function {fn_name_or_index} with args: {list(processed_kwargs.keys())}")
+            # Process positional arguments
+            processed_args = []
+            for arg in args:
+                if isinstance(arg, bytes):
+                    temp_path = self._create_temp_file(arg)
+                    temp_files.append(temp_path)
+                    processed_args.append(temp_path)
+                else:
+                    processed_args.append(arg)
             
-            # Make the prediction
-            result = client.predict(fn_name_or_index, **processed_kwargs)
+            logger.info(f"Calling {self.space_id} function {fn_name_or_index} with {len(processed_args)} args and {len(processed_kwargs)} kwargs")
+            
+            # Make the prediction with both positional and keyword arguments
+            if processed_args and processed_kwargs:
+                result = client.predict(fn_name_or_index, *processed_args, **processed_kwargs)
+            elif processed_args:
+                result = client.predict(fn_name_or_index, *processed_args)
+            else:
+                result = client.predict(fn_name_or_index, **processed_kwargs)
             
             # Handle different result formats
             if isinstance(result, (list, tuple)) and len(result) > 0:

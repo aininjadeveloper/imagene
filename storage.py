@@ -12,9 +12,11 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Ensure static directory exists
+# Ensure static directories exist
 STATIC_DIR = "static"
+IMAGES_DIR = os.path.join(STATIC_DIR, "images")
 os.makedirs(STATIC_DIR, exist_ok=True)
+os.makedirs(IMAGES_DIR, exist_ok=True)
 
 def save_upload_temp(file_bytes: bytes, extension: str = ".png") -> str:
     """Save uploaded file to temp directory"""
@@ -36,7 +38,7 @@ def save_output_static(image_bytes: bytes, extension: str = ".png") -> str:
     """
     # Generate unique filename
     filename = f"{uuid.uuid4()}{extension}"
-    filepath = os.path.join(STATIC_DIR, filename)
+    filepath = os.path.join(IMAGES_DIR, filename)
     
     # Ensure image is in correct format
     try:
@@ -74,11 +76,11 @@ def save_output_static(image_bytes: bytes, extension: str = ".png") -> str:
             f.write(image_bytes)
     
     # Get base URL from environment or construct default
-    base_url = os.environ.get('PUBLIC_BASE_URL', 'http://localhost:8000')
+    base_url = os.environ.get('PUBLIC_BASE_URL', 'http://localhost:5000')
     if base_url.endswith('/'):
         base_url = base_url[:-1]
     
-    absolute_url = f"{base_url}/static/{filename}"
+    absolute_url = f"{base_url}/static/images/{filename}"
     logger.info(f"Saved output to {filepath}, URL: {absolute_url}")
     
     return absolute_url

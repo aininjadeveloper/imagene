@@ -164,8 +164,20 @@ def generate():
         # Use HuggingFace Spaces adapter
         result_bytes = adapters.text2img(prompt, width=dimensions[0], height=dimensions[1])
         
-        # Save result
-        output_url = save_output_static(result_bytes, get_base_url())
+        # Save result directly
+        import uuid
+        filename = f"{uuid.uuid4()}.png" 
+        filepath = os.path.join("static/images", filename)
+        
+        # Save PNG format
+        from PIL import Image
+        from io import BytesIO
+        with Image.open(BytesIO(result_bytes)) as img:
+            img.save(filepath, format='PNG', optimize=True)
+        
+        # Create URL
+        base_url = get_base_url()
+        output_url = f"{base_url}/static/images/{filename}"
         
         # Generate metadata
         input_hash = hash_bytes(prompt.encode())
@@ -216,8 +228,20 @@ def img2img():
         # Validate changes
         assert_changed(image_bytes, result_bytes)
         
-        # Save result
-        output_url = save_output_static(result_bytes, get_base_url())
+        # Save result directly
+        import uuid
+        filename = f"{uuid.uuid4()}.png"
+        filepath = os.path.join("static/images", filename)
+        
+        # Save PNG format
+        from PIL import Image
+        from io import BytesIO
+        with Image.open(BytesIO(result_bytes)) as img:
+            img.save(filepath, format='PNG', optimize=True)
+        
+        # Create URL
+        base_url = get_base_url() 
+        output_url = f"{base_url}/static/images/{filename}"
         
         # Generate metadata
         input_hash = hash_bytes(image_bytes)
