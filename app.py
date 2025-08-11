@@ -20,9 +20,11 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 # Import services
 from image_service import ImageService
 from auth_service import AuthService
+from services.processing_service import ProcessingService
 
 image_service = ImageService()
 auth_service = AuthService()
+processing_service = ProcessingService()
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -640,6 +642,214 @@ def set_user():
         return redirect(url_for('index'))
     else:
         return redirect(url_for('manual_auth') + '?error=missing_fields')
+
+# Tools page route
+@app.route('/tools')
+@require_auth
+def tools():
+    """AI Tools page"""
+    user_data = session.get('user_data', {})
+    return render_template('tools.html', 
+                         authenticated=True,
+                         user=user_data)
+
+# New AI Processing Routes
+@app.route('/api/img2img', methods=['POST'])
+@require_auth
+def api_img2img():
+    """Image-to-image transformation"""
+    try:
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
+        
+        image_file = request.files['image']
+        prompt = request.form.get('prompt', '')
+        strength = float(request.form.get('strength', 0.7))
+        tier = request.form.get('tier', 'medium')
+        
+        if not prompt:
+            return jsonify({'error': 'Prompt is required'}), 400
+        
+        # Check credits
+        user_data = session.get('user_data')
+        config = processing_service._get_tier_config(tier)
+        credits_needed = config['credits']
+        
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        
+        result = processing_service.img2img_transform(prompt, image_file, strength, tier)
+        
+        if result['success']:
+            # Deduct credits
+            session['user_data']['credits'] -= credits_needed
+            
+            return jsonify({
+                'success': True,
+                'image_url': result['url'],
+                'filename': result['filename'],
+                'credits_used': credits_needed,
+                'remaining_credits': session['user_data']['credits']
+            })
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logging.error(f"Img2img API error: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/inpaint', methods=['POST'])
+@require_auth
+def api_inpaint():
+    """Inpaint image using mask"""
+    try:
+        if 'image' not in request.files or 'mask' not in request.files:
+            return jsonify({'error': 'Both image and mask files required'}), 400
+        
+        image_file = request.files['image']
+        mask_file = request.files['mask']
+        prompt = request.form.get('prompt', '')
+        tier = request.form.get('tier', 'pro')
+        
+        if not prompt:
+            return jsonify({'error': 'Prompt is required'}), 400
+        
+        # Check credits
+        user_data = session.get('user_data')
+        config = processing_service._get_tier_config(tier)
+        credits_needed = config['credits']
+        
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        
+        result = processing_service.inpaint_image(prompt, image_file, mask_file, tier)
+        
+        if result['success']:
+            # Deduct credits
+            session['user_data']['credits'] -= credits_needed
+            
+            return jsonify({
+                'success': True,
+                'image_url': result['url'],
+                'filename': result['filename'],
+                'credits_used': credits_needed,
+                'remaining_credits': session['user_data']['credits']
+            })
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logging.error(f"Inpaint API error: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/remove-bg', methods=['POST'])
+@require_auth
+def api_remove_background():
+    """Remove background from image"""
+    try:
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
+        
+        image_file = request.files['image']
+        
+        # Check credits
+        user_data = session.get('user_data')
+        credits_needed = 1
+        
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credit.'}), 402
+        
+        result = processing_service.remove_background(image_file)
+        
+        if result['success']:
+            # Deduct credits
+            session['user_data']['credits'] -= credits_needed
+            
+            return jsonify({
+                'success': True,
+                'image_url': result['url'],
+                'filename': result['filename'],
+                'credits_used': credits_needed,
+                'remaining_credits': session['user_data']['credits']
+            })
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logging.error(f"Background removal API error: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/upscale', methods=['POST'])
+@require_auth
+def api_upscale():
+    """Upscale image"""
+    try:
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
+        
+        image_file = request.files['image']
+        scale = int(request.form.get('scale', 2))
+        
+        if scale not in [2, 4]:
+            return jsonify({'error': 'Scale must be 2 or 4'}), 400
+        
+        # Check credits
+        user_data = session.get('user_data')
+        credits_needed = 2 if scale == 2 else 3
+        
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        
+        result = processing_service.upscale_image(image_file, scale)
+        
+        if result['success']:
+            # Deduct credits
+            session['user_data']['credits'] -= credits_needed
+            
+            return jsonify({
+                'success': True,
+                'image_url': result['url'],
+                'filename': result['filename'],
+                'credits_used': credits_needed,
+                'remaining_credits': session['user_data']['credits']
+            })
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logging.error(f"Upscale API error: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/convert', methods=['POST'])
+@require_auth
+def api_convert():
+    """Convert image format"""
+    try:
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
+        
+        image_file = request.files['image']
+        target_format = request.form.get('format', 'PNG').upper()
+        
+        if target_format not in ['PNG', 'JPG', 'WEBP']:
+            return jsonify({'error': 'Format must be PNG, JPG, or WEBP'}), 400
+        
+        result = processing_service.convert_format(image_file, target_format)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'image_url': result['url'],
+                'filename': result['filename'],
+                'credits_used': 0,  # Free operation
+                'remaining_credits': session['user_data']['credits']
+            })
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logging.error(f"Convert API error: {e}")
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/test_auth')
 def test_auth():

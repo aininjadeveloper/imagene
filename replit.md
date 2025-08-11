@@ -9,8 +9,18 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## Credit System & Penora Integration (Latest)
-- **Upgraded credit deduction to 2 credits per image generation** (increased from 1 credit)
+## AI Processing Extensions (Latest - August 2025)
+- **Implemented modular AI processing architecture** - Added providers/ and services/ directories for scalable AI operations
+- **Extended with comprehensive image processing features** - Image-to-image transformation, inpainting, background removal, upscaling, format conversion
+- **DeepInfra provider integration** - Added support for SDXL-Turbo and SDXL-Base models with different quality tiers
+- **Hugging Face Endpoints support** - Generic provider for background removal, upscaling, and enhancement services
+- **Professional AI Tools interface** - Created comprehensive tools.html with tabbed interface for all processing operations
+- **Tier-based credit system** - Basic (2 credits), Medium (3 credits), Pro (5 credits) with quality/feature differences
+- **Automatic watermarking** - Smart watermark application based on subscription tier (disabled for Pro users)
+- **Multi-format support** - PNG, JPG, WEBP conversion with transparency handling
+
+## Credit System & Penora Integration
+- **Upgraded credit deduction to 2 credits per image generation** (increased from 1 credit)  
 - **Added Penora project dropdown integration** with automatic prompt population
 - Enhanced UI with project selection dropdown that fetches from Penora workspace
 - Updated button text to clearly show "Generate Image (2 Credits)" cost

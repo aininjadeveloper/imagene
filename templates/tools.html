@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tools - ImageGene</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .file-upload-area {
+            border: 2px dashed #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        .file-upload-area:hover,
+        .file-upload-area.dragover {
+            border-color: #dc2626;
+            background-color: #fef2f2;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-button.active {
+            background: linear-gradient(to right, #dc2626, #b91c1c);
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="flex items-center space-x-2">
+                        <div class="w-10 h-10 bg-gradient-to-br from-red-500 to-red-700 rounded-lg flex items-center justify-center">
+                            <i data-feather="image" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold">
+                                <span class="text-red-600">Image</span><span class="text-gray-800">Gene</span>
+                            </h1>
+                            <p class="text-xs text-gray-500">AI Tools</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    {% if authenticated %}
+                    <div class="flex items-center space-x-2 bg-gray-100 px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-yellow-600"></i>
+                        <span class="font-medium text-gray-700" id="credits-display">{{ user.credits }}</span>
+                        <span class="text-gray-500 text-sm">credits</span>
+                    </div>
+                    
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 bg-white border rounded-lg px-3 py-2 hover:bg-gray-50">
+                            <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-red-700 rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">
+                                    {{ user.first_name[0] if user.first_name else user.username[0] }}
+                                </span>
+                            </div>
+                            <span class="font-medium text-gray-700">{{ user.first_name or user.username }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-500"></i>
+                        </button>
+                        
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                Profile
+                            </a>
+                            <a href="http://localhost:5000/credits" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                                Buy Credits
+                            </a>
+                            <a href="http://localhost:5000/apps" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                All Apps
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Tab Navigation -->
+        <div class="bg-white rounded-xl shadow-sm border mb-8">
+            <div class="flex flex-wrap border-b">
+                <button class="tab-button active px-6 py-4 text-sm font-medium border-b-2 border-transparent" data-tab="img2img">
+                    <i data-feather="image" class="w-4 h-4 inline mr-2"></i>
+                    Image Transform
+                </button>
+                <button class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent" data-tab="inpaint">
+                    <i data-feather="edit-3" class="w-4 h-4 inline mr-2"></i>
+                    Inpaint/Edit
+                </button>
+                <button class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent" data-tab="background">
+                    <i data-feather="scissors" class="w-4 h-4 inline mr-2"></i>
+                    Remove Background
+                </button>
+                <button class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent" data-tab="upscale">
+                    <i data-feather="maximize" class="w-4 h-4 inline mr-2"></i>
+                    Upscale
+                </button>
+                <button class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent" data-tab="convert">
+                    <i data-feather="refresh-cw" class="w-4 h-4 inline mr-2"></i>
+                    Convert Format
+                </button>
+            </div>
+
+            <!-- Image Transform Tab -->
+            <div id="img2img" class="tab-content active p-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Image Transform</h2>
+                <p class="text-gray-600 mb-6">Transform your existing images with AI based on text prompts</p>
+                
+                <form id="img2img-form" class="space-y-6">
+                    <div class="file-upload-area rounded-lg p-8 text-center">
+                        <input type="file" id="img2img-file" accept="image/*" class="hidden">
+                        <i data-feather="upload" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                        <p class="text-gray-600 mb-2">Click to upload or drag & drop your image</p>
+                        <p class="text-gray-400 text-sm">PNG, JPG up to 10MB</p>
+                        <button type="button" onclick="document.getElementById('img2img-file').click()" 
+                                class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                            Choose File
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Transform Prompt</label>
+                        <textarea id="img2img-prompt" rows="3" required
+                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                placeholder="Describe how you want to transform the image..."></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Strength</label>
+                            <input type="range" id="img2img-strength" min="0.1" max="1" step="0.1" value="0.7"
+                                   class="w-full">
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>Light</span>
+                                <span>Heavy</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quality Tier</label>
+                            <select id="img2img-tier" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                                <option value="basic">Basic (2 credits)</option>
+                                <option value="medium" selected>Medium (3 credits)</option>
+                                <option value="pro">Pro (5 credits)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg hover:from-red-700 hover:to-red-800 font-medium">
+                        <i data-feather="zap" class="w-5 h-5 inline mr-2"></i>
+                        Transform Image
+                    </button>
+                </form>
+                
+                <div id="img2img-result" class="mt-8 hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Result</h3>
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <img id="img2img-output" src="" alt="Transformed image" class="max-w-full h-auto rounded-lg">
+                        <div class="mt-4 flex space-x-2">
+                            <a id="img2img-download" href="" download class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                <i data-feather="download" class="w-4 h-4 inline mr-2"></i>
+                                Download
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inpaint Tab -->
+            <div id="inpaint" class="tab-content p-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Inpaint & Edit</h2>
+                <p class="text-gray-600 mb-6">Edit specific parts of your image using a mask</p>
+                
+                <form id="inpaint-form" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Original Image</label>
+                            <div class="file-upload-area rounded-lg p-6 text-center">
+                                <input type="file" id="inpaint-image" accept="image/*" class="hidden">
+                                <i data-feather="image" class="w-8 h-8 text-gray-400 mx-auto mb-2"></i>
+                                <p class="text-gray-600 text-sm">Upload image to edit</p>
+                                <button type="button" onclick="document.getElementById('inpaint-image').click()" 
+                                        class="mt-2 bg-red-600 text-white px-3 py-1 rounded text-sm">
+                                    Choose File
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Mask Image</label>
+                            <div class="file-upload-area rounded-lg p-6 text-center">
+                                <input type="file" id="inpaint-mask" accept="image/*" class="hidden">
+                                <i data-feather="edit-3" class="w-8 h-8 text-gray-400 mx-auto mb-2"></i>
+                                <p class="text-gray-600 text-sm">Upload mask (white = edit area)</p>
+                                <button type="button" onclick="document.getElementById('inpaint-mask').click()" 
+                                        class="mt-2 bg-red-600 text-white px-3 py-1 rounded text-sm">
+                                    Choose File
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What to paint in the masked area</label>
+                        <textarea id="inpaint-prompt" rows="3" required
+                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                placeholder="Describe what should appear in the masked area..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg hover:from-red-700 hover:to-red-800 font-medium">
+                        <i data-feather="edit-3" class="w-5 h-5 inline mr-2"></i>
+                        Inpaint Image (5 credits)
+                    </button>
+                </form>
+                
+                <div id="inpaint-result" class="mt-8 hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Result</h3>
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <img id="inpaint-output" src="" alt="Inpainted image" class="max-w-full h-auto rounded-lg">
+                        <div class="mt-4">
+                            <a id="inpaint-download" href="" download class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                <i data-feather="download" class="w-4 h-4 inline mr-2"></i>
+                                Download
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Background Removal Tab -->
+            <div id="background" class="tab-content p-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Remove Background</h2>
+                <p class="text-gray-600 mb-6">Automatically remove backgrounds from your images</p>
+                
+                <form id="background-form" class="space-y-6">
+                    <div class="file-upload-area rounded-lg p-8 text-center">
+                        <input type="file" id="background-file" accept="image/*" class="hidden">
+                        <i data-feather="scissors" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                        <p class="text-gray-600 mb-2">Upload image to remove background</p>
+                        <button type="button" onclick="document.getElementById('background-file').click()" 
+                                class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                            Choose File
+                        </button>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg hover:from-red-700 hover:to-red-800 font-medium">
+                        <i data-feather="scissors" class="w-5 h-5 inline mr-2"></i>
+                        Remove Background (1 credit)
+                    </button>
+                </form>
+                
+                <div id="background-result" class="mt-8 hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Result</h3>
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <img id="background-output" src="" alt="Background removed" class="max-w-full h-auto rounded-lg">
+                        <div class="mt-4">
+                            <a id="background-download" href="" download class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                <i data-feather="download" class="w-4 h-4 inline mr-2"></i>
+                                Download PNG
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upscale Tab -->
+            <div id="upscale" class="tab-content p-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Upscale Image</h2>
+                <p class="text-gray-600 mb-6">Enhance and upscale your images using AI</p>
+                
+                <form id="upscale-form" class="space-y-6">
+                    <div class="file-upload-area rounded-lg p-8 text-center">
+                        <input type="file" id="upscale-file" accept="image/*" class="hidden">
+                        <i data-feather="maximize" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                        <p class="text-gray-600 mb-2">Upload image to upscale</p>
+                        <button type="button" onclick="document.getElementById('upscale-file').click()" 
+                                class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                            Choose File
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Scale Factor</label>
+                        <select id="upscale-scale" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                            <option value="2">2x (2 credits)</option>
+                            <option value="4">4x (3 credits)</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg hover:from-red-700 hover:to-red-800 font-medium">
+                        <i data-feather="maximize" class="w-5 h-5 inline mr-2"></i>
+                        Upscale Image
+                    </button>
+                </form>
+                
+                <div id="upscale-result" class="mt-8 hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Result</h3>
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <img id="upscale-output" src="" alt="Upscaled image" class="max-w-full h-auto rounded-lg">
+                        <div class="mt-4">
+                            <a id="upscale-download" href="" download class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                <i data-feather="download" class="w-4 h-4 inline mr-2"></i>
+                                Download
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Convert Tab -->
+            <div id="convert" class="tab-content p-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6">Convert Format</h2>
+                <p class="text-gray-600 mb-6">Convert your images between different formats</p>
+                
+                <form id="convert-form" class="space-y-6">
+                    <div class="file-upload-area rounded-lg p-8 text-center">
+                        <input type="file" id="convert-file" accept="image/*" class="hidden">
+                        <i data-feather="refresh-cw" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                        <p class="text-gray-600 mb-2">Upload image to convert</p>
+                        <button type="button" onclick="document.getElementById('convert-file').click()" 
+                                class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                            Choose File
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Target Format</label>
+                        <select id="convert-format" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                            <option value="PNG">PNG</option>
+                            <option value="JPG">JPG</option>
+                            <option value="WEBP">WEBP</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg hover:from-red-700 hover:to-red-800 font-medium">
+                        <i data-feather="refresh-cw" class="w-5 h-5 inline mr-2"></i>
+                        Convert Format (Free)
+                    </button>
+                </form>
+                
+                <div id="convert-result" class="mt-8 hidden">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Result</h3>
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <img id="convert-output" src="" alt="Converted image" class="max-w-full h-auto rounded-lg">
+                        <div class="mt-4">
+                            <a id="convert-download" href="" download class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                <i data-feather="download" class="w-4 h-4 inline mr-2"></i>
+                                Download
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Feather Icons
+        feather.replace();
+
+        // Tab Switching
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                // Remove active class from all buttons and content
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked button and corresponding content
+                button.classList.add('active');
+                document.getElementById(button.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Generic form submission handler
+        function submitForm(formId, endpoint, fileInputId, additionalData = {}) {
+            const form = document.getElementById(formId);
+            const fileInput = document.getElementById(fileInputId);
+            const resultDiv = document.getElementById(formId.replace('-form', '-result'));
+            const outputImg = document.getElementById(formId.replace('-form', '-output'));
+            const downloadLink = document.getElementById(formId.replace('-form', '-download'));
+
+            if (!fileInput.files[0]) {
+                alert('Please select a file');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+            
+            // Add additional form data
+            Object.entries(additionalData).forEach(([key, value]) => {
+                formData.append(key, value);
+            });
+
+            // Show loading state
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i data-feather="loader" class="w-5 h-5 inline mr-2 animate-spin"></i>Processing...';
+            submitBtn.disabled = true;
+
+            fetch(endpoint, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    outputImg.src = data.image_url;
+                    downloadLink.href = data.image_url;
+                    downloadLink.download = data.filename;
+                    resultDiv.classList.remove('hidden');
+                    
+                    // Update credits display
+                    document.getElementById('credits-display').textContent = data.remaining_credits;
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while processing your request');
+            })
+            .finally(() => {
+                // Restore button
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+                feather.replace();
+            });
+        }
+
+        // Form event listeners
+        document.getElementById('img2img-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const prompt = document.getElementById('img2img-prompt').value;
+            const strength = document.getElementById('img2img-strength').value;
+            const tier = document.getElementById('img2img-tier').value;
+            
+            submitForm('img2img-form', '/api/img2img', 'img2img-file', {
+                prompt: prompt,
+                strength: strength,
+                tier: tier
+            });
+        });
+
+        document.getElementById('inpaint-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const prompt = document.getElementById('inpaint-prompt').value;
+            const maskInput = document.getElementById('inpaint-mask');
+            
+            if (!maskInput.files[0]) {
+                alert('Please select both image and mask files');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('image', document.getElementById('inpaint-image').files[0]);
+            formData.append('mask', maskInput.files[0]);
+            formData.append('prompt', prompt);
+            formData.append('tier', 'pro');
+
+            // Show loading state
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i data-feather="loader" class="w-5 h-5 inline mr-2 animate-spin"></i>Processing...';
+            submitBtn.disabled = true;
+
+            fetch('/api/inpaint', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('inpaint-output').src = data.image_url;
+                    document.getElementById('inpaint-download').href = data.image_url;
+                    document.getElementById('inpaint-download').download = data.filename;
+                    document.getElementById('inpaint-result').classList.remove('hidden');
+                    
+                    // Update credits display
+                    document.getElementById('credits-display').textContent = data.remaining_credits;
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while processing your request');
+            })
+            .finally(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+                feather.replace();
+            });
+        });
+
+        document.getElementById('background-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitForm('background-form', '/api/remove-bg', 'background-file');
+        });
+
+        document.getElementById('upscale-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const scale = document.getElementById('upscale-scale').value;
+            submitForm('upscale-form', '/api/upscale', 'upscale-file', { scale: scale });
+        });
+
+        document.getElementById('convert-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const format = document.getElementById('convert-format').value;
+            submitForm('convert-form', '/api/convert', 'convert-file', { format: format });
+        });
+    </script>
+</body>
+</html>
