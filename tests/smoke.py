@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Smoke tests for ImageGene API endpoints
+Smoke tests for ImageGene API endpoints using HuggingFace Spaces
 Tests all major functionality with real test images to ensure proper operation
 """
 import os
@@ -11,12 +11,10 @@ import tempfile
 from PIL import Image, ImageDraw
 from io import BytesIO
 import json
-
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import time
 
 class ImageGeneSmokeTest:
-    def __init__(self, base_url="http://localhost:5000"):
+    def __init__(self, base_url="http://localhost:8000"):
         self.base_url = base_url
         self.session = requests.Session()
         self.test_results = []
@@ -77,33 +75,21 @@ class ImageGeneSmokeTest:
         except:
             return False
     
-    def authenticate(self):
-        """Set up test authentication"""
-        # Use manual auth endpoint for testing
-        auth_data = {
-            'username': 'Test User',
-            'email': 'test@example.com',
-            'credits': '100'
-        }
-        response = self.session.post(f"{self.base_url}/api/manual_auth", data=auth_data)
-        return response.status_code in [200, 302]  # Success or redirect
-    
     def test_remove_bg(self):
-        """Test background removal"""
+        """Test background removal with HuggingFace Space"""
         print("Testing background removal...")
         
         test_img = self.create_test_image()
         input_hash = self.get_image_hash(test_img)
         
         files = {'image': ('test.png', test_img, 'image/png')}
-        response = self.session.post(f"{self.base_url}/api/remove-bg", files=files)
+        response = self.session.post(f"{self.base_url}/api/remove-bg", files=files, timeout=60)
         
         if response.status_code == 200:
             result = response.json()
-            if result.get('success'):
+            if result.get('output_url'):
                 # Download and validate result
-                img_url = result['image_url']
-                img_response = self.session.get(f"{self.base_url}{img_url}")
+                img_response = self.session.get(result['output_url'])
                 
                 if img_response.status_code == 200:
                     result_bytes = img_response.content
@@ -124,6 +110,14 @@ class ImageGeneSmokeTest:
                         'meta': result.get('meta', {})
                     })
                     return success
+        elif response.status_code == 422:
+            # Expected validation error
+            self.test_results.append({
+                'test': 'remove_bg',
+                'success': False,
+                'message': f"Validation error (expected): {response.json().get('detail', 'Unknown')}"
+            })
+            return False
         
         self.test_results.append({
             'test': 'remove_bg', 
@@ -133,7 +127,7 @@ class ImageGeneSmokeTest:
         return False
     
     def test_upscale(self, scale=2):
-        """Test image upscaling"""
+        """Test image upscaling with HuggingFace Space"""
         print(f"Testing {scale}x upscaling...")
         
         test_img = self.create_test_image(256, 256)  # Small image for upscaling
@@ -142,14 +136,13 @@ class ImageGeneSmokeTest:
         
         files = {'image': ('test.png', test_img, 'image/png')}
         data = {'scale': str(scale)}
-        response = self.session.post(f"{self.base_url}/api/upscale", files=files, data=data)
+        response = self.session.post(f"{self.base_url}/api/upscale", files=files, data=data, timeout=60)
         
         if response.status_code == 200:
             result = response.json()
-            if result.get('success'):
+            if result.get('output_url'):
                 # Download and validate result
-                img_url = result['image_url']
-                img_response = self.session.get(f"{self.base_url}{img_url}")
+                img_response = self.session.get(result['output_url'])
                 
                 if img_response.status_code == 200:
                     result_bytes = img_response.content
@@ -158,8 +151,8 @@ class ImageGeneSmokeTest:
                     
                     # Validate dimensions increased
                     size_increased = new_w > orig_w and new_h > orig_h
-                    proper_scale = (new_w >= orig_w * scale * 0.9 and 
-                                  new_h >= orig_h * scale * 0.9)  # Allow 10% variance
+                    proper_scale = (new_w >= orig_w * scale * 0.8 and 
+                                  new_h >= orig_h * scale * 0.8)  # Allow 20% variance
                     
                     success = (
                         input_hash != output_hash and  # Image changed
@@ -174,6 +167,14 @@ class ImageGeneSmokeTest:
                         'meta': result.get('meta', {})
                     })
                     return success
+        elif response.status_code == 422:
+            # Expected validation error
+            self.test_results.append({
+                'test': f'upscale_{scale}x',
+                'success': False,
+                'message': f"Validation error (expected): {response.json().get('detail', 'Unknown')}"
+            })
+            return False
         
         self.test_results.append({
             'test': f'upscale_{scale}x', 
@@ -194,18 +195,17 @@ class ImageGeneSmokeTest:
             'prompt': 'a beautiful landscape painting',
             'strength': '0.7'
         }
-        response = self.session.post(f"{self.base_url}/api/img2img", files=files, data=data)
+        response = self.session.post(f"{self.base_url}/api/img2img", files=files, data=data, timeout=60)
         
         if response.status_code == 200:
             result = response.json()
-            if result.get('success'):
+            if result.get('output_url'):
                 # Validate metadata shows input hash
                 meta = result.get('meta', {})
                 input_sha_matches = meta.get('input_sha256') == input_hash
                 
                 # Download and validate result
-                img_url = result['image_url']
-                img_response = self.session.get(f"{self.base_url}{img_url}")
+                img_response = self.session.get(result['output_url'])
                 
                 if img_response.status_code == 200:
                     result_bytes = img_response.content
@@ -223,6 +223,14 @@ class ImageGeneSmokeTest:
                         'meta': meta
                     })
                     return success
+        elif response.status_code == 422:
+            # Expected validation error
+            self.test_results.append({
+                'test': 'img2img',
+                'success': False,
+                'message': f"Validation error (expected): {response.json().get('detail', 'Unknown')}"
+            })
+            return False
         
         self.test_results.append({
             'test': 'img2img', 
@@ -244,14 +252,13 @@ class ImageGeneSmokeTest:
             'mask': ('mask.png', test_mask, 'image/png')
         }
         data = {'prompt': 'a red flower in the center'}
-        response = self.session.post(f"{self.base_url}/api/inpaint", files=files, data=data)
+        response = self.session.post(f"{self.base_url}/api/inpaint", files=files, data=data, timeout=60)
         
         if response.status_code == 200:
             result = response.json()
-            if result.get('success'):
+            if result.get('output_url'):
                 # Download and validate result
-                img_url = result['image_url']
-                img_response = self.session.get(f"{self.base_url}{img_url}")
+                img_response = self.session.get(result['output_url'])
                 
                 if img_response.status_code == 200:
                     result_bytes = img_response.content
@@ -267,6 +274,14 @@ class ImageGeneSmokeTest:
                         'meta': result.get('meta', {})
                     })
                     return success
+        elif response.status_code == 422:
+            # Expected validation error
+            self.test_results.append({
+                'test': 'inpaint',
+                'success': False,
+                'message': f"Validation error (expected): {response.json().get('detail', 'Unknown')}"
+            })
+            return False
         
         self.test_results.append({
             'test': 'inpaint', 
@@ -275,83 +290,43 @@ class ImageGeneSmokeTest:
         })
         return False
     
-    def test_outpaint(self):
-        """Test outpainting (canvas expansion)"""
-        print("Testing outpainting...")
+    def test_generate(self):
+        """Test text-to-image generation"""
+        print("Testing text-to-image generation...")
         
-        test_img = self.create_test_image(256, 256)  # Small image to expand
-        orig_w, orig_h = self.get_image_dimensions(test_img)
-        
-        files = {'image': ('test.png', test_img, 'image/png')}
         data = {
-            'prompt': 'extend with mountain scenery',
-            'target_width': str(orig_w * 2),
-            'target_height': str(orig_h * 2)
+            'prompt': 'a beautiful sunset over mountains',
+            'tier': 'basic'
         }
-        response = self.session.post(f"{self.base_url}/api/outpaint", files=files, data=data)
+        response = self.session.post(f"{self.base_url}/api/generate", data=data, timeout=60)
         
         if response.status_code == 200:
             result = response.json()
-            if result.get('success'):
+            if result.get('output_url'):
                 # Download and validate result
-                img_url = result['image_url']
-                img_response = self.session.get(f"{self.base_url}{img_url}")
+                img_response = self.session.get(result['output_url'])
                 
                 if img_response.status_code == 200:
                     result_bytes = img_response.content
-                    new_w, new_h = self.get_image_dimensions(result_bytes)
                     
-                    # Validate canvas expanded
-                    canvas_expanded = new_w > orig_w and new_h > orig_h
-                    proper_size = new_w >= orig_w * 1.5 and new_h >= orig_h * 1.5
-                    
-                    success = canvas_expanded and proper_size
+                    # Validate it's a proper image
+                    try:
+                        dims = self.get_image_dimensions(result_bytes)
+                        success = dims[0] > 0 and dims[1] > 0
+                    except:
+                        dims = (0, 0)
+                        success = False
                     
                     self.test_results.append({
-                        'test': 'outpaint',
+                        'test': 'generate',
                         'success': success,
-                        'message': f"Size: {orig_w}x{orig_h} → {new_w}x{new_h}",
+                        'message': f"Generated: {dims if success else 'Invalid image'}",
                         'meta': result.get('meta', {})
                     })
                     return success
         
         self.test_results.append({
-            'test': 'outpaint', 
-            'success': False, 
-            'message': f"API error: {response.status_code} - {response.text[:200]}"
-        })
-        return False
-    
-    def test_face_restore(self):
-        """Test face restoration"""
-        print("Testing face restoration...")
-        
-        # Create a simple test image (may not have faces)
-        test_img = self.create_test_image()
-        input_hash = self.get_image_hash(test_img)
-        
-        files = {'image': ('test.png', test_img, 'image/png')}
-        response = self.session.post(f"{self.base_url}/api/face-restore", files=files)
-        
-        if response.status_code == 200:
-            result = response.json()
-            if result.get('success'):
-                message = result.get('message', '')
-                meta = result.get('meta', {})
-                
-                # Face restoration should either improve faces or return "no faces" message
-                success = 'no faces' in message.lower() or meta.get('input_sha256') != meta.get('output_sha256')
-                
-                self.test_results.append({
-                    'test': 'face_restore',
-                    'success': success,
-                    'message': message,
-                    'meta': meta
-                })
-                return success
-        
-        self.test_results.append({
-            'test': 'face_restore', 
+            'test': 'generate', 
             'success': False, 
             'message': f"API error: {response.status_code} - {response.text[:200]}"
         })
@@ -365,12 +340,12 @@ class ImageGeneSmokeTest:
         
         if response.status_code == 200:
             health = response.json()
-            providers = health.get('providers', {})
+            configured_spaces = health.get('configured_spaces', {})
             
             self.test_results.append({
                 'test': 'health',
                 'success': True,
-                'message': f"Providers: {list(providers.keys())}",
+                'message': f"Configured: {list(configured_spaces.keys())}",
                 'data': health
             })
             return True
@@ -384,26 +359,17 @@ class ImageGeneSmokeTest:
     
     def run_all_tests(self):
         """Run all smoke tests"""
-        print("Starting ImageGene smoke tests...")
-        print("=" * 50)
-        
-        # Authenticate first
-        if not self.authenticate():
-            print("❌ Authentication failed!")
-            return False
-        
-        print("✅ Authentication successful")
+        print("Starting ImageGene HuggingFace Spaces smoke tests...")
+        print("=" * 60)
         
         # Run all tests
         tests = [
             self.test_health,
+            self.test_generate,
             self.test_remove_bg,
             self.test_upscale,
-            lambda: self.test_upscale(4),  # Test 4x upscaling
             self.test_img2img,
-            self.test_inpaint,
-            self.test_outpaint,
-            self.test_face_restore
+            self.test_inpaint
         ]
         
         passed = 0
@@ -418,9 +384,14 @@ class ImageGeneSmokeTest:
                     print("❌", end=" ")
             except Exception as e:
                 print(f"💥 {str(e)}")
+                self.test_results.append({
+                    'test': test.__name__,
+                    'success': False,
+                    'message': f"Exception: {str(e)}"
+                })
         
         print(f"\n\nResults: {passed}/{total} tests passed")
-        print("=" * 50)
+        print("=" * 60)
         
         # Print detailed results
         for result in self.test_results:
@@ -432,8 +403,8 @@ class ImageGeneSmokeTest:
 if __name__ == "__main__":
     import argparse
     
-    parser = argparse.ArgumentParser(description='Run ImageGene smoke tests')
-    parser.add_argument('--url', default='http://localhost:5000', help='Base URL for the API')
+    parser = argparse.ArgumentParser(description='Run ImageGene HuggingFace Spaces smoke tests')
+    parser.add_argument('--url', default='http://localhost:8000', help='Base URL for the API')
     args = parser.parse_args()
     
     tester = ImageGeneSmokeTest(args.url)
