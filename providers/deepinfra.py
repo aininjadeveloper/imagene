@@ -1,149 +1,127 @@
 """
-DeepInfra provider for text-to-image, img2img, and inpainting operations
+DeepInfra API provider for ImageGene
+Handles text-to-image, image-to-image, and inpainting operations
 """
 import os
 import requests
 import base64
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Optional, Any
+from io import BytesIO
+from PIL import Image
 
 logger = logging.getLogger(__name__)
 
 class DeepInfraProvider:
     def __init__(self):
-        self.api_key = os.getenv('DEEPINFRA_TOKEN')  # Use existing env var
-        self.base_url = "https://api.deepinfra.com/v1/inference"
-        self.headers = {
-            'Authorization': f'Bearer {self.api_key}',
-            'Content-Type': 'application/json'
+        self.api_key = os.environ.get("DEEPINFRA_API_KEY") or os.environ.get("DEEPINFRA_TOKEN")
+        self.base_url = os.environ.get("DEEPINFRA_BASE", "https://api.deepinfra.com/v1")
+        
+        if not self.api_key:
+            logger.warning("DEEPINFRA_API_KEY not found. Image generation will fail.")
+    
+    def infer(self, model: str, payload: dict) -> dict:
+        """Generic inference call to DeepInfra"""
+        url = f"{self.base_url}/inference/{model}"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json"
         }
-
-    def txt2img(self, prompt: str, model: str = "stabilityai/sdxl-turbo", 
-                width: int = 1024, height: int = 1024, 
-                num_inference_steps: int = 4, seed: Optional[int] = None, 
-                negative_prompt: str = "") -> Dict[str, Any]:
-        """Generate image from text prompt"""
+        
         try:
-            url = f"{self.base_url}/{model}"
-            
-            payload = {
-                "prompt": prompt,
-                "width": width,
-                "height": height,
-                "num_inference_steps": num_inference_steps,
-                "negative_prompt": negative_prompt
-            }
-            
-            if seed is not None:
-                payload["seed"] = seed
-            
-            response = requests.post(url, json=payload, headers=self.headers, timeout=60)
-            
-            if response.status_code == 200:
-                result = response.json()
-                return {
-                    "success": True,
-                    "image_data": result.get("images", [None])[0],  # Base64 image
-                    "metadata": {
-                        "model": model,
-                        "prompt": prompt,
-                        "dimensions": f"{width}x{height}",
-                        "steps": num_inference_steps
-                    }
-                }
-            else:
-                logger.error(f"DeepInfra API error: {response.status_code} - {response.text}")
-                return {
-                    "success": False,
-                    "error": f"API error: {response.status_code}"
-                }
-                
-        except Exception as e:
-            logger.error(f"DeepInfra txt2img error: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
-
-    def img2img(self, prompt: str, image_b64: str, strength: float = 0.7,
-                model: str = "stabilityai/sdxl-turbo", 
-                num_inference_steps: int = 4) -> Dict[str, Any]:
-        """Transform existing image based on prompt"""
+            response = requests.post(url, json=payload, headers=headers, timeout=180)
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            logger.error(f"DeepInfra API error: {e}")
+            raise
+    
+    def txt2img(self, model: str, prompt: str, negative: str = "", width: int = 1024, 
+                height: int = 1024, steps: int = 25, seed: Optional[int] = None) -> bytes:
+        """Text to image generation"""
+        payload = {
+            "prompt": prompt,
+            "negative_prompt": negative,
+            "width": width,
+            "height": height,
+            "num_inference_steps": steps,
+            "guidance_scale": 7.5
+        }
+        
+        if seed is not None:
+            payload["seed"] = seed
+        
+        result = self.infer(model, payload)
+        return self._extract_image_bytes(result)
+    
+    def img2img(self, model: str, prompt: str, image_b64: str, strength: float = 0.7, 
+                steps: int = 25) -> bytes:
+        """Image to image transformation"""
+        payload = {
+            "prompt": prompt,
+            "image": image_b64,
+            "strength": strength,
+            "num_inference_steps": steps,
+            "guidance_scale": 7.5
+        }
+        
+        result = self.infer(model, payload)
+        return self._extract_image_bytes(result)
+    
+    def inpaint(self, model: str, prompt: str, image_b64: str, mask_b64: str, 
+                steps: int = 25) -> bytes:
+        """Inpainting with image and mask"""
+        payload = {
+            "prompt": prompt,
+            "image": image_b64,
+            "mask": mask_b64,
+            "num_inference_steps": steps,
+            "guidance_scale": 7.5
+        }
+        
         try:
-            url = f"{self.base_url}/{model}"
-            
-            payload = {
-                "prompt": prompt,
-                "image": f"data:image/png;base64,{image_b64}",
-                "strength": strength,
-                "num_inference_steps": num_inference_steps
-            }
-            
-            response = requests.post(url, json=payload, headers=self.headers, timeout=60)
-            
-            if response.status_code == 200:
-                result = response.json()
-                return {
-                    "success": True,
-                    "image_data": result.get("images", [None])[0],
-                    "metadata": {
-                        "model": model,
-                        "prompt": prompt,
-                        "strength": strength,
-                        "steps": num_inference_steps
-                    }
-                }
-            else:
-                return {
-                    "success": False,
-                    "error": f"API error: {response.status_code}"
-                }
-                
+            result = self.infer(model, payload)
+            return self._extract_image_bytes(result)
         except Exception as e:
-            logger.error(f"DeepInfra img2img error: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
+            # Retry with alternative key names
+            logger.info("Retrying inpaint with alternative key names")
+            payload["init_image"] = payload.pop("image")
+            payload["mask_image"] = payload.pop("mask")
+            
+            result = self.infer(model, payload)
+            return self._extract_image_bytes(result)
+    
+    def _extract_image_bytes(self, result: dict) -> bytes:
+        """Extract image bytes from various response formats"""
+        # Format 1: {"images": ["data:image/png;base64,..."]}
+        if "images" in result and result["images"]:
+            image_data = result["images"][0]
+            if image_data.startswith("data:image"):
+                # Extract base64 part
+                b64_data = image_data.split(",")[1]
+                return base64.b64decode(b64_data)
+            return base64.b64decode(image_data)
+        
+        # Format 2: {"image": {"url": "https://..."}}
+        if "image" in result and isinstance(result["image"], dict) and "url" in result["image"]:
+            url = result["image"]["url"]
+            response = requests.get(url, timeout=30)
+            response.raise_for_status()
+            return response.content
+        
+        # Format 3: {"image": "data:image/png;base64,..."}
+        if "image" in result and isinstance(result["image"], str):
+            image_data = result["image"]
+            if image_data.startswith("data:image"):
+                b64_data = image_data.split(",")[1]
+                return base64.b64decode(b64_data)
+            return base64.b64decode(image_data)
+        
+        # Format 4: {"output": "<base64 string>"}
+        if "output" in result:
+            return base64.b64decode(result["output"])
+        
+        raise ValueError(f"Unsupported response format: {list(result.keys())}")
 
-    def inpaint(self, prompt: str, image_b64: str, mask_b64: str,
-                model: str = "stabilityai/stable-diffusion-xl-base-1.0",
-                num_inference_steps: int = 40) -> Dict[str, Any]:
-        """Inpaint image using mask"""
-        try:
-            url = f"{self.base_url}/{model}"
-            
-            payload = {
-                "prompt": prompt,
-                "image": f"data:image/png;base64,{image_b64}",
-                "mask": f"data:image/png;base64,{mask_b64}",
-                "task": "inpaint",
-                "num_inference_steps": num_inference_steps
-            }
-            
-            response = requests.post(url, json=payload, headers=self.headers, timeout=90)
-            
-            if response.status_code == 200:
-                result = response.json()
-                return {
-                    "success": True,
-                    "image_data": result.get("images", [None])[0],
-                    "metadata": {
-                        "model": model,
-                        "prompt": prompt,
-                        "task": "inpaint",
-                        "steps": num_inference_steps
-                    }
-                }
-            else:
-                return {
-                    "success": False,
-                    "error": f"API error: {response.status_code}"
-                }
-                
-        except Exception as e:
-            logger.error(f"DeepInfra inpaint error: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
+# Global instance
+deepinfra = DeepInfraProvider()

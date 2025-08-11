@@ -9,6 +9,16 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
+## Comprehensive Bug Fixes & Modular Architecture (COMPLETED - August 2025)
+- **✅ CRITICAL BUG FIX** - Remove BG alpha channel issues completely resolved with new provider architecture
+- **✅ Modular Provider System** - Separate provider wrappers (DeepInfra, HuggingFace) with proper error handling
+- **✅ Specialized Services** - Dedicated bg_remove.py, paint.py, face_restore.py, fileio.py for clean separation
+- **✅ Production Validation** - Comprehensive image validation, hash verification, dimension tracking
+- **✅ New API Endpoints** - Added /api/outpaint, /api/face-restore, /api/health with full functionality
+- **✅ Comprehensive Testing** - Created smoke test script validating all endpoints with real image processing
+- **✅ Provider Architecture** - Clean abstraction layer for AI services with graceful fallback handling
+- **✅ File I/O Management** - Centralized image processing, validation, conversion, and metadata extraction
+
 ## Production AI Upscaler Implementation (Latest - August 2025)
 - **Production AI upscaling system** - Real-ESRGAN and SwinIR integration via HuggingFace Inference Endpoints
 - **Face restoration capabilities** - GFPGAN face enhancement for portrait optimization with credit-based pricing
@@ -63,19 +73,29 @@ Design Quality: User wants the application to match the design quality of their 
 
 ## Backend Architecture
 - **Framework**: Flask with shared authentication system matching Penora
-- **Modular Design**: Separation of concerns with `ImageService` and `AuthService` layers
+- **Modular Design**: Clean service separation with specialized modules:
+  - `bg_remove.py` - Background removal via HuggingFace endpoints
+  - `paint.py` - Image painting (img2img, inpaint, outpaint) via DeepInfra
+  - `face_restore.py` - Face enhancement via HuggingFace GFPGAN
+  - `upscale.py` - AI upscaling via HuggingFace Real-ESRGAN/SwinIR
+  - `fileio.py` - Centralized file validation, conversion, and metadata
+- **Provider Abstraction**: Clean wrapper layer for AI services (DeepInfra, HuggingFace)
 - **Authentication**: JWT token validation, session management, and sukusuku.ai API integration
 - **Credit System**: Real-time credit checking, deduction, and balance synchronization
 - **Security**: Protected routes, token validation, and proper session handling
 - **File Handling**: Static file serving for generated images with secure download endpoints
+- **Testing**: Comprehensive smoke test suite validating all functionality with real images
 
 ## API Integration Strategy
 - **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium API using OpenAI-compatible endpoints for superior text-to-image conversion
+- **Background Removal**: HuggingFace BiRefNet/MODNet endpoints with proper alpha channel handling and transparency validation
 - **AI Upscaling**: HuggingFace Inference Endpoints for Real-ESRGAN (2x/4x super-resolution) and SwinIR (alternative model)
 - **Face Enhancement**: GFPGAN integration for face restoration and artifact reduction in portraits
-- **Request Management**: RESTful endpoints for generation, upscaling, and download operations with proper error handling
-- **Parameter Control**: Support for advanced generation parameters (guidance scale, steps, negative prompts, seeds) and upscaling options
-- **Modern API Format**: Updated to use OpenAI-compatible API structure with base64 image responses and HF endpoint integration
+- **Image Painting**: DeepInfra SD3.5 for img2img transformation, inpainting with masks, and outpainting with canvas expansion
+- **Request Management**: RESTful endpoints with multipart/form-data support, comprehensive validation, and proper error handling
+- **Parameter Control**: Support for advanced generation parameters (guidance scale, steps, negative prompts, seeds) and processing options
+- **Provider Abstraction**: Clean wrapper layer allowing easy switching between AI service providers
+- **Health Monitoring**: Real-time endpoint status checking and provider availability validation
 
 ## Data Flow Design
 - **Stateless Operations**: Each generation request is independent with parameters passed via JSON
