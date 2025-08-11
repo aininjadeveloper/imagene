@@ -671,7 +671,7 @@ def api_img2img():
             return jsonify({'error': 'Prompt is required'}), 400
         
         # Check credits
-        user_data = session.get('user_data')
+        user_data = session.get('user_data', {})
         config = processing_service._get_tier_config(tier)
         credits_needed = config['credits']
         
@@ -715,7 +715,7 @@ def api_inpaint():
             return jsonify({'error': 'Prompt is required'}), 400
         
         # Check credits
-        user_data = session.get('user_data')
+        user_data = session.get('user_data', {})
         config = processing_service._get_tier_config(tier)
         credits_needed = config['credits']
         
@@ -753,7 +753,7 @@ def api_remove_background():
         image_file = request.files['image']
         
         # Check credits
-        user_data = session.get('user_data')
+        user_data = session.get('user_data', {})
         credits_needed = 1
         
         if user_data.get('credits', 0) < credits_needed:
@@ -794,7 +794,7 @@ def api_upscale():
             return jsonify({'error': 'Scale must be 2 or 4'}), 400
         
         # Check credits
-        user_data = session.get('user_data')
+        user_data = session.get('user_data', {})
         credits_needed = 2 if scale == 2 else 3
         
         if user_data.get('credits', 0) < credits_needed:

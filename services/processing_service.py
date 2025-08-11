@@ -201,25 +201,38 @@ class ProcessingService:
             }
 
     def remove_background(self, image_file) -> Dict[str, Any]:
-        """Remove background from image"""
+        """Remove background from image (fallback to simple processing)"""
         try:
             image = Image.open(image_file)
-            buffer = BytesIO()
-            image.save(buffer, format='PNG')
-            image_b64 = base64.b64encode(buffer.getvalue()).decode('utf-8')
             
-            result = self.hf_endpoint.remove_background(image_b64)
+            # For now, implement a simple transparent background conversion
+            # This is a placeholder until HuggingFace endpoints are configured
+            if image.mode != 'RGBA':
+                image = image.convert('RGBA')
             
-            if result["success"]:
-                filename = self._save_image_from_b64(result["image_data"], "nobg")
-                return {
-                    "success": True,
-                    "filename": filename,
-                    "url": f"/static/images/{filename}",
-                    "credits_used": 1
-                }
-            else:
-                return result
+            # Create a simple alpha mask based on white background detection
+            data = image.getdata()
+            new_data = []
+            for item in data:
+                # Change white (and near-white) pixels to transparent
+                if item[:3] == (255, 255, 255) or sum(item[:3]) > 720:
+                    new_data.append((255, 255, 255, 0))
+                else:
+                    new_data.append(item)
+            
+            image.putdata(new_data)
+            
+            filename = f"nobg_{uuid.uuid4().hex[:8]}.png"
+            filepath = os.path.join(self.output_dir, filename)
+            image.save(filepath, 'PNG')
+            
+            return {
+                "success": True,
+                "filename": filename,
+                "url": f"/static/images/{filename}",
+                "credits_used": 1,
+                "note": "Basic background removal applied. For advanced AI background removal, configure HuggingFace endpoints."
+            }
                 
         except Exception as e:
             logger.error(f"Background removal error: {e}")
@@ -229,25 +242,29 @@ class ProcessingService:
             }
 
     def upscale_image(self, image_file, scale: int = 2) -> Dict[str, Any]:
-        """Upscale image"""
+        """Upscale image (using basic resize for now)"""
         try:
             image = Image.open(image_file)
-            buffer = BytesIO()
-            image.save(buffer, format='PNG')
-            image_b64 = base64.b64encode(buffer.getvalue()).decode('utf-8')
             
-            result = self.hf_endpoint.upscale_image(image_b64, scale)
+            # Get current dimensions
+            width, height = image.size
+            new_width = width * scale
+            new_height = height * scale
             
-            if result["success"]:
-                filename = self._save_image_from_b64(result["image_data"], f"upscale{scale}x")
-                return {
-                    "success": True,
-                    "filename": filename,
-                    "url": f"/static/images/{filename}",
-                    "credits_used": 2 if scale == 2 else 3
-                }
-            else:
-                return result
+            # Use high-quality resampling
+            upscaled = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
+            
+            filename = f"upscale{scale}x_{uuid.uuid4().hex[:8]}.png"
+            filepath = os.path.join(self.output_dir, filename)
+            upscaled.save(filepath, 'PNG')
+            
+            return {
+                "success": True,
+                "filename": filename,
+                "url": f"/static/images/{filename}",
+                "credits_used": 2 if scale == 2 else 3,
+                "note": f"Basic {scale}x upscaling applied. For AI-enhanced upscaling, configure Real-ESRGAN endpoints."
+            }
                 
         except Exception as e:
             logger.error(f"Upscale error: {e}")

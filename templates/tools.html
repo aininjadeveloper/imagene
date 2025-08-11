@@ -121,7 +121,7 @@
                 
                 <form id="img2img-form" class="space-y-6">
                     <div class="file-upload-area rounded-lg p-8 text-center">
-                        <input type="file" id="img2img-file" accept="image/*" class="hidden">
+                        <input type="file" id="img2img-file" accept="image/*" class="hidden" required>
                         <i data-feather="upload" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
                         <p class="text-gray-600 mb-2">Click to upload or drag & drop your image</p>
                         <p class="text-gray-400 text-sm">PNG, JPG up to 10MB</p>
@@ -129,6 +129,10 @@
                                 class="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
                             Choose File
                         </button>
+                        <div id="img2img-file-preview" class="mt-4 hidden">
+                            <img id="img2img-preview-img" src="" alt="Preview" class="max-w-32 h-auto mx-auto rounded border">
+                            <p id="img2img-file-name" class="text-sm text-gray-600 mt-2"></p>
+                        </div>
                     </div>
                     
                     <div>
@@ -422,7 +426,10 @@
                     resultDiv.classList.remove('hidden');
                     
                     // Update credits display
-                    document.getElementById('credits-display').textContent = data.remaining_credits;
+                    const creditsDisplay = document.getElementById('credits-display');
+                    if (creditsDisplay) {
+                        creditsDisplay.textContent = data.remaining_credits;
+                    }
                 } else {
                     alert('Error: ' + data.error);
                 }
@@ -439,12 +446,37 @@
             });
         }
 
+        // File preview handlers
+        document.getElementById('img2img-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('img2img-preview-img').src = e.target.result;
+                    document.getElementById('img2img-file-name').textContent = file.name;
+                    document.getElementById('img2img-file-preview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
         // Form event listeners
         document.getElementById('img2img-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            const prompt = document.getElementById('img2img-prompt').value;
+            const prompt = document.getElementById('img2img-prompt').value.trim();
             const strength = document.getElementById('img2img-strength').value;
             const tier = document.getElementById('img2img-tier').value;
+            const fileInput = document.getElementById('img2img-file');
+            
+            if (!fileInput.files[0]) {
+                alert('Please upload an image file first');
+                return;
+            }
+            
+            if (!prompt) {
+                alert('Please enter a transformation prompt');
+                return;
+            }
             
             submitForm('img2img-form', '/api/img2img', 'img2img-file', {
                 prompt: prompt,
@@ -488,7 +520,10 @@
                     document.getElementById('inpaint-result').classList.remove('hidden');
                     
                     // Update credits display
-                    document.getElementById('credits-display').textContent = data.remaining_credits;
+                    const creditsDisplay = document.getElementById('credits-display');
+                    if (creditsDisplay) {
+                        creditsDisplay.textContent = data.remaining_credits;
+                    }
                 } else {
                     alert('Error: ' + data.error);
                 }
