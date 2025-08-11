@@ -26,7 +26,7 @@ def do_img2img(img_png: bytes, prompt: str, strength: float) -> tuple[bytes, dic
         # Fallback to Simple Spaces
         result = simple_spaces_client.img2img(img_png, prompt, strength)
         provider_used = "spaces"
-        model_or_space = "runwayml/stable-diffusion-v1-5"
+        model_or_space = "stabilityai/stable-diffusion"
         logger.info(f"img2img completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
@@ -46,7 +46,7 @@ def do_inpaint(img_png: bytes, mask_png: bytes, prompt: str) -> tuple[bytes, dic
         # Fallback to Simple Spaces
         result = simple_spaces_client.inpaint(img_png, mask_png, prompt)
         provider_used = "spaces"
-        model_or_space = "runwayml/stable-diffusion-inpainting"
+        model_or_space = "diffusers/stable-diffusion-xl-inpainting"
         logger.info(f"inpaint completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
@@ -66,7 +66,7 @@ def do_remove_bg(img_png: bytes) -> tuple[bytes, dict]:
         # Fallback to Simple Spaces
         result = simple_spaces_client.remove_bg(img_png)
         provider_used = "spaces"
-        model_or_space = "briaai/RMBG-1.4"
+        model_or_space = "not-lain/background-removal"
         logger.info(f"remove_bg completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
@@ -86,6 +86,6 @@ def do_upscale(img_png: bytes, scale: int) -> tuple[bytes, dict]:
         # Fallback to Simple Spaces
         result = simple_spaces_client.enhance(img_png, scale)
         provider_used = "spaces"
-        model_or_space = "AI-Forever/Real-ESRGAN"
+        model_or_space = "doevent/Face-Real-ESRGAN"
         logger.info(f"upscale completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
