@@ -67,34 +67,68 @@ class SpaceCaller:
     
     def call(self, space_id: str, **kwargs) -> bytes:
         """Call a Gradio Space and return the result as bytes"""
-        logger.info(f"Calling space {space_id}")
+        logger.info(f"Calling space {space_id} with args: {list(kwargs.keys())}")
         
         # Convert bytes to temp files for Gradio
         temp_files = []
-        call_args = []
         
         try:
-            # Create client
-            client = Client(space_id)
+            # Create client with HF token if available
+            hf_token = os.environ.get('HF_AUTH')
+            if hf_token:
+                client = Client(space_id, hf_token=hf_token)
+            else:
+                client = Client(space_id)
             
-            # Prepare arguments - simple approach, just pass files in order
+            # Prepare arguments based on space requirements
+            prepared_kwargs = {}
+            
             for key, value in kwargs.items():
                 if isinstance(value, bytes):
+                    # Create temp file for gradio_client
                     temp_path = create_temp_file(value)
                     temp_files.append(temp_path)
-                    call_args.append(temp_path)
+                    prepared_kwargs[key] = temp_path
                 else:
-                    call_args.append(value)
+                    prepared_kwargs[key] = value
             
-            # Discover API and make the call
-            api_info = client.view_api()
-            logger.debug(f"API info for {space_id}: {api_info}")
+            # Try different calling strategies based on the space
+            result = None
             
-            # Find the best matching function
-            fn_index = self._find_best_function(api_info, kwargs)
+            # Strategy 1: Try with api_name="/predict" (most common)
+            try:
+                result = client.predict(**prepared_kwargs, api_name="/predict")
+                logger.info(f"Successfully called {space_id} with /predict")
+            except Exception as e1:
+                logger.warning(f"Failed with /predict: {e1}")
+                
+                # Strategy 2: Try positional arguments in common order
+                try:
+                    if 'image' in prepared_kwargs and 'mask' in prepared_kwargs and 'prompt' in prepared_kwargs:
+                        # Inpainting: image, mask, prompt
+                        result = client.predict(
+                            prepared_kwargs['image'], 
+                            prepared_kwargs['mask'], 
+                            prepared_kwargs['prompt']
+                        )
+                    elif 'image' in prepared_kwargs and 'prompt' in prepared_kwargs:
+                        # img2img: image, prompt, strength (optional)
+                        args = [prepared_kwargs['image'], prepared_kwargs['prompt']]
+                        if 'strength' in prepared_kwargs:
+                            args.append(prepared_kwargs['strength'])
+                        result = client.predict(*args)
+                    elif 'image' in prepared_kwargs:
+                        # Background removal or enhancement: just image
+                        result = client.predict(prepared_kwargs['image'])
+                    
+                    if result:
+                        logger.info(f"Successfully called {space_id} with positional args")
+                except Exception as e2:
+                    logger.error(f"Failed with positional args: {e2}")
+                    raise SpaceError(f"Space {space_id} failed: {e2}")
             
-            # Make the call using function index instead of api_name
-            result = client.predict(*call_args, fn_index=fn_index)
+            if result is None:
+                raise SpaceError(f"Space {space_id} returned no result")
             
             logger.info(f"Space {space_id} returned result type: {type(result)}")
             
@@ -108,17 +142,23 @@ class SpaceCaller:
                 if isinstance(first_result, str) and os.path.exists(first_result):
                     with open(first_result, 'rb') as f:
                         return f.read()
+                # Also try last element (sometimes result is at the end)
+                elif len(result) > 1:
+                    last_result = result[-1]
+                    if isinstance(last_result, str) and os.path.exists(last_result):
+                        with open(last_result, 'rb') as f:
+                            return f.read()
             
             # Fallback - if we get here, try to handle the result as an image
-            raise ValueError(f"Unexpected result from space {space_id}: {type(result)}")
+            raise ValueError(f"Could not extract file from space {space_id} result: {type(result)}")
             
         except Exception as e:
             logger.error(f"Space {space_id} failed: {e}")
             
             # Convert common gradio errors to user-friendly messages
-            if "AppError" in str(e):
+            if "AppError" in str(e) or "sleeping" in str(e).lower():
                 raise SpaceError(f"Space {space_id} is currently unavailable. This usually happens when the Space is sleeping or overloaded. Please try again in a moment.")
-            elif "queue" in str(e).lower():
+            elif "queue" in str(e).lower() or "busy" in str(e).lower():
                 raise SpaceError(f"Space {space_id} is busy. Please try again in a moment.")
             elif "timeout" in str(e).lower():
                 raise SpaceError(f"Space {space_id} timed out. Please try again.")
