@@ -5,7 +5,7 @@ import os
 import base64
 import logging
 from providers.deepinfra import deepinfra_client, ProviderError
-from providers.spaces import spaces_client
+from providers.simple_spaces import simple_spaces_client
 from services.io import png_to_base64
 
 logger = logging.getLogger(__name__)
@@ -23,12 +23,11 @@ def do_img2img(img_png: bytes, prompt: str, strength: float) -> tuple[bytes, dic
     except ProviderError as e:
         logger.warning(f"DeepInfra img2img failed: {e}, falling back to Spaces")
         
-        # Fallback to Spaces
-        space_id = os.getenv("SPACE_IMG2IMG", "akhaliq/stable-diffusion-img2img")
-        result = spaces_client.img2img(img_png, prompt, strength, space_id)
+        # Fallback to Simple Spaces
+        result = simple_spaces_client.img2img(img_png, prompt, strength)
         provider_used = "spaces"
-        model_or_space = space_id
-        logger.info(f"img2img completed with Spaces: {space_id}")
+        model_or_space = "runwayml/stable-diffusion-v1-5"
+        logger.info(f"img2img completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
 def do_inpaint(img_png: bytes, mask_png: bytes, prompt: str) -> tuple[bytes, dict]:
@@ -44,12 +43,11 @@ def do_inpaint(img_png: bytes, mask_png: bytes, prompt: str) -> tuple[bytes, dic
     except ProviderError as e:
         logger.warning(f"DeepInfra inpaint failed: {e}, falling back to Spaces")
         
-        # Fallback to Spaces
-        space_id = os.getenv("SPACE_INPAINT", "not-lain/flux-inpainting")
-        result = spaces_client.inpaint(img_png, mask_png, prompt, space_id)
+        # Fallback to Simple Spaces
+        result = simple_spaces_client.inpaint(img_png, mask_png, prompt)
         provider_used = "spaces"
-        model_or_space = space_id
-        logger.info(f"inpaint completed with Spaces: {space_id}")
+        model_or_space = "runwayml/stable-diffusion-inpainting"
+        logger.info(f"inpaint completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
 def do_remove_bg(img_png: bytes) -> tuple[bytes, dict]:
@@ -65,12 +63,11 @@ def do_remove_bg(img_png: bytes) -> tuple[bytes, dict]:
     except ProviderError as e:
         logger.warning(f"DeepInfra remove_bg failed: {e}, falling back to Spaces")
         
-        # Fallback to Spaces
-        space_id = os.getenv("SPACE_REMOVE_BG", "not-lain/background-removal")
-        result = spaces_client.remove_bg(img_png, space_id)
+        # Fallback to Simple Spaces
+        result = simple_spaces_client.remove_bg(img_png)
         provider_used = "spaces"
-        model_or_space = space_id
-        logger.info(f"remove_bg completed with Spaces: {space_id}")
+        model_or_space = "briaai/RMBG-1.4"
+        logger.info(f"remove_bg completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
 def do_upscale(img_png: bytes, scale: int) -> tuple[bytes, dict]:
@@ -86,10 +83,9 @@ def do_upscale(img_png: bytes, scale: int) -> tuple[bytes, dict]:
     except ProviderError as e:
         logger.warning(f"DeepInfra upscale failed: {e}, falling back to Spaces")
         
-        # Fallback to Spaces
-        space_id = os.getenv("SPACE_ENHANCE", "finegrain/finegrain-image-enhancer")
-        result = spaces_client.enhance(img_png, scale, space_id)
+        # Fallback to Simple Spaces
+        result = simple_spaces_client.enhance(img_png, scale)
         provider_used = "spaces"
-        model_or_space = space_id
-        logger.info(f"upscale completed with Spaces: {space_id}")
+        model_or_space = "AI-Forever/Real-ESRGAN"
+        logger.info(f"upscale completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}

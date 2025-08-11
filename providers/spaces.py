@@ -154,8 +154,18 @@ class SpacesClient:
                                 if 'strength' in prepared_kwargs:
                                     args.append(prepared_kwargs['strength'])
                                 result = client.predict(*args)
+                            elif 'image' in prepared_kwargs and space_id == "finegrain/finegrain-image-enhancer":
+                                # Finegrain enhancer needs specific parameters
+                                result = client.predict(
+                                    prepared_kwargs['image'],  # input_image
+                                    "Enhance this image",      # prompt (required)
+                                    "",                        # negative_prompt
+                                    42,                        # seed
+                                    2,                         # upscale_factor
+                                    api_name="/predict"
+                                )
                             elif 'image' in prepared_kwargs:
-                                # Background removal or enhancement: just image
+                                # Background removal: just image
                                 result = client.predict(prepared_kwargs['image'])
                         except Exception as e2:
                             logger.error(f"Positional call failed: {e2}")
@@ -226,6 +236,14 @@ class SpacesClient:
     
     def remove_bg(self, image_bytes: bytes, space_id: str) -> bytes:
         """Background removal via Space"""
+        # Use a simpler, more reliable background removal space
+        if "Kolors" in space_id:
+            # Use RMBG-1.4 space which is more reliable
+            space_id = "briaai/RMBG-1.4"
+        elif "not-lain" in space_id:
+            # Use alternative reliable space
+            space_id = "briaai/RMBG-1.4"
+            
         kwargs = {'image': image_bytes}
         return self.call(space_id, kwargs)
 
