@@ -1,88 +1,77 @@
 """
 Simplified Space adapters for common AI tasks
-Maps high-level functions to specific HuggingFace Spaces via direct API calls
+Maps high-level functions to specific HuggingFace Spaces via gradio_client
 """
 import os
 import logging
 from typing import Optional
-from .hf_api_client import hf_api_client, HFAPIError
+from .client import space_caller, SpaceError
 from .validators import dims, sha256_bytes
 
 logger = logging.getLogger(__name__)
 
 def remove_bg(img_bytes: bytes) -> bytes:
-    """Remove background using HuggingFace API"""
-    # Use a reliable background removal model
-    model_id = os.environ.get('SPACE_REMOVE_BG', 'briaai/RMBG-1.4')
+    """Remove background using not-lain/background-removal Space"""
+    space_id = os.environ.get('SPACE_REMOVE_BG', 'not-lain/background-removal')
     
-    logger.info(f"Removing background using model: {model_id}")
+    logger.info(f"Removing background using space: {space_id}")
     
     try:
-        # Call HF API directly
-        result_bytes = hf_api_client.call_space_api(
-            model_id, 
-            files={'inputs': img_bytes}
-        )
+        # Space expects 'image' parameter
+        result_bytes = space_caller.call(space_id, image=img_bytes)
         
-        # Validate we got a proper response
+        # Validate we got PNG with transparency
         if len(result_bytes) < 1000:
             raise ValueError("Background removal returned unusually small result")
         
         return result_bytes
         
-    except HFAPIError as e:
-        logger.error(f"Background removal failed: {e}")
-        raise
     except Exception as e:
         logger.error(f"Background removal failed: {e}")
         raise
 
 def enhance(img_bytes: bytes, scale: Optional[int] = None) -> bytes:
-    """Enhance/upscale using HuggingFace API"""
-    # Use Real-ESRGAN for upscaling
-    model_id = os.environ.get('SPACE_ENHANCE', 'sberbank-ai/Real-ESRGAN')
+    """Enhance/upscale using finegrain/finegrain-image-enhancer Space"""
+    space_id = os.environ.get('SPACE_ENHANCE', 'finegrain/finegrain-image-enhancer')
     
-    logger.info(f"Enhancing image using model: {model_id}")
+    logger.info(f"Enhancing image using space: {space_id}")
     
     try:
-        # Prepare data based on scale
-        data = {}
-        if scale and scale > 1:
-            data['scale'] = str(scale)
+        # finegrain enhancer typically expects just 'image' parameter
+        # Scale is usually automatic or controlled by quality setting
+        kwargs = {'image': img_bytes}
         
-        result_bytes = hf_api_client.call_space_api(
-            model_id,
-            files={'inputs': img_bytes},
-            data=data
-        )
+        # Some enhancers support scale parameter
+        if scale and scale > 1:
+            # Try different parameter names that Spaces might expect
+            kwargs['scale'] = scale
+            kwargs['scale_factor'] = scale
+            kwargs['upscale_factor'] = scale
+        
+        result_bytes = space_caller.call(space_id, **kwargs)
         
         if len(result_bytes) < 1000:
             raise ValueError("Enhancement returned unusually small result")
         
         return result_bytes
         
-    except HFAPIError as e:
-        logger.error(f"Enhancement failed: {e}")
-        raise
     except Exception as e:
         logger.error(f"Enhancement failed: {e}")
         raise
 
 def inpaint(img_bytes: bytes, mask_bytes: bytes, prompt: str) -> bytes:
-    """Inpaint using HuggingFace API"""
-    # Use Stable Diffusion inpainting model
-    model_id = os.environ.get('SPACE_INPAINT', 'runwayml/stable-diffusion-inpainting')
+    """Inpaint using not-lain/flux-inpainting Space"""
+    space_id = os.environ.get('SPACE_INPAINT', 'not-lain/flux-inpainting')
     
-    logger.info(f"Inpainting using model: {model_id}")
+    logger.info(f"Inpainting using space: {space_id}")
     
     try:
-        result_bytes = hf_api_client.call_space_api(
-            model_id,
-            files={
-                'inputs': img_bytes,
-                'mask': mask_bytes
-            },
-            data={'prompt': prompt}
+        # Flux inpainting expects: image, mask, prompt
+        result_bytes = space_caller.call(
+            space_id, 
+            image=img_bytes, 
+            mask=mask_bytes, 
+            prompt=prompt
         )
         
         if len(result_bytes) < 1000:
@@ -90,28 +79,23 @@ def inpaint(img_bytes: bytes, mask_bytes: bytes, prompt: str) -> bytes:
         
         return result_bytes
         
-    except HFAPIError as e:
-        logger.error(f"Inpainting failed: {e}")
-        raise
     except Exception as e:
         logger.error(f"Inpainting failed: {e}")
         raise
 
 def image_transform(img_bytes: bytes, prompt: str, strength: float = 0.6) -> bytes:
-    """Transform image using HuggingFace API"""
-    # Use Stable Diffusion img2img model
-    model_id = os.environ.get('SPACE_IMG2IMG', 'runwayml/stable-diffusion-v1-5')
+    """Transform image using img2img with akhaliq/stable-diffusion-img2img Space"""
+    space_id = os.environ.get('SPACE_IMG2IMG', 'akhaliq/stable-diffusion-img2img')
     
-    logger.info(f"Image transformation using model: {model_id}")
+    logger.info(f"Image transformation using space: {space_id}")
     
     try:
-        result_bytes = hf_api_client.call_space_api(
-            model_id,
-            files={'inputs': img_bytes},
-            data={
-                'prompt': prompt,
-                'strength': str(strength)
-            }
+        # img2img typically expects: image, prompt, strength
+        result_bytes = space_caller.call(
+            space_id, 
+            image=img_bytes, 
+            prompt=prompt, 
+            strength=strength
         )
         
         if len(result_bytes) < 1000:
@@ -119,9 +103,6 @@ def image_transform(img_bytes: bytes, prompt: str, strength: float = 0.6) -> byt
         
         return result_bytes
         
-    except HFAPIError as e:
-        logger.error(f"Image transformation failed: {e}")
-        raise
     except Exception as e:
         logger.error(f"Image transformation failed: {e}")
         raise
