@@ -782,37 +782,63 @@ def api_remove_background():
 @app.route('/api/upscale', methods=['POST'])
 @require_auth
 def api_upscale():
-    """Upscale image"""
+    """AI-powered image upscaling with Real-ESRGAN/SwinIR"""
     try:
         if 'image' not in request.files:
             return jsonify({'error': 'No image file provided'}), 400
         
         image_file = request.files['image']
         scale = int(request.form.get('scale', 2))
+        provider = request.form.get('provider', 'realesrgan')
+        face_restore = request.form.get('face_restore', 'false').lower() == 'true'
         
         if scale not in [2, 4]:
             return jsonify({'error': 'Scale must be 2 or 4'}), 400
+        
+        # Validate file size (12MB max)
+        image_file.seek(0, 2)  # Seek to end
+        file_size = image_file.tell()
+        image_file.seek(0)  # Reset to beginning
+        
+        if file_size > 12 * 1024 * 1024:  # 12MB
+            return jsonify({'error': 'File too large. Maximum size is 12MB.'}), 400
         
         # Check credits
         user_data = session.get('user_data', {})
         credits_needed = 2 if scale == 2 else 3
         
+        # Add extra credit for face restoration
+        if face_restore:
+            credits_needed += 1
+        
         if user_data.get('credits', 0) < credits_needed:
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
-        result = processing_service.upscale_image(image_file, scale)
+        result = processing_service.upscale_image(image_file, scale, provider, face_restore)
         
         if result['success']:
-            # Deduct credits
-            session['user_data']['credits'] -= credits_needed
+            # Deduct actual credits used
+            actual_credits = result.get('credits_used', credits_needed)
+            session['user_data']['credits'] -= actual_credits
             
-            return jsonify({
+            response_data = {
                 'success': True,
                 'image_url': result['url'],
                 'filename': result['filename'],
-                'credits_used': credits_needed,
-                'remaining_credits': session['user_data']['credits']
-            })
+                'credits_used': actual_credits,
+                'remaining_credits': session['user_data']['credits'],
+                'method': result.get('method', 'Unknown'),
+                'provider': result.get('provider', provider)
+            }
+            
+            # Add metadata if available
+            if 'metadata' in result:
+                response_data['metadata'] = result['metadata']
+                
+            if 'note' in result:
+                response_data['note'] = result['note']
+            
+            return jsonify(response_data)
         else:
             return jsonify(result), 500
             

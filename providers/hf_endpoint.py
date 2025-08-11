@@ -1,121 +1,111 @@
 """
-Generic Hugging Face Inference Endpoints provider
+HuggingFace Inference Endpoints provider for AI image processing
 """
-import os
 import requests
 import base64
+import json
 import logging
 from typing import Dict, Any, Optional
-from io import BytesIO
+import os
 
 logger = logging.getLogger(__name__)
 
 class HuggingFaceEndpoint:
+    """Provider for HuggingFace Inference Endpoints"""
+    
     def __init__(self):
-        self.auth_token = os.getenv('HF_AUTH', 'Bearer your-hf-token')
-        self.headers = {
-            'Authorization': self.auth_token,
-            'Content-Type': 'application/json'
-        }
-
-    def call_endpoint(self, endpoint_url: str, image_b64: str, 
-                     additional_params: Dict = None) -> Dict[str, Any]:
-        """Generic call to HF endpoint with base64 image"""
+        self.auth_header = os.environ.get("HF_AUTH", "")
+        if not self.auth_header.startswith("Bearer "):
+            self.auth_header = f"Bearer {self.auth_header}" if self.auth_header else ""
+    
+    def post_image(self, endpoint_url: str, b64_image: str, extra: Dict[str, Any] = None) -> bytes:
+        """
+        Post image to HuggingFace endpoint and return processed image bytes
+        
+        Args:
+            endpoint_url: HF endpoint URL
+            b64_image: Base64 encoded image
+            extra: Additional parameters for the request
+        
+        Returns:
+            bytes: Processed image data
+        """
         try:
-            payload = {
-                "inputs": image_b64
+            # Prepare headers
+            headers = {
+                "Content-Type": "application/json"
             }
             
-            if additional_params is not None:
-                payload.update(additional_params)
+            if self.auth_header:
+                headers["Authorization"] = self.auth_header
             
+            # Prepare payload
+            payload = {
+                "inputs": {
+                    "image": f"data:image/png;base64,{b64_image}"
+                }
+            }
+            
+            # Add extra parameters
+            if extra:
+                payload["inputs"].update(extra)
+            
+            logger.info(f"Calling HF endpoint: {endpoint_url}")
+            logger.debug(f"Payload keys: {list(payload['inputs'].keys())}")
+            
+            # Make request
             response = requests.post(
-                endpoint_url, 
-                json=payload, 
-                headers=self.headers, 
+                endpoint_url,
+                headers=headers,
+                json=payload,
                 timeout=60
             )
             
-            if response.status_code == 200:
-                # Handle different response formats
-                content_type = response.headers.get('content-type', '')
+            if response.status_code != 200:
+                error_msg = f"HF endpoint error {response.status_code}: {response.text}"
+                logger.error(error_msg)
+                raise Exception(error_msg)
+            
+            # Handle different response formats
+            content_type = response.headers.get('content-type', '')
+            
+            if 'application/json' in content_type:
+                # JSON response with base64 image
+                result = response.json()
                 
-                if 'application/json' in content_type:
-                    result = response.json()
-                    # Extract base64 image from various possible response formats
-                    image_data = None
-                    if isinstance(result, list) and len(result) > 0:
-                        image_data = result[0].get('generated_image') or result[0].get('image')
-                    elif isinstance(result, dict):
-                        image_data = result.get('generated_image') or result.get('image') or result.get('output')
-                    
-                    return {
-                        "success": True,
-                        "image_data": image_data,
-                        "raw_response": result
-                    }
+                # Handle different JSON formats
+                if 'image' in result:
+                    # Format: {"image": "data:image/png;base64,..."}
+                    image_data = result['image']
+                elif 'images' in result and isinstance(result['images'], list):
+                    # Format: {"images": ["data:image/png;base64,..."]}
+                    image_data = result['images'][0]
                 else:
-                    # Binary response - convert to base64
-                    image_b64 = base64.b64encode(response.content).decode('utf-8')
-                    return {
-                        "success": True,
-                        "image_data": image_b64
-                    }
-            else:
-                logger.error(f"HF Endpoint error: {response.status_code} - {response.text}")
-                return {
-                    "success": False,
-                    "error": f"Endpoint error: {response.status_code}"
-                }
+                    raise Exception(f"Unexpected JSON response format: {list(result.keys())}")
                 
+                # Extract base64 data
+                if image_data.startswith('data:image/'):
+                    # Remove data URL prefix
+                    b64_data = image_data.split(',', 1)[1]
+                else:
+                    b64_data = image_data
+                
+                return base64.b64decode(b64_data)
+            
+            elif 'image/' in content_type:
+                # Direct image bytes
+                return response.content
+            
+            else:
+                raise Exception(f"Unexpected content type: {content_type}")
+                
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Request error: {e}")
+            raise Exception(f"Network error: {str(e)}")
         except Exception as e:
-            logger.error(f"HF Endpoint call error: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
-
-    def remove_background(self, image_b64: str) -> Dict[str, Any]:
-        """Remove background using configured endpoint"""
-        endpoint_url = os.getenv('HF_BG_ENDPOINT')
-        if not endpoint_url:
-            return {
-                "success": False,
-                "error": "Background removal endpoint not configured"
-            }
-        
-        return self.call_endpoint(endpoint_url, image_b64)
-
-    def upscale_image(self, image_b64: str, scale: int = 2) -> Dict[str, Any]:
-        """Upscale image using Real-ESRGAN endpoint"""
-        endpoint_url = os.getenv('HF_UPSCALE_ENDPOINT')
-        if not endpoint_url:
-            return {
-                "success": False,
-                "error": "Upscale endpoint not configured"
-            }
-        
-        params = {"scale_factor": scale} if scale != 2 else {}
-        return self.call_endpoint(endpoint_url, image_b64, params)
-
-    def enhance_image(self, image_b64: str) -> Dict[str, Any]:
-        """Enhance/unblur image"""
-        endpoint_url = os.getenv('HF_UNBLUR_ENDPOINT')
-        if not endpoint_url:
-            return {
-                "success": False,
-                "error": "Enhancement endpoint not configured"
-            }
-        
-        return self.call_endpoint(endpoint_url, image_b64)
-
-    def restore_face(self, image_b64: str) -> Dict[str, Any]:
-        """Restore faces in image"""
-        endpoint_url = os.getenv('HF_FACE_ENDPOINT')
-        if not endpoint_url:
-            return {
-                "success": False,
-                "error": "Face restoration endpoint not configured"
-            }
-        
-        return self.call_endpoint(endpoint_url, image_b64)
+            logger.error(f"HF endpoint error: {e}")
+            raise Exception(f"Processing error: {str(e)}")
+    
+    def is_available(self) -> bool:
+        """Check if HF auth is configured"""
+        return bool(self.auth_header and self.auth_header != "Bearer ")

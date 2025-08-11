@@ -343,17 +343,43 @@
                         </div>
                     </div>
                     
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Scale Factor</label>
-                        <select id="upscale-scale" class="w-full border border-gray-300 rounded-lg px-4 py-2">
-                            <option value="2">2x (2 credits)</option>
-                            <option value="4">4x (3 credits)</option>
-                        </select>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Scale Factor</label>
+                            <select id="upscale-scale" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                                <option value="2">2× (2 credits)</option>
+                                <option value="4">4× (3 credits)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">AI Model</label>
+                            <select id="upscale-provider" class="w-full border border-gray-300 rounded-lg px-4 py-2">
+                                <option value="realesrgan">Real-ESRGAN</option>
+                                <option value="swinir">SwinIR</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Face Enhancement</label>
+                            <div class="flex items-center pt-2">
+                                <input type="checkbox" id="upscale-face-restore" class="mr-2">
+                                <label for="upscale-face-restore" class="text-sm text-gray-600">GFPGAN (+1 credit)</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm">
+                        <div class="flex items-start">
+                            <i data-feather="info" class="w-4 h-4 text-blue-600 mt-0.5 mr-2 flex-shrink-0"></i>
+                            <div>
+                                <p class="text-blue-800 font-medium mb-1">AI-Powered Upscaling</p>
+                                <p class="text-blue-700">Uses Real-ESRGAN or SwinIR for superior results. Falls back to high-quality resize if AI endpoints are not configured.</p>
+                            </div>
+                        </div>
                     </div>
                     
                     <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-6 rounded-lg hover:from-red-700 hover:to-red-800 font-medium">
                         <i data-feather="maximize" class="w-5 h-5 inline mr-2"></i>
-                        Upscale Image
+                        <span id="upscale-button-text">Upscale Image (2-4 credits)</span>
                     </button>
                 </form>
                 
@@ -647,7 +673,14 @@
                 return;
             }
             
-            submitForm('upscale-form', '/api/upscale', 'upscale-file', { scale: scale });
+            const provider = document.getElementById('upscale-provider').value;
+            const faceRestore = document.getElementById('upscale-face-restore').checked;
+            
+            submitForm('upscale-form', '/api/upscale', 'upscale-file', { 
+                scale: scale, 
+                provider: provider,
+                face_restore: faceRestore 
+            });
         });
 
         document.getElementById('convert-form').addEventListener('submit', (e) => {

@@ -254,12 +254,63 @@ class ProcessingService:
                 "error": str(e)
             }
 
-    def upscale_image(self, image_file, scale: int = 2) -> Dict[str, Any]:
-        """Upscale image (using basic resize for now)"""
+    def upscale_image(self, image_file, scale: int = 2, provider: str = "realesrgan", face_restore: bool = False) -> Dict[str, Any]:
+        """Upscale image using AI or high-quality resize fallback"""
         try:
-            image = Image.open(image_file)
+            # Read image file
+            if hasattr(image_file, 'read'):
+                image_file.seek(0)
+                img_bytes = image_file.read()
+            else:
+                with open(image_file, 'rb') as f:
+                    img_bytes = f.read()
             
-            # Get current dimensions
+            # Try AI upscaling first
+            try:
+                from services.upscale import UpscaleService
+                from services.face_restore import FaceRestoreService
+                
+                upscale_service = UpscaleService()
+                
+                if upscale_service.is_available(provider):
+                    logger.info(f"Using AI upscaling with {provider}")
+                    result_bytes, metadata = upscale_service.upscale_via_hf(img_bytes, scale, provider)
+                    
+                    # Apply face restoration if requested
+                    if face_restore:
+                        face_service = FaceRestoreService()
+                        if face_service.is_available():
+                            logger.info("Applying face restoration")
+                            result_bytes = face_service.restore_faces(result_bytes)
+                            metadata["face_restore"] = True
+                        else:
+                            logger.warning("Face restoration requested but GFPGAN endpoint not available")
+                    
+                    # Save result
+                    filename = f"ai_upscale_{scale}x_{uuid.uuid4().hex[:8]}.png"
+                    filepath = os.path.join(self.output_dir, filename)
+                    
+                    with open(filepath, 'wb') as f:
+                        f.write(result_bytes)
+                    
+                    return {
+                        "success": True,
+                        "filename": filename,
+                        "url": f"/static/images/{filename}",
+                        "credits_used": 2 if scale == 2 else 3,
+                        "method": "AI upscaling",
+                        "provider": provider,
+                        "metadata": metadata
+                    }
+                    
+            except Exception as ai_error:
+                logger.warning(f"AI upscaling failed, falling back to resize: {ai_error}")
+            
+            # Fallback to high-quality resize
+            logger.info("Using fallback resize upscaling")
+            image = Image.open(BytesIO(img_bytes))
+            
+            # Calculate new dimensions
             width, height = image.size
             new_width = width * scale
             new_height = height * scale
@@ -275,12 +326,16 @@ class ProcessingService:
                 "success": True,
                 "filename": filename,
                 "url": f"/static/images/{filename}",
-                "credits_used": 2 if scale == 2 else 3,
-                "note": f"Basic {scale}x upscaling applied. For AI-enhanced upscaling, configure Real-ESRGAN endpoints."
+                "credits_used": 1,  # Lower cost for fallback
+                "method": "High-quality resize",
+                "original_size": f"{width}x{height}",
+                "new_size": f"{new_width}x{new_height}",
+                "scale_factor": scale,
+                "note": "Fallback resize applied. For AI upscaling, configure HuggingFace endpoints (HF_REAL_ESRGAN_ENDPOINT, HF_AUTH)."
             }
                 
         except Exception as e:
-            logger.error(f"Upscale error: {e}")
+            logger.error(f"Upscaling error: {e}")
             return {
                 "success": False,
                 "error": str(e)

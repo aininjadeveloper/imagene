@@ -9,15 +9,15 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## AI Processing Extensions (Latest - August 2025)
-- **Fixed comprehensive AI Tools functionality** - Enhanced file upload UI with preview, clear feedback, and proper validation
-- **Improved background removal algorithm** - Smart edge detection for better white/light background removal with transparency
-- **Enhanced format conversion** - Proper JPG/PNG/WEBP conversion with transparency handling and quality optimization
-- **Professional file upload interface** - Visual previews, upload status indicators, file removal options, and drag-and-drop styling
-- **Fixed Pro tier support** - Updated to use stable-diffusion-3.5-medium for high-quality Pro transformations
-- **Comprehensive error handling** - User-friendly validation messages and clear feedback for all operations
-- **Multi-format support** - PNG, JPG, WEBP conversion with proper format mapping and quality settings
-- **Seamless credit integration** - Real-time credit deduction and balance updates across all AI processing tools
+## Production AI Upscaler Implementation (Latest - August 2025)
+- **Production AI upscaling system** - Real-ESRGAN and SwinIR integration via HuggingFace Inference Endpoints
+- **Face restoration capabilities** - GFPGAN face enhancement for portrait optimization with credit-based pricing
+- **Smart fallback architecture** - Graceful degradation to high-quality resize when AI endpoints unavailable
+- **Enhanced upscaling UI** - Provider selection (Real-ESRGAN/SwinIR), face restoration toggle, and credit estimation
+- **Comprehensive endpoint support** - Full HuggingFace Inference API integration with authentication and error handling
+- **Modular service architecture** - Separate upscale.py and face_restore.py services for maintainable AI processing
+- **Production-grade validation** - 12MB file size limits, scale validation (2x/4x), and timeout management
+- **Advanced metadata tracking** - Dimension analysis, processing time, file size, and provider information
 
 ## Credit System & Penora Integration
 - **Upgraded credit deduction to 2 credits per image generation** (increased from 1 credit)  
@@ -71,10 +71,11 @@ Design Quality: User wants the application to match the design quality of their 
 
 ## API Integration Strategy
 - **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium API using OpenAI-compatible endpoints for superior text-to-image conversion
-- **Image Enhancement**: Real-ESRGAN integration temporarily disabled (DeepInfra no longer supports this model)
-- **Request Management**: RESTful endpoints for generation and download operations with proper error handling
-- **Parameter Control**: Support for advanced generation parameters (guidance scale, steps, negative prompts, seeds)
-- **Modern API Format**: Updated to use OpenAI-compatible API structure with base64 image responses
+- **AI Upscaling**: HuggingFace Inference Endpoints for Real-ESRGAN (2x/4x super-resolution) and SwinIR (alternative model)
+- **Face Enhancement**: GFPGAN integration for face restoration and artifact reduction in portraits
+- **Request Management**: RESTful endpoints for generation, upscaling, and download operations with proper error handling
+- **Parameter Control**: Support for advanced generation parameters (guidance scale, steps, negative prompts, seeds) and upscaling options
+- **Modern API Format**: Updated to use OpenAI-compatible API structure with base64 image responses and HF endpoint integration
 
 ## Data Flow Design
 - **Stateless Operations**: Each generation request is independent with parameters passed via JSON
@@ -97,10 +98,14 @@ Design Quality: User wants the application to match the design quality of their 
 
 ## AI/ML Services
 - **DeepInfra API**: Primary service for Stable Diffusion 3.5 Medium image generation via OpenAI-compatible endpoints
-- **Real-ESRGAN**: Image upscaling service temporarily unavailable (DeepInfra deprecated this model)
+- **HuggingFace Inference Endpoints**: Production AI upscaling and face restoration services
+  - Real-ESRGAN: 2x/4x super-resolution upscaling with superior edge enhancement
+  - SwinIR: Alternative upscaling model for different quality characteristics
+  - GFPGAN: Face restoration and artifact reduction for portrait images
 - **Model Endpoints**: 
   - `stabilityai/sd3.5-medium` for high-quality image generation
-  - Enhanced error handling for deprecated models
+  - Custom HF endpoints for Real-ESRGAN, SwinIR, and GFPGAN processing
+  - Graceful fallback to high-quality resize when AI endpoints unavailable
 
 ## Frontend Libraries
 - **Tailwind CSS**: Utility-first CSS framework via CDN
