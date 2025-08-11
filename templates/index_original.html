@@ -110,16 +110,16 @@
                 <div class="flex items-center space-x-4">
                     <div class="credits-badge">
                         <i data-feather="zap" class="w-4 h-4"></i>
-                        <span id="user-credits">50</span> credits
+                        <span id="user-credits">{{ user.credits if user else 50 }}</span> credits
                     </div>
                     
                     <div class="relative">
                         <button id="user-menu-btn" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                             <span class="sr-only">Open user menu</span>
                             <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                                <span class="text-gray-600 font-medium" id="user-initial">U</span>
+                                <span class="text-gray-600 font-medium" id="user-initial">{{ user.initial if user else 'U' }}</span>
                             </div>
-                            <span class="ml-2 text-gray-700 font-medium" id="user-name">data-component-name</span>
+                            <span class="ml-2 text-gray-700 font-medium" id="user-name">{{ user.name if user else 'Developer' }}</span>
                             <i data-feather="chevron-down" class="w-4 h-4 ml-1 text-gray-500"></i>
                         </button>
                         
@@ -356,7 +356,7 @@
 
         // Global state
         let systemReady = false;
-        let currentCredits = 50;
+        let currentCredits = {{ user.credits if user else 50 }};
 
         // Initialize application
         document.addEventListener('DOMContentLoaded', function() {

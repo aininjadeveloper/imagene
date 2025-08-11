@@ -5,8 +5,24 @@ Provides the same API endpoints as FastAPI version but compatible with Gunicorn
 import os
 import time
 import logging
-from flask import Flask, request, jsonify, send_from_directory, render_template
+from flask import Flask, request, jsonify, send_from_directory, render_template, session
 from werkzeug.middleware.proxy_fix import ProxyFix
+from dotenv import load_dotenv
+
+# Load environment variables and set defaults
+load_dotenv()
+
+# Ensure HuggingFace Spaces are configured
+if not os.environ.get('SPACE_TEXT2IMG'):
+    os.environ['SPACE_TEXT2IMG'] = 'black-forest-labs/FLUX.1-schnell'
+    os.environ['SPACE_IMG2IMG'] = 'stabilityai/stable-diffusion-xl-base-1.0'
+    os.environ['SPACE_INPAINT'] = 'Sanster/Lama-Cleaner'
+    os.environ['SPACE_REMOVE_BG'] = 'schirrmacher/ormbg'
+    os.environ['SPACE_UPSCALE'] = 'akhaliq/Real-ESRGAN'
+    os.environ['SPACE_FACE'] = 'akhaliq/GFPGAN'
+    os.environ['SPACE_UNBLUR'] = 'sczhou/Real-ESRGAN'
+    os.environ['SPACE_3D'] = 'stabilityai/Stable-Diffusion-3D'
+    print("HuggingFace Spaces configured with defaults")
 
 # Import our modules
 from spaces import adapters
@@ -24,6 +40,14 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+# Debug environment variables
+print("ImageGene Environment Check:")
+spaces = ['SPACE_TEXT2IMG', 'SPACE_IMG2IMG', 'SPACE_REMOVE_BG', 'SPACE_UPSCALE']
+for space in spaces:
+    value = os.environ.get(space, 'NOT SET')
+    print(f"  {space}: {value}")
+print(f"Total environment vars: {len(os.environ)}")
 
 # Create static directory if it doesn't exist
 os.makedirs("static", exist_ok=True)
@@ -55,7 +79,15 @@ def get_base_url():
 @app.route('/')
 def root():
     """Main web interface for image generation"""
-    return render_template('index_original.html')
+    # Mock user data for now - replace with real authentication
+    user_data = {
+        'name': 'John Developer',
+        'email': 'developer@sukusuku.ai', 
+        'credits': 50,
+        'initial': 'J'
+    }
+    session['user'] = user_data
+    return render_template('index_original.html', user=user_data)
 
 # API info endpoint  
 @app.route('/api')
