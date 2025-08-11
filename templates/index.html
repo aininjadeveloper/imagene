@@ -60,7 +60,7 @@
                     </nav>
                     {% endif %}
                     
-                    <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-gradient-to-r from-primary-100 to-purple-100 text-primary-700 rounded-full font-medium">
+                    <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-gradient-to-r from-primary-100 to-purple-100 dark:from-primary-900/30 dark:to-purple-900/30 text-primary-700 dark:text-primary-300 rounded-full font-medium">
                         ✨ AI-Powered Image Generator
                     </span>
                 </div>
@@ -285,26 +285,26 @@
                     <div id="advanced-settings" class="hidden mt-4 space-y-4">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label for="steps" class="block text-sm font-medium text-gray-700 mb-2">Steps</label>
+                                <label for="steps" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Steps</label>
                                 <input type="range" id="steps" name="steps" min="20" max="100" value="50" class="w-full">
-                                <div class="text-xs text-gray-500 mt-1">Current: <span id="steps-value">50</span></div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Current: <span id="steps-value">50</span></div>
                             </div>
                             
                             <div>
-                                <label for="guidance" class="block text-sm font-medium text-gray-700 mb-2">Guidance Scale</label>
+                                <label for="guidance" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Guidance Scale</label>
                                 <input type="range" id="guidance" name="guidance_scale" min="1" max="20" step="0.5" value="7.5" class="w-full">
-                                <div class="text-xs text-gray-500 mt-1">Current: <span id="guidance-value">7.5</span></div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Current: <span id="guidance-value">7.5</span></div>
                             </div>
                             
                             <div>
-                                <label for="seed" class="block text-sm font-medium text-gray-700 mb-2">Seed (Optional)</label>
-                                <input type="number" id="seed" name="seed" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Random">
+                                <label for="seed" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Seed (Optional)</label>
+                                <input type="number" id="seed" name="seed" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Random">
                             </div>
                         </div>
                         
                         <div>
-                            <label for="negative-prompt" class="block text-sm font-medium text-gray-700 mb-2">Negative Prompt (Optional)</label>
-                            <input type="text" id="negative-prompt" name="negative_prompt" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="blurry, low quality, distorted...">
+                            <label for="negative-prompt" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Negative Prompt (Optional)</label>
+                            <input type="text" id="negative-prompt" name="negative_prompt" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="blurry, low quality, distorted...">
                         </div>
                     </div>
                 </div>
@@ -321,8 +321,8 @@
 
         <!-- Results Section -->
         <div id="results-section" class="hidden">
-            <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
-                <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-4 text-center">Your Generated Image</h3>
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-4 sm:p-6">
+                <h3 class="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-4 text-center">Your Generated Image</h3>
                 <div id="image-container" class="text-center">
                     <!-- Generated image will appear here -->
                 </div>
@@ -331,10 +331,10 @@
 
         <!-- Loading Animation -->
         <div id="loading-overlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div class="bg-white rounded-2xl p-8 max-w-md mx-4 text-center">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl p-8 max-w-md mx-4 text-center">
                 <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-2">Creating your image...</h3>
-                <p class="text-gray-600">This usually takes 30-60 seconds</p>
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Creating your image...</h3>
+                <p class="text-gray-600 dark:text-gray-400">This usually takes 30-60 seconds</p>
             </div>
         </div>
     </main>
@@ -365,23 +365,23 @@
                     
                     // Update card styling
                     document.querySelectorAll('.creative-type-card > div').forEach(div => {
-                        div.classList.remove('border-primary-200', 'bg-primary-50');
-                        div.classList.add('border-gray-200');
+                        div.classList.remove('border-primary-200', 'bg-primary-50', 'dark:border-primary-700', 'dark:bg-primary-900/20');
+                        div.classList.add('border-gray-200', 'dark:border-gray-600', 'dark:bg-gray-700/50');
                         const icon = div.querySelector('i');
                         if (icon) {
-                            icon.classList.remove('text-primary-600');
-                            icon.classList.add('text-gray-600');
+                            icon.classList.remove('text-primary-600', 'dark:text-primary-400');
+                            icon.classList.add('text-gray-600', 'dark:text-gray-400');
                         }
                     });
                     
                     const activeDiv = this.querySelector('div');
                     if (activeDiv) {
-                        activeDiv.classList.add('border-primary-200', 'bg-primary-50');
-                        activeDiv.classList.remove('border-gray-200');
+                        activeDiv.classList.add('border-primary-200', 'bg-primary-50', 'dark:border-primary-700', 'dark:bg-primary-900/20');
+                        activeDiv.classList.remove('border-gray-200', 'dark:border-gray-600', 'dark:bg-gray-700/50');
                         const activeIcon = activeDiv.querySelector('i');
                         if (activeIcon) {
-                            activeIcon.classList.add('text-primary-600');
-                            activeIcon.classList.remove('text-gray-600');
+                            activeIcon.classList.add('text-primary-600', 'dark:text-primary-400');
+                            activeIcon.classList.remove('text-gray-600', 'dark:text-gray-400');
                         }
                     }
                 });
