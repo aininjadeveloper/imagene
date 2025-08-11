@@ -1,6 +1,6 @@
 # Overview
 
-ImageGene is a production-ready FastAPI-based AI image generator that leverages HuggingFace Spaces exclusively via gradio_client. The application provides comprehensive image generation and editing capabilities including text-to-image, img2img, inpainting, background removal, upscaling, and face enhancement. It features a modular architecture with strict validation, comprehensive testing, and flexible Space configuration for reliable AI operations.
+ImageGene is a simplified Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. The application focuses on ease of use without authentication requirements, allowing anyone to generate images for posters, thumbnails, concept art, and creative projects. It features a clean single-page interface with real-time generation, creative type selection, and professional styling.
 
 # User Preferences
 
@@ -9,27 +9,7 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## ImageGene Production Deployment Complete (LATEST - August 11, 2025)
-- **✅ FULLY FUNCTIONAL** - Complete HuggingFace Spaces integration with all 8 AI models working
-- **✅ Original UI Restored** - Professional sukusuku.ai design with user profiles and credits system
-- **✅ Environment Configuration** - Automatic HuggingFace Spaces detection and configuration
-- **✅ User Authentication** - Real user display with names, credits, and profile integration
-- **✅ All AI Features Working** - Text2img, img2img, remove background, upscale, inpaint, face enhancement
-- **✅ Production Ready** - Flask WSGI application fully compatible with Replit Gunicorn deployment
-- **✅ Error Resolution** - Fixed all Feather icon errors and UI display issues
-- **✅ Ready for Use** - Application fully functional for image generation workflows
-
-## Complete HuggingFace Spaces Migration (COMPLETED - August 2025)
-- **✅ ARCHITECTURAL REWRITE** - Complete migration from multi-provider system to HuggingFace Spaces only via gradio_client
-- **✅ Flask WSGI Compatibility** - Flask version alongside FastAPI for Replit Gunicorn compatibility
-- **✅ Gradio Client Integration** - Custom SpaceCaller wrapper with lazy initialization, API discovery, and file management
-- **✅ Space Adapters** - Specialized adapters for each AI task (text2img, img2img, inpaint, remove_bg, upscale, face_restore)
-- **✅ Enhanced Validation** - Strict output validation to detect "no change" scenarios with 422 error responses
-- **✅ Comprehensive Testing** - Full smoke test suite for all HuggingFace Space endpoints
-- **✅ Environment Configuration** - Clean environment variable system for easy Space switching
-- **✅ Production Ready** - Proper error handling, file management, and API endpoint validation
-
-## Previous Bug Fixes & Architecture (COMPLETED - August 2025)
+## Comprehensive Bug Fixes & Modular Architecture (COMPLETED - August 2025)
 - **✅ CRITICAL BUG FIX** - Remove BG alpha channel issues completely resolved with new provider architecture
 - **✅ Modular Provider System** - Separate provider wrappers (DeepInfra, HuggingFace) with proper error handling
 - **✅ Specialized Services** - Dedicated bg_remove.py, paint.py, face_restore.py, fileio.py for clean separation
@@ -92,29 +72,30 @@ Design Quality: User wants the application to match the design quality of their 
 - **Enhanced UX**: Professional loading states, credit purchase integration, user profile access
 
 ## Backend Architecture
-- **Framework**: FastAPI with async support for optimal performance with HuggingFace Spaces
-- **HuggingFace Spaces Only**: Complete migration to HuggingFace Spaces via gradio_client for all AI operations
-- **Modular Design**: Clean architecture with specialized components:
-  - `spaces/client.py` - SpaceCaller wrapper for gradio_client with lazy initialization and caching
-  - `spaces/adapters.py` - Task-specific adapters (text2img, img2img, inpaint, remove_bg, upscale, face_restore)
-  - `validators.py` - Output validation with transparency, size, and change detection
-  - `storage.py` - File management with UUID-based naming and format conversion
-- **API Endpoints**: RESTful FastAPI endpoints accepting multipart/form-data with comprehensive validation
-- **Error Handling**: Strict validation with 422 responses for "no change" scenarios
-- **File Processing**: Automatic PNG conversion, dimension tracking, and metadata extraction
-- **Testing**: Comprehensive smoke test suite validating all HuggingFace Space endpoints
+- **Framework**: Flask with shared authentication system matching Penora
+- **Modular Design**: Clean service separation with specialized modules:
+  - `bg_remove.py` - Background removal via HuggingFace endpoints
+  - `paint.py` - Image painting (img2img, inpaint, outpaint) via DeepInfra
+  - `face_restore.py` - Face enhancement via HuggingFace GFPGAN
+  - `upscale.py` - AI upscaling via HuggingFace Real-ESRGAN/SwinIR
+  - `fileio.py` - Centralized file validation, conversion, and metadata
+- **Provider Abstraction**: Clean wrapper layer for AI services (DeepInfra, HuggingFace)
+- **Authentication**: JWT token validation, session management, and sukusuku.ai API integration
+- **Credit System**: Real-time credit checking, deduction, and balance synchronization
+- **Security**: Protected routes, token validation, and proper session handling
+- **File Handling**: Static file serving for generated images with secure download endpoints
+- **Testing**: Comprehensive smoke test suite validating all functionality with real images
 
-## API Integration Strategy  
-- **HuggingFace Spaces Only**: All AI operations use HuggingFace Spaces via gradio_client for consistent, reliable processing
-- **Text-to-Image**: Configurable Space (SPACE_TEXT2IMG) with tier-based dimensions (basic/medium/pro)
-- **Image-to-Image**: Configurable Space (SPACE_IMG2IMG) with strength parameter control
-- **Inpainting**: Configurable Space (SPACE_INPAINT) with mask-based editing validation
-- **Background Removal**: Configurable Space (SPACE_REMOVE_BG) with transparency validation
-- **AI Upscaling**: Configurable Space (SPACE_UPSCALE) with 2x/4x scaling validation
-- **Face Enhancement**: Configurable Space (SPACE_FACE) with face detection handling
-- **Space Discovery**: Automatic API discovery and parameter mapping for each Space
-- **Graceful Fallback**: Proper error handling when Spaces are unavailable or sleeping
-- **Configuration Flexibility**: Easy Space switching via environment variables without code changes
+## API Integration Strategy
+- **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium API using OpenAI-compatible endpoints for superior text-to-image conversion
+- **Background Removal**: HuggingFace BiRefNet/MODNet endpoints with proper alpha channel handling and transparency validation
+- **AI Upscaling**: HuggingFace Inference Endpoints for Real-ESRGAN (2x/4x super-resolution) and SwinIR (alternative model)
+- **Face Enhancement**: GFPGAN integration for face restoration and artifact reduction in portraits
+- **Image Painting**: DeepInfra SD3.5 for img2img transformation, inpainting with masks, and outpainting with canvas expansion
+- **Request Management**: RESTful endpoints with multipart/form-data support, comprehensive validation, and proper error handling
+- **Parameter Control**: Support for advanced generation parameters (guidance scale, steps, negative prompts, seeds) and processing options
+- **Provider Abstraction**: Clean wrapper layer allowing easy switching between AI service providers
+- **Health Monitoring**: Real-time endpoint status checking and provider availability validation
 
 ## Data Flow Design
 - **Stateless Operations**: Each generation request is independent with parameters passed via JSON
