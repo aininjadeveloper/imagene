@@ -1,0 +1,1 @@
+# Spaces module for HuggingFace Spaces integration
