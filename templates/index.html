@@ -4,323 +4,719 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ImageGene - AI Image Generator</title>
+    
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fef2f2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Feather Icons -->
     <script src="https://unpkg.com/feather-icons"></script>
-    <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .glass-effect {
-            backdrop-filter: blur(16px) saturate(180%);
-            background-color: rgba(255, 255, 255, 0.75);
-            border-radius: 12px;
-            border: 1px solid rgba(209, 213, 219, 0.3);
-        }
-        .loading-dots::after {
-            content: '';
-            display: inline-block;
-            animation: dots 1.5s infinite;
-        }
-        @keyframes dots {
-            0%, 20% { content: ''; }
-            40% { content: '.'; }
-            60% { content: '..'; }
-            80%, 100% { content: '...'; }
-        }
-    </style>
 </head>
-<body class="gradient-bg min-h-screen">
-    <div class="container mx-auto px-4 py-8">
-        <!-- Header -->
-        <div class="text-center mb-8">
-            <h1 class="text-4xl font-bold text-white mb-2">ImageGene</h1>
-            <p class="text-white/80 text-lg">AI-Powered Image Generation Platform</p>
-            <p class="text-white/60 text-sm mt-2">Powered by HuggingFace Spaces</p>
-        </div>
-
-        <!-- Status Indicator -->
-        <div id="status-indicator" class="text-center mb-6">
-            <div class="inline-flex items-center px-4 py-2 bg-yellow-500/20 text-yellow-100 rounded-lg">
-                <i data-feather="clock" class="w-4 h-4 mr-2"></i>
-                <span>Checking system status...</span>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+    
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 backdrop-blur-sm bg-white/90">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
+                        </h1>
+                    </div>
+                    
+                    <!-- Navigation Links -->
+                    {% if authenticated %}
+                    <nav class="hidden md:flex items-center space-x-4">
+                        <a href="/" class="text-sm font-medium text-gray-700 hover:text-primary-600 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <i data-feather="home" class="w-4 h-4 inline mr-2"></i>
+                            Generator
+                        </a>
+                        <a href="/tools" class="text-sm font-medium text-gray-700 hover:text-primary-600 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <i data-feather="tool" class="w-4 h-4 inline mr-2"></i>
+                            AI Tools
+                        </a>
+                    </nav>
+                    {% endif %}
+                    
+                    <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-gradient-to-r from-primary-100 to-purple-100 text-primary-700 rounded-full font-medium">
+                        ✨ AI-Powered Image Generator
+                    </span>
+                </div>
+                
+                <!-- Header Actions -->
+                <div class="flex items-center space-x-3">
+                    {% if authenticated %}
+                    <!-- User Info -->
+                    <div class="flex items-center space-x-3">
+                        <!-- Credits Display -->
+                        <div class="flex items-center space-x-2 bg-gradient-to-r from-primary-50 to-purple-50 px-3 py-2 rounded-lg">
+                            <i data-feather="zap" class="w-4 h-4 text-primary-600"></i>
+                            <span id="credits-count" class="text-sm font-medium text-primary-700">{{ user.credits }}</span>
+                            <span class="text-xs text-primary-600">credits</span>
+                        </div>
+                        
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button id="user-menu" class="flex items-center space-x-2 p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                                {% if user.profile_image %}
+                                <img src="{{ user.profile_image }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
+                                {% else %}
+                                <div class="w-6 h-6 bg-primary-500 rounded-full flex items-center justify-center">
+                                    <i data-feather="user" class="w-3 h-3 text-white"></i>
+                                </div>
+                                {% endif %}
+                                <span class="text-sm font-medium text-gray-700">{{ user.username or user.email.split('@')[0] }}</span>
+                                <i data-feather="chevron-down" class="w-4 h-4 text-gray-500"></i>
+                            </button>
+                            
+                            <!-- Dropdown Menu -->
+                            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                                <div class="p-3 border-b border-gray-100">
+                                    <p class="text-sm font-medium text-gray-900">{{ user.username or user.email.split('@')[0] }}</p>
+                                    <p class="text-xs text-gray-500">{{ user.email }}</p>
+                                    <p class="text-xs text-primary-600 mt-1">{{ user.plan|title }} Plan</p>
+                                </div>
+                                <div class="py-1">
+                                    <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                        Profile
+                                    </a>
+                                    <a href="http://localhost:5000/credits" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                                        Buy Credits
+                                    </a>
+                                    <a href="http://localhost:5000/apps" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                        All Apps
+                                    </a>
+                                    <div class="border-t border-gray-100"></div>
+                                    <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                        Sign Out
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i data-feather="moon" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <!-- Help Button -->
+                    <button id="help-btn" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                        <i data-feather="help-circle" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
         </div>
+    </header>
 
-        <!-- Main Content -->
-        <div class="max-w-4xl mx-auto">
-            <div class="grid md:grid-cols-2 gap-8">
-                <!-- Generation Panel -->
-                <div class="glass-effect p-6">
-                    <h2 class="text-2xl font-semibold mb-4 flex items-center">
-                        <i data-feather="image" class="w-6 h-6 mr-2"></i>
-                        Generate Image
-                    </h2>
-                    
-                    <form id="generate-form" class="space-y-4">
-                        <div>
-                            <label class="block text-sm font-medium mb-2">Prompt</label>
-                            <textarea 
-                                id="prompt" 
-                                name="prompt" 
-                                rows="3" 
-                                class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                                placeholder="Describe the image you want to generate..."
-                                required></textarea>
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Welcome Section -->
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                Create Amazing Images with AI
+            </h2>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                Generate stunning visuals for your projects using advanced AI technology. 
+                Perfect for posters, thumbnails, concept art, and creative storytelling.
+            </p>
+        </div>
+
+        <!-- Generation Form -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <form id="generation-form" class="space-y-6">
+                <!-- Prompt Input -->
+                <div>
+                    <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">
+                        Describe your image
+                    </label>
+                    <textarea 
+                        id="prompt" 
+                        name="prompt" 
+                        rows="3" 
+                        required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                        placeholder="A majestic dragon soaring through a cloudy sky at sunset..."
+                        maxlength="500"></textarea>
+                    <div class="flex justify-between items-center mt-2">
+                        <div class="text-xs text-gray-500">
+                            <span id="char-count">0</span>/500 characters
                         </div>
-                        
-                        <div>
-                            <label class="block text-sm font-medium mb-2">Quality Tier</label>
-                            <select 
-                                id="tier" 
-                                name="tier" 
-                                class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                                <option value="basic">Basic (512x512)</option>
-                                <option value="medium">Medium (768x768)</option>
-                                <option value="pro">Pro (1024x1024)</option>
-                            </select>
-                        </div>
-                        
-                        <button 
-                            type="submit" 
-                            id="generate-btn"
-                            class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                            <span class="flex items-center justify-center">
-                                <i data-feather="zap" class="w-5 h-5 mr-2"></i>
-                                Generate Image
-                            </span>
+                        <button type="button" id="example-prompts-btn" class="text-xs text-primary-600 hover:text-primary-700">
+                            Try example prompts
                         </button>
-                    </form>
-                </div>
-
-                <!-- Result Panel -->
-                <div class="glass-effect p-6">
-                    <h2 class="text-2xl font-semibold mb-4 flex items-center">
-                        <i data-feather="eye" class="w-6 h-6 mr-2"></i>
-                        Result
-                    </h2>
-                    
-                    <div id="result-container" class="min-h-[300px] flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg">
-                        <div class="text-center text-gray-500">
-                            <i data-feather="image" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
-                            <p>Generated image will appear here</p>
-                        </div>
-                    </div>
-                    
-                    <div id="result-meta" class="mt-4 hidden">
-                        <h3 class="font-semibold mb-2">Generation Details</h3>
-                        <div class="text-sm space-y-1 text-gray-600">
-                            <div>Dimensions: <span id="meta-dimensions"></span></div>
-                            <div>Duration: <span id="meta-duration"></span></div>
-                            <div>Space: <span id="meta-space"></span></div>
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Additional Tools -->
-            <div class="mt-8 glass-effect p-6">
-                <h2 class="text-2xl font-semibold mb-4 flex items-center">
-                    <i data-feather="tool" class="w-6 h-6 mr-2"></i>
-                    Image Tools
-                </h2>
-                
-                <div class="grid md:grid-cols-4 gap-4">
-                    <button class="tool-btn" data-tool="img2img">
-                        <i data-feather="edit-3" class="w-6 h-6 mb-2"></i>
-                        <span>Transform</span>
+                <!-- Creative Type Selector -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Creative Type</label>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="creative-type-card active" data-type="single_image">
+                            <div class="p-4 border-2 border-primary-200 bg-primary-50 rounded-lg cursor-pointer transition-all hover:border-primary-300">
+                                <div class="flex items-center space-x-3">
+                                    <i data-feather="image" class="w-6 h-6 text-primary-600"></i>
+                                    <div>
+                                        <h3 class="font-semibold text-gray-900">Single Image</h3>
+                                        <p class="text-sm text-gray-600">Movie posters, book covers</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="creative-type-card" data-type="character_design">
+                            <div class="p-4 border-2 border-gray-200 rounded-lg cursor-pointer transition-all hover:border-primary-300">
+                                <div class="flex items-center space-x-3">
+                                    <i data-feather="user" class="w-6 h-6 text-gray-600"></i>
+                                    <div>
+                                        <h3 class="font-semibold text-gray-900">Character Design</h3>
+                                        <p class="text-sm text-gray-600">Heroes, villains, portraits</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="creative-type-card" data-type="concept_art">
+                            <div class="p-4 border-2 border-gray-200 rounded-lg cursor-pointer transition-all hover:border-primary-300">
+                                <div class="flex items-center space-x-3">
+                                    <i data-feather="map" class="w-6 h-6 text-gray-600"></i>
+                                    <div>
+                                        <h3 class="font-semibold text-gray-900">Concept Art</h3>
+                                        <p class="text-sm text-gray-600">Environments, scenes</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Style and Settings -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Style -->
+                    <div>
+                        <label for="style" class="block text-sm font-medium text-gray-700 mb-2">Style</label>
+                        <select id="style" name="style" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                            <option value="">Auto (Recommended)</option>
+                            <option value="realistic">Realistic</option>
+                            <option value="artistic">Artistic</option>
+                            <option value="anime">Anime</option>
+                            <option value="digital_art">Digital Art</option>
+                            <option value="oil_painting">Oil Painting</option>
+                            <option value="watercolor">Watercolor</option>
+                        </select>
+                    </div>
+
+                    <!-- Aspect Ratio -->
+                    <div>
+                        <label for="aspect-ratio" class="block text-sm font-medium text-gray-700 mb-2">Aspect Ratio</label>
+                        <select id="aspect-ratio" name="aspect_ratio" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                            <option value="1:1">Square (1:1)</option>
+                            <option value="16:9">Landscape (16:9)</option>
+                            <option value="9:16">Portrait (9:16)</option>
+                            <option value="4:3">Standard (4:3)</option>
+                            <option value="3:2">Photo (3:2)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Penora Integration -->
+                <div class="border-t border-gray-200 pt-6">
+                    <div class="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <div class="flex items-center mb-3">
+                            <i data-feather="link" class="w-5 h-5 text-blue-600 mr-2"></i>
+                            <h3 class="font-medium text-blue-900">Penora Project Integration</h3>
+                        </div>
+                        <p class="text-sm text-blue-800 mb-3">
+                            Select a Penora project to automatically set the prompt and link your generated image.
+                        </p>
+                        <div>
+                            <label for="penora-project" class="block text-sm font-medium text-gray-700 mb-2">Select Penora Project (Optional)</label>
+                            <select id="penora-project" name="referral_code" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                <option value="">Select a Penora project...</option>
+                                <!-- Projects will be loaded here -->
+                            </select>
+                            <div class="text-xs text-gray-500 mt-1">
+                                Choose a project to automatically populate the prompt with its title
+                            </div>
+                            <div id="project-loading" class="hidden mt-2 text-sm text-blue-600">
+                                <i data-feather="loader" class="w-4 h-4 inline mr-1 animate-spin"></i>
+                                Loading projects...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Settings Toggle -->
+                <div class="border-t border-gray-200 pt-6">
+                    <button type="button" id="advanced-toggle" class="flex items-center space-x-2 text-sm text-gray-600 hover:text-gray-800">
+                        <i data-feather="settings" class="w-4 h-4"></i>
+                        <span>Advanced Settings</span>
+                        <i data-feather="chevron-down" class="w-4 h-4"></i>
                     </button>
-                    <button class="tool-btn" data-tool="remove-bg">
-                        <i data-feather="scissors" class="w-6 h-6 mb-2"></i>
-                        <span>Remove BG</span>
-                    </button>
-                    <button class="tool-btn" data-tool="upscale">
-                        <i data-feather="zoom-in" class="w-6 h-6 mb-2"></i>
-                        <span>Upscale</span>
-                    </button>
-                    <button class="tool-btn" data-tool="inpaint">
-                        <i data-feather="edit" class="w-6 h-6 mb-2"></i>
-                        <span>Inpaint</span>
+                    
+                    <div id="advanced-settings" class="hidden mt-4 space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label for="steps" class="block text-sm font-medium text-gray-700 mb-2">Steps</label>
+                                <input type="range" id="steps" name="steps" min="20" max="100" value="50" class="w-full">
+                                <div class="text-xs text-gray-500 mt-1">Current: <span id="steps-value">50</span></div>
+                            </div>
+                            
+                            <div>
+                                <label for="guidance" class="block text-sm font-medium text-gray-700 mb-2">Guidance Scale</label>
+                                <input type="range" id="guidance" name="guidance_scale" min="1" max="20" step="0.5" value="7.5" class="w-full">
+                                <div class="text-xs text-gray-500 mt-1">Current: <span id="guidance-value">7.5</span></div>
+                            </div>
+                            
+                            <div>
+                                <label for="seed" class="block text-sm font-medium text-gray-700 mb-2">Seed (Optional)</label>
+                                <input type="number" id="seed" name="seed" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Random">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label for="negative-prompt" class="block text-sm font-medium text-gray-700 mb-2">Negative Prompt (Optional)</label>
+                            <input type="text" id="negative-prompt" name="negative_prompt" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="blurry, low quality, distorted...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="text-center">
+                    <button type="submit" id="generate-btn" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-8 rounded-xl transition-colors shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span id="generate-text">Generate Image (2 Credits)</span>
+                        <i data-feather="zap" class="w-5 h-5 ml-2 inline"></i>
                     </button>
                 </div>
-            </div>
+            </form>
+        </div>
 
-            <!-- System Status -->
-            <div class="mt-8 glass-effect p-6">
-                <h2 class="text-2xl font-semibold mb-4 flex items-center">
-                    <i data-feather="server" class="w-6 h-6 mr-2"></i>
-                    System Status
-                </h2>
-                
-                <div id="spaces-status" class="grid md:grid-cols-4 gap-4">
-                    <!-- Populated by JavaScript -->
+        <!-- Results Section -->
+        <div id="results-section" class="hidden">
+            <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
+                <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-4 text-center">Your Generated Image</h3>
+                <div id="image-container" class="text-center">
+                    <!-- Generated image will appear here -->
                 </div>
             </div>
         </div>
-    </div>
+
+        <!-- Loading Animation -->
+        <div id="loading-overlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-2xl p-8 max-w-md mx-4 text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+                <h3 class="text-lg font-semibold text-gray-900 mb-2">Creating your image...</h3>
+                <p class="text-gray-600">This usually takes 30-60 seconds</p>
+            </div>
+        </div>
+    </main>
 
     <script>
-        // Initialize Feather icons
-        feather.replace();
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            initializeApp();
+            initializeUserMenu();
+            fetchUserCredits();
+        });
 
-        // System status
-        let systemReady = false;
-        
-        // Check system health
-        async function checkHealth() {
-            try {
-                const response = await fetch('/api/health');
-                const data = await response.json();
-                
-                updateStatusIndicator(data);
-                updateSpacesStatus(data);
-                systemReady = Object.keys(data.configured_spaces).length > 0;
-                
-            } catch (error) {
-                console.error('Health check failed:', error);
-                updateStatusIndicator(null);
+        function initializeApp() {
+            // Character counter
+            const promptInput = document.getElementById('prompt');
+            const charCount = document.getElementById('char-count');
+            
+            promptInput.addEventListener('input', function() {
+                charCount.textContent = this.value.length;
+            });
+
+            // Creative type selection
+            document.querySelectorAll('.creative-type-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('.creative-type-card').forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update card styling
+                    document.querySelectorAll('.creative-type-card > div').forEach(div => {
+                        div.classList.remove('border-primary-200', 'bg-primary-50');
+                        div.classList.add('border-gray-200');
+                        const icon = div.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('text-primary-600');
+                            icon.classList.add('text-gray-600');
+                        }
+                    });
+                    
+                    const activeDiv = this.querySelector('div');
+                    if (activeDiv) {
+                        activeDiv.classList.add('border-primary-200', 'bg-primary-50');
+                        activeDiv.classList.remove('border-gray-200');
+                        const activeIcon = activeDiv.querySelector('i');
+                        if (activeIcon) {
+                            activeIcon.classList.add('text-primary-600');
+                            activeIcon.classList.remove('text-gray-600');
+                        }
+                    }
+                });
+            });
+
+            // Advanced settings toggle
+            const advancedToggle = document.getElementById('advanced-toggle');
+            const advancedSettings = document.getElementById('advanced-settings');
+            
+            if (advancedToggle && advancedSettings) {
+                advancedToggle.addEventListener('click', function() {
+                    advancedSettings.classList.toggle('hidden');
+                    const chevron = this.querySelector('[data-feather="chevron-down"]');
+                    if (chevron) {
+                        chevron.style.transform = advancedSettings.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+                    }
+                });
+            }
+
+            // Range sliders
+            const stepsSlider = document.getElementById('steps');
+            const stepsValue = document.getElementById('steps-value');
+            const guidanceSlider = document.getElementById('guidance');
+            const guidanceValue = document.getElementById('guidance-value');
+            
+            if (stepsSlider && stepsValue) {
+                stepsSlider.addEventListener('input', function() {
+                    stepsValue.textContent = this.value;
+                });
+            }
+            
+            if (guidanceSlider && guidanceValue) {
+                guidanceSlider.addEventListener('input', function() {
+                    guidanceValue.textContent = this.value;
+                });
+            }
+
+            // Form submission
+            const generationForm = document.getElementById('generation-form');
+            if (generationForm) {
+                generationForm.addEventListener('submit', handleGeneration);
+            }
+
+            // Example prompts
+            const exampleBtn = document.getElementById('example-prompts-btn');
+            if (exampleBtn) {
+                exampleBtn.addEventListener('click', showExamplePrompts);
+            }
+
+            // Load Penora projects and handle selection
+            loadPenoraProjects();
+            
+            const penoraProjectSelect = document.getElementById('penora-project');
+            if (penoraProjectSelect) {
+                penoraProjectSelect.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.value && selectedOption.dataset.title) {
+                        // Auto-populate prompt with project title
+                        const promptInput = document.getElementById('prompt');
+                        const charCount = document.getElementById('char-count');
+                        const projectTitle = selectedOption.dataset.title;
+                        
+                        if (promptInput) {
+                            promptInput.value = projectTitle;
+                            if (charCount) {
+                                charCount.textContent = projectTitle.length;
+                            }
+                            const code = selectedOption.dataset.code;
+                            showToast(`Selected: ${projectTitle} (${code})`, 'success');
+                        }
+                    }
+                });
             }
         }
-        
-        function updateStatusIndicator(data) {
-            const indicator = document.getElementById('status-indicator');
+
+        function showExamplePrompts() {
+            const examples = [
+                "A majestic dragon soaring through storm clouds, digital art style",
+                "Futuristic cityscape at night with neon lights and flying cars",
+                "Ancient wizard casting a spell in a mystical forest",
+                "Space explorer discovering an alien planet with twin moons",
+                "Steampunk airship floating above Victorian London"
+            ];
             
-            if (!data) {
-                indicator.innerHTML = `
-                    <div class="inline-flex items-center px-4 py-2 bg-red-500/20 text-red-100 rounded-lg">
-                        <i data-feather="alert-circle" class="w-4 h-4 mr-2"></i>
-                        <span>System offline</span>
-                    </div>`;
-            } else if (Object.keys(data.configured_spaces).length === 0) {
-                indicator.innerHTML = `
-                    <div class="inline-flex items-center px-4 py-2 bg-orange-500/20 text-orange-100 rounded-lg">
-                        <i data-feather="settings" class="w-4 h-4 mr-2"></i>
-                        <span>Configure HuggingFace Spaces to enable AI features</span>
-                    </div>`;
-            } else {
-                indicator.innerHTML = `
-                    <div class="inline-flex items-center px-4 py-2 bg-green-500/20 text-green-100 rounded-lg">
-                        <i data-feather="check-circle" class="w-4 h-4 mr-2"></i>
-                        <span>System ready - ${Object.keys(data.configured_spaces).length} Spaces configured</span>
-                    </div>`;
+            const randomExample = examples[Math.floor(Math.random() * examples.length)];
+            const promptInput = document.getElementById('prompt');
+            const charCount = document.getElementById('char-count');
+            
+            if (promptInput) {
+                promptInput.value = randomExample;
             }
-            
-            feather.replace();
+            if (charCount) {
+                charCount.textContent = randomExample.length;
+            }
         }
-        
-        function updateSpacesStatus(data) {
-            const container = document.getElementById('spaces-status');
-            const allSpaces = [...Object.keys(data.configured_spaces), ...data.missing_spaces];
-            
-            container.innerHTML = allSpaces.map(space => {
-                const isConfigured = space in data.configured_spaces;
-                const statusClass = isConfigured ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600';
-                const icon = isConfigured ? 'check-circle' : 'x-circle';
-                
-                return `
-                    <div class="p-3 ${statusClass} rounded-lg">
-                        <div class="flex items-center">
-                            <i data-feather="${icon}" class="w-4 h-4 mr-2"></i>
-                            <span class="font-medium capitalize">${space.replace('_', ' ')}</span>
-                        </div>
-                        <div class="text-xs mt-1 opacity-75">
-                            ${isConfigured ? 'Ready' : 'Not configured'}
-                        </div>
-                    </div>`;
-            }).join('');
-            
-            feather.replace();
-        }
-        
-        // Generate image
-        document.getElementById('generate-form').addEventListener('submit', async (e) => {
+
+        async function handleGeneration(e) {
             e.preventDefault();
             
-            if (!systemReady) {
-                alert('Please configure HuggingFace Spaces to enable image generation');
-                return;
-            }
-            
             const formData = new FormData(e.target);
-            const btn = document.getElementById('generate-btn');
-            const resultContainer = document.getElementById('result-container');
+            const data = {
+                prompt: formData.get('prompt'),
+                negative_prompt: formData.get('negative_prompt'),
+                creative_type: document.querySelector('.creative-type-card.active').dataset.type,
+                style: formData.get('style'),
+                aspect_ratio: formData.get('aspect_ratio'),
+                steps: formData.get('steps'),
+                guidance_scale: formData.get('guidance_scale'),
+                seed: formData.get('seed') || null,
+                referral_code: formData.get('referral_code') || ''
+            };
             
-            // Show loading state
-            btn.disabled = true;
-            btn.innerHTML = `
-                <span class="flex items-center justify-center">
-                    <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                    <span class="loading-dots">Generating</span>
-                </span>`;
-            
-            resultContainer.innerHTML = `
-                <div class="text-center">
-                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-                    <p class="loading-dots">Processing your request</p>
-                </div>`;
+            console.log('Generation data:', data); // Debug log
+
+            showLoading(true);
             
             try {
-                const response = await fetch('/api/generate', {
+                const response = await fetch('/generate', {
                     method: 'POST',
-                    body: formData
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    showGeneratedImage(result);
+                    updateCreditsDisplay(result.remaining_credits);
+                    if (result.project_title) {
+                        showToast(`Image generated for ${result.project_title}!`, 'success');
+                    } else {
+                        showToast('Image generated successfully!', 'success');
+                    }
+                } else {
+                    if (response.status === 402) {
+                        showToast('Insufficient credits. Click your credits to buy more.', 'error');
+                    } else {
+                        showToast(result.error || 'Generation failed', 'error');
+                    }
+                }
+            } catch (error) {
+                showToast('Network error. Please try again.', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function showGeneratedImage(result) {
+            const container = document.getElementById('image-container');
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex justify-center">
+                        <img src="${result.image_url}" alt="Generated Image" 
+                             class="max-w-xs max-h-80 sm:max-w-sm sm:max-h-96 w-auto h-auto object-contain rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow"
+                             onclick="openImageFullscreen('${result.image_url}')">
+                    </div>
+                    <div class="text-center text-xs text-gray-500 mb-3">
+                        Tap to view full size
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-center items-center space-y-2 sm:space-y-0 sm:space-x-3">
+                        <a href="${result.image_url}" download="${result.filename}" 
+                           class="bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto text-center">
+                            <i data-feather="download" class="w-4 h-4 mr-1 inline"></i>
+                            Download
+                        </a>
+                        <button onclick="generateAnother()" 
+                                class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto">
+                            <i data-feather="refresh-cw" class="w-4 h-4 mr-1 inline"></i>
+                            Generate Another
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            const resultsSection = document.getElementById('results-section');
+            resultsSection.classList.remove('hidden');
+            
+            // Auto-scroll to the generated image
+            setTimeout(() => {
+                resultsSection.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }, 100);
+            
+            feather.replace();
+        }
+
+        function generateAnother() {
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('prompt').focus();
+            // Scroll back to the top form
+            document.getElementById('generation-form').scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'start' 
+            });
+        }
+
+        function openImageFullscreen(imageUrl) {
+            // Create fullscreen overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 cursor-pointer';
+            overlay.onclick = () => document.body.removeChild(overlay);
+            
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.className = 'max-w-full max-h-full object-contain';
+            img.onclick = (e) => e.stopPropagation();
+            
+            const closeBtn = document.createElement('button');
+            closeBtn.innerHTML = '×';
+            closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors';
+            closeBtn.onclick = () => document.body.removeChild(overlay);
+            
+            overlay.appendChild(img);
+            overlay.appendChild(closeBtn);
+            document.body.appendChild(overlay);
+        }
+
+        function showLoading(show) {
+            const overlay = document.getElementById('loading-overlay');
+            const btn = document.getElementById('generate-btn');
+            
+            if (show) {
+                overlay.classList.remove('hidden');
+                btn.disabled = true;
+                btn.querySelector('#generate-text').textContent = 'Generating...';
+            } else {
+                overlay.classList.add('hidden');
+                btn.disabled = false;
+                btn.querySelector('#generate-text').textContent = 'Generate Image';
+            }
+        }
+
+        function initializeUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
                 });
                 
-                const data = await response.json();
-                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+            }
+        }
+
+        async function fetchUserCredits() {
+            try {
+                const response = await fetch('/api/user/credits');
                 if (response.ok) {
-                    // Show result
-                    resultContainer.innerHTML = `
-                        <img src="${data.output_url}" alt="Generated image" class="max-w-full h-auto rounded-lg shadow-lg">`;
-                    
-                    // Show metadata
-                    document.getElementById('meta-dimensions').textContent = `${data.meta.new_w}x${data.meta.new_h}`;
-                    document.getElementById('meta-duration').textContent = `${(data.meta.duration_ms / 1000).toFixed(1)}s`;
-                    document.getElementById('meta-space').textContent = data.meta.space_id;
-                    document.getElementById('result-meta').classList.remove('hidden');
-                    
-                } else {
-                    throw new Error(data.detail || 'Generation failed');
+                    const data = await response.json();
+                    const creditsElement = document.getElementById('credits-count');
+                    if (creditsElement) {
+                        creditsElement.textContent = data.credits;
+                    }
                 }
-                
             } catch (error) {
-                resultContainer.innerHTML = `
-                    <div class="text-center text-red-600">
-                        <i data-feather="alert-circle" class="w-12 h-12 mx-auto mb-2"></i>
-                        <p>Error: ${error.message}</p>
-                    </div>`;
-                feather.replace();
+                console.log('Could not fetch credits:', error);
             }
+        }
+
+        function updateCreditsDisplay(newCredits) {
+            const creditsElement = document.getElementById('credits-count');
+            if (creditsElement) {
+                creditsElement.textContent = newCredits;
+                
+                // Add animation effect
+                creditsElement.classList.add('animate-pulse');
+                setTimeout(() => creditsElement.classList.remove('animate-pulse'), 1000);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
             
-            // Reset button
-            btn.disabled = false;
-            btn.innerHTML = `
-                <span class="flex items-center justify-center">
-                    <i data-feather="zap" class="w-5 h-5 mr-2"></i>
-                    Generate Image
-                </span>`;
-            feather.replace();
-        });
-        
-        // Tool buttons (placeholder)
-        document.querySelectorAll('.tool-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                alert('Additional tools will be available after configuring HuggingFace Spaces');
-            });
-        });
-        
-        // Styling for tool buttons
-        const style = document.createElement('style');
-        style.textContent = `
-            .tool-btn {
-                @apply flex flex-col items-center justify-center p-4 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer;
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            toast.className = `${bgColor} text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full`;
+            toast.textContent = message;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('translate-x-full'), 100);
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => container.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        async function loadPenoraProjects() {
+            const projectSelect = document.getElementById('penora-project');
+            const loadingIndicator = document.getElementById('project-loading');
+            
+            if (!projectSelect) return;
+            
+            try {
+                loadingIndicator.classList.remove('hidden');
+                
+                const response = await fetch('/api/penora/projects');
+                const result = await response.json();
+                
+                if (result.success && result.projects) {
+                    // Clear existing options (except the first one)
+                    projectSelect.innerHTML = '<option value="">Select a Penora project...</option>';
+                    
+                    // Add projects to dropdown
+                    result.projects.forEach(project => {
+                        const option = document.createElement('option');
+                        option.value = project.id || project.referral_code;
+                        const title = project.title || project.name || `Project ${project.id}`;
+                        const code = project.id || project.referral_code;
+                        option.textContent = `${title} (${code})`;
+                        option.dataset.title = title;
+                        option.dataset.code = code;
+                        projectSelect.appendChild(option);
+                    });
+                    
+                    showToast(`Loaded ${result.projects.length} real Penora projects`, 'success');
+                } else {
+                    showToast('Unable to load Penora projects', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading Penora projects:', error);
+                showToast('Error loading Penora projects', 'error');
+            } finally {
+                loadingIndicator.classList.add('hidden');
             }
-        `;
-        document.head.appendChild(style);
-        
-        // Initial health check
-        checkHealth();
-        
-        // Periodic health check
-        setInterval(checkHealth, 30000);
+        }
     </script>
 </body>
 </html>
