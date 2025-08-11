@@ -29,8 +29,10 @@ import time
 
 image_service = ImageService()
 auth_service = AuthService()
-from services.processing_service import ProcessingService
-processing_service = ProcessingService()
+# Import new router services
+from services.router import do_img2img, do_inpaint, do_remove_bg, do_upscale
+from services.io import to_png_bytes, save_static, b64_data_url
+from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -718,17 +720,20 @@ def api_img2img():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = image_file.read()
+        img_bytes = to_png_bytes(image_file)
         
         # Get original dimensions for metadata
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Perform img2img transformation using Spaces
-        result_bytes = spaces_adapters.image_transform(img_bytes, prompt, strength)
+        # Perform img2img transformation using dual-provider system
+        result_bytes, provider_info = do_img2img(img_bytes, prompt, strength)
+        
+        # Validate transformation occurred
+        assert_changed(img_bytes, result_bytes)
         
         # Save result
-        filename, output_url = save_output_static(result_bytes, 'img2img')
+        output_url = save_static(result_bytes)
         
         # Get output metadata
         new_w, new_h = dims(result_bytes)
@@ -742,11 +747,13 @@ def api_img2img():
             'success': True,
             'output_url': output_url,
             'image_url': output_url,  # Keep backward compatibility
-            'filename': filename,
+            'filename': output_url.split('/')[-1],
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
-                'space_id': os.environ.get('SPACE_IMG2IMG', 'akhaliq/stable-diffusion-img2img'),
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
                 'orig_w': orig_w,
                 'orig_h': orig_h,
                 'new_w': new_w,
@@ -796,18 +803,21 @@ def api_inpaint():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = image_file.read()
-        mask_bytes = mask_file.read()
+        img_bytes = to_png_bytes(image_file)
+        mask_bytes = to_png_bytes(mask_file)
         
         # Get original dimensions for metadata
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Perform inpainting using Spaces
-        result_bytes = spaces_adapters.inpaint(img_bytes, mask_bytes, prompt)
+        # Perform inpainting using dual-provider system
+        result_bytes, provider_info = do_inpaint(img_bytes, mask_bytes, prompt)
+        
+        # Validate mask was respected
+        assert_mask_respected(img_bytes, result_bytes, mask_bytes)
         
         # Save result
-        filename, output_url = save_output_static(result_bytes, 'inpaint')
+        output_url = save_static(result_bytes)
         
         # Get output metadata
         new_w, new_h = dims(result_bytes)
@@ -821,11 +831,13 @@ def api_inpaint():
             'success': True,
             'output_url': output_url,
             'image_url': output_url,  # Keep backward compatibility
-            'filename': filename,
+            'filename': output_url.split('/')[-1],
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
-                'space_id': os.environ.get('SPACE_INPAINT', 'not-lain/flux-inpainting'),
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
                 'orig_w': orig_w,
                 'orig_h': orig_h,
                 'new_w': new_w,
@@ -1163,17 +1175,21 @@ def api_remove_background():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credit.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = image_file.read()
+        img_bytes = to_png_bytes(image_file)
         
         # Get original dimensions for metadata
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Remove background using Spaces
-        result_bytes = spaces_adapters.remove_bg(img_bytes)
+        # Remove background using dual-provider system
+        result_bytes, provider_info = do_remove_bg(img_bytes)
+        
+        # Validate transparency
+        if not png_has_transparency(result_bytes):
+            return jsonify({'error': 'Background removal failed - no transparency detected'}), 422
         
         # Save result
-        filename, output_url = save_output_static(result_bytes, 'bg_removed')
+        output_url = save_static(result_bytes)
         
         # Get output metadata
         new_w, new_h = dims(result_bytes)
@@ -1187,11 +1203,13 @@ def api_remove_background():
             'success': True,
             'output_url': output_url,
             'image_url': output_url,  # Keep backward compatibility
-            'filename': filename,
+            'filename': output_url.split('/')[-1],
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
-                'space_id': os.environ.get('SPACE_REMOVE_BG', 'not-lain/background-removal'),
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
                 'orig_w': orig_w,
                 'orig_h': orig_h,
                 'new_w': new_w,
@@ -1259,17 +1277,24 @@ def api_upscale():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = image_file.read()
+        img_bytes = to_png_bytes(image_file)
         
         # Get original dimensions for validation
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Enhance/upscale image using Spaces
-        result_bytes = spaces_adapters.enhance(img_bytes, scale)
+        # Enhance/upscale image using dual-provider system
+        result_bytes, provider_info = do_upscale(img_bytes, scale or 2)
+        
+        # Validate result
+        if scale:
+            new_w, new_h = dims(result_bytes)
+            assert_size_increased(orig_w, orig_h, new_w, new_h)
+        else:
+            assert_changed(img_bytes, result_bytes)
         
         # Save result
-        filename, output_url = save_output_static(result_bytes, f'enhanced_{scale}x' if scale else 'enhanced')
+        output_url = save_static(result_bytes)
         
         # Get output metadata
         new_w, new_h = dims(result_bytes)
@@ -1283,11 +1308,13 @@ def api_upscale():
             'success': True,
             'output_url': output_url,
             'image_url': output_url,  # Keep backward compatibility
-            'filename': filename,
+            'filename': output_url.split('/')[-1],
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
-                'space_id': os.environ.get('SPACE_ENHANCE', 'finegrain/finegrain-image-enhancer'),
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
                 'orig_w': orig_w,
                 'orig_h': orig_h,
                 'new_w': new_w,

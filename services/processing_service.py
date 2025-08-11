@@ -10,15 +10,14 @@ from io import BytesIO
 from typing import Dict, Any, Optional, Tuple
 import time
 
-from providers.deepinfra import DeepInfraProvider
-from providers.hf_endpoint import hf_endpoint
+from services.router import do_img2img, do_inpaint, do_remove_bg, do_upscale
+from services.io import save_static, png_to_base64
+from services.validate import dims, sha256_bytes, assert_changed
 
 logger = logging.getLogger(__name__)
 
 class ProcessingService:
     def __init__(self):
-        self.deepinfra = DeepInfraProvider()
-        self.hf_endpoint = hf_endpoint
         self.output_dir = "static/images"
         os.makedirs(self.output_dir, exist_ok=True)
 
