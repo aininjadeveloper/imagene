@@ -841,19 +841,24 @@ def api_inpaint():
     except Exception as e:
         logging.error(f"Inpaint API error: {e}")
         
-        # Handle Space-specific errors with user-friendly messages
+        # Handle HF API specific errors with user-friendly messages
         error_msg = str(e)
-        if 'unavailable' in error_msg or 'sleeping' in error_msg:
+        if 'loading' in error_msg or 'unavailable' in error_msg:
             return jsonify({
                 'error': 'The AI inpainting service is currently starting up. Please try again in a moment.',
                 'retry': True
             }), 503
-        elif 'busy' in error_msg or 'queue' in error_msg:
+        elif 'Authentication failed' in error_msg:
             return jsonify({
-                'error': 'The AI inpainting service is busy. Please try again in a moment.',
+                'error': 'Authentication issue with AI service. Please contact support.',
+                'retry': False
+            }), 401
+        elif 'Rate limit' in error_msg:
+            return jsonify({
+                'error': 'AI inpainting service is busy. Please try again in a moment.',
                 'retry': True
-            }), 503
-        elif 'timeout' in error_msg:
+            }), 429
+        elif 'timeout' in error_msg.lower():
             return jsonify({
                 'error': 'The inpainting request timed out. Please try again.',
                 'retry': True
@@ -1202,19 +1207,24 @@ def api_remove_background():
     except Exception as e:
         logging.error(f"Background removal API error: {e}")
         
-        # Handle Space-specific errors with user-friendly messages
+        # Handle HF API specific errors with user-friendly messages
         error_msg = str(e)
-        if 'unavailable' in error_msg or 'sleeping' in error_msg:
+        if 'loading' in error_msg or 'unavailable' in error_msg:
             return jsonify({
                 'error': 'The AI service is currently starting up. Please try again in a moment.',
                 'retry': True
             }), 503
-        elif 'busy' in error_msg or 'queue' in error_msg:
+        elif 'Authentication failed' in error_msg:
             return jsonify({
-                'error': 'The AI service is busy. Please try again in a moment.',
+                'error': 'Authentication issue with AI service. Please contact support.',
+                'retry': False
+            }), 401
+        elif 'Rate limit' in error_msg:
+            return jsonify({
+                'error': 'AI service is busy. Please try again in a moment.',
                 'retry': True
-            }), 503
-        elif 'timeout' in error_msg:
+            }), 429
+        elif 'timeout' in error_msg.lower():
             return jsonify({
                 'error': 'The request timed out. Please try again.',
                 'retry': True
@@ -1294,19 +1304,24 @@ def api_upscale():
     except Exception as e:
         logging.error(f"Enhancement API error: {e}")
         
-        # Handle Space-specific errors with user-friendly messages
+        # Handle HF API specific errors with user-friendly messages
         error_msg = str(e)
-        if 'unavailable' in error_msg or 'sleeping' in error_msg:
+        if 'loading' in error_msg or 'unavailable' in error_msg:
             return jsonify({
                 'error': 'The AI enhancement service is currently starting up. Please try again in a moment.',
                 'retry': True
             }), 503
-        elif 'busy' in error_msg or 'queue' in error_msg:
+        elif 'Authentication failed' in error_msg:
             return jsonify({
-                'error': 'The AI enhancement service is busy. Please try again in a moment.',
+                'error': 'Authentication issue with AI service. Please contact support.',
+                'retry': False
+            }), 401
+        elif 'Rate limit' in error_msg:
+            return jsonify({
+                'error': 'AI enhancement service is busy. Please try again in a moment.',
                 'retry': True
-            }), 503
-        elif 'timeout' in error_msg:
+            }), 429
+        elif 'timeout' in error_msg.lower():
             return jsonify({
                 'error': 'The enhancement request timed out. Please try again.',
                 'retry': True
