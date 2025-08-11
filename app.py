@@ -725,7 +725,7 @@ def api_img2img():
         input_hash = sha256_bytes(img_bytes)
         
         # Perform img2img transformation using Spaces
-        result_bytes = spaces_adapters.img2img(img_bytes, prompt, strength)
+        result_bytes = spaces_adapters.image_transform(img_bytes, prompt, strength)
         
         # Save result
         filename, output_url = save_output_static(result_bytes, 'img2img')
@@ -1256,7 +1256,7 @@ def api_upscale():
         input_hash = sha256_bytes(img_bytes)
         
         # Enhance/upscale image using Spaces
-        result_bytes = spaces_adapters.enhance(img_bytes, mode="auto", scale=scale)
+        result_bytes = spaces_adapters.enhance(img_bytes, scale)
         
         # Save result
         filename, output_url = save_output_static(result_bytes, f'enhanced_{scale}x' if scale else 'enhanced')

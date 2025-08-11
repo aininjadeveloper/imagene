@@ -29,6 +29,41 @@ class SpaceCaller:
     
     def __init__(self):
         self.timeout = 30  # 30 second timeout to avoid worker issues
+        self._clients = {}  # Cache clients
+    
+    def _find_best_function(self, api_info, kwargs):
+        """Find the best function based on parameter matching"""
+        endpoints = api_info.get('named_endpoints', {})
+        
+        # Look for functions that accept our parameters
+        best_score = 0
+        best_fn = 0
+        
+        for endpoint_name, endpoint_info in endpoints.items():
+            parameters = endpoint_info.get('parameters', [])
+            fn_index = endpoint_info.get('fn_index', 0)
+            
+            # Score based on parameter matches
+            score = 0
+            param_names = [p.get('label', '').lower() for p in parameters]
+            
+            for key in kwargs.keys():
+                if any(key.lower() in param.lower() or param.lower() in key.lower() 
+                       for param in param_names):
+                    score += 1
+            
+            # Special scoring for common patterns
+            if 'image' in kwargs and 'mask' in kwargs:
+                # Inpainting - prefer functions with both image and mask
+                if any('image' in p for p in param_names) and any('mask' in p for p in param_names):
+                    score += 10
+            
+            if score > best_score:
+                best_score = score
+                best_fn = fn_index
+                
+        logger.info(f"Selected function {best_fn} with score {best_score}")
+        return best_fn
     
     def call(self, space_id: str, **kwargs) -> bytes:
         """Call a Gradio Space and return the result as bytes"""
@@ -51,13 +86,15 @@ class SpaceCaller:
                 else:
                     call_args.append(value)
             
-            # Make the call with simple args
-            if len(call_args) == 1:
-                result = client.predict(call_args[0], api_name="/predict")
-            elif len(call_args) == 2:
-                result = client.predict(call_args[0], call_args[1], api_name="/predict")
-            else:
-                result = client.predict(*call_args, api_name="/predict")
+            # Discover API and make the call
+            api_info = client.view_api()
+            logger.debug(f"API info for {space_id}: {api_info}")
+            
+            # Find the best matching function
+            fn_index = self._find_best_function(api_info, kwargs)
+            
+            # Make the call using function index instead of api_name
+            result = client.predict(*call_args, fn_index=fn_index)
             
             logger.info(f"Space {space_id} returned result type: {type(result)}")
             

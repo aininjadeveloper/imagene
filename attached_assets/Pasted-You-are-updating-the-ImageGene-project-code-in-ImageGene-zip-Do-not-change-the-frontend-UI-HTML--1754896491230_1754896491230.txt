@@ -1,0 +1,193 @@
+You are updating the ImageGene project (code in ImageGene.zip).
+Do not change the frontend UI (HTML/CSS/JS, routes, field names, layout).
+Fix the backend so these features work reliably:
+
+Image Transform (img2img)
+
+Inpaint/Edit (image + mask + prompt)
+
+Remove Background
+
+Upscale / Enhance
+
+Use Hugging Face Spaces (free/shared) via gradio_client.
+Do not use Hugging Face Inference Endpoints and do not require any HF_*_ENDPOINT secrets.
+
+The Spaces to use (must be default, but overridable via env):
+Background removal → not-lain/background-removal
+
+In-painting → not-lain/flux-inpainting
+
+Enhance / Upscale → finegrain/finegrain-image-enhancer
+
+Image-to-Image (for Image Transform) → akhaliq/stable-diffusion-img2img (or another img2img Space; must be overridable)
+
+0) Environment variables (Replit → Secrets)
+Add these; the code must read them and fall back to the defaults above if missing.
+
+ini
+Copy
+Edit
+PROVIDER_MODE=spaces
+
+SPACE_REMOVE_BG=not-lain/background-removal
+SPACE_INPAINT=not-lain/flux-inpainting
+SPACE_ENHANCE=finegrain/finegrain-image-enhancer
+SPACE_IMG2IMG=akhaliq/stable-diffusion-img2img
+
+PUBLIC_BASE_URL=<your-repl-url>
+Important: Remove or ignore any checks for HF_*_ENDPOINT secrets. We are not using paid endpoints.
+
+1) Dependencies (edit requirements.txt)
+css
+Copy
+Edit
+fastapi
+uvicorn[standard]
+pillow
+python-multipart
+gradio_client
+requests
+2) Backend changes (keep existing endpoint URLs and field names)
+Unzip ImageGene.zip into the repl. Then:
+
+Create/replace these files (backend only, UI unchanged):
+
+pgsql
+Copy
+Edit
+imagegene/
+  app.py                      # your FastAPI server (keep same routes)
+  spaces/
+    client.py                 # thin wrapper around gradio_client
+    adapters.py               # task adapters: transform, inpaint, remove_bg, enhance
+  validators.py               # alpha/size/hash/mask checks
+  storage.py                  # save to /static and build public URLs
+  static/                     # outputs
+spaces/client.py (robust Space caller)
+Build a cached Client(space_id, serialize=True).
+
+call(space_id, kwargs, pick_fn=None, timeout=120) -> bytes|dict:
+
+view_api() to discover functions; auto-select the one whose inputs include our keys (image, mask, prompt, scale, strength, etc.). Prefer functions with both image and mask for inpaint.
+
+Convert bytes to temp files if the Space expects file paths (gradio_client.file()).
+
+Retry sleeping/busy Spaces with exponential backoff up to 60s total.
+
+Normalize outputs to PNG bytes. If the Space returns a URL, GET it.
+
+On failure, raise with {space_id, inputs_seen, fn_inputs, response_text} so errors are actionable.
+
+spaces/adapters.py (use the exact Spaces above)
+Implement these functions:
+
+python
+Copy
+Edit
+def image_transform(image_bytes: bytes, prompt: str, strength: float = 0.6) -> bytes:
+    # SPACE_IMG2IMG; must pass the uploaded image + prompt (+strength if supported)
+
+def inpaint(image_bytes: bytes, mask_bytes: bytes, prompt: str) -> bytes:
+    # SPACE_INPAINT; pass image, mask, prompt as those exact names (or map via discovery)
+
+def remove_bg(image_bytes: bytes) -> bytes:
+    # SPACE_REMOVE_BG; pass 'image' only, expect PNG with alpha
+
+def enhance(image_bytes: bytes, scale: int | None = None) -> bytes:
+    # SPACE_ENHANCE; map UI scale (2x/4x) to Space inputs if available.
+    # Some enhancers sharpen/denoise without resizing—handle both cases.
+Each returns PNG bytes.
+
+validators.py (fail loudly on no-ops)
+dims(img_bytes) -> (w,h)
+
+sha256_bytes(b) -> str
+
+png_has_transparency(png_bytes) -> bool (≥1% pixels alpha < 250)
+
+assert_changed(input_bytes, output_bytes) (hash compare; raise 422 if identical)
+
+assert_size_increased(w0,h0,W,H) (raise 422 if not bigger when upscale requested)
+
+assert_mask_respected(orig_bytes, out_bytes, mask_bytes)
+
+Sample pixels inside white mask → must differ
+
+Sample pixels outside black mask → must be the same (± tolerance)
+
+storage.py
+Save uploads to /tmp/<uuid>.png (PNG always).
+
+Save outputs to /static/<uuid>.png.
+
+Build public URLs from PUBLIC_BASE_URL.
+
+3) Keep these same routes (the UI already posts to them)
+All must accept multipart/form-data; do not change field names:
+
+bash
+Copy
+Edit
+POST /api/img2img        -> image(file), prompt(text), strength(number)
+POST /api/inpaint        -> image(file), mask(file), prompt(text)
+POST /api/remove-bg      -> image(file)
+POST /api/upscale        -> image(file), scale(2|4)
+Route behavior (very important):
+
+/api/img2img → adapters.image_transform(); then assert_changed.
+
+/api/inpaint → adapters.inpaint(); then assert_mask_respected.
+
+/api/remove-bg → adapters.remove_bg(); require true transparency via png_has_transparency, else return 422 (“Space returned opaque image”).
+
+/api/upscale → adapters.enhance();
+
+If user requested 2×/4×, try to honor;
+
+Validate with assert_size_increased or if the Space doesn’t upscale but enhances only, require assert_changed.
+
+Each route saves /static/<uuid>.png and returns:
+
+json
+Copy
+Edit
+{
+  "output_url": "/static/<uuid>.png",
+  "meta": {
+    "space_id": "<space>",
+    "orig_w": 1148, "orig_h": 699, "new_w": 2296, "new_h": 1398,
+    "input_sha256": "...", "output_sha256": "...",
+    "duration_ms": 2410
+  }
+}
+Remove any old code paths that send JSON to paid Endpoints or throw “HF_*_ENDPOINT not configured”.
+
+Frontend contract remains 100% the same.
+
+4) Error handling & logging
+If Space is sleeping/busy → retry up to 60s with backoff; else return 503 with {space_id, reason}.
+
+On schema mismatch → return 422 with {space_id, expected_inputs, sent_keys}.
+
+Log per request: {task, space_id, input_dims, output_dims, duration_ms}.
+
+Never return the input image as success—if unchanged, return 422.
+
+5) Quick self-test route (optional)
+Add GET /api/health that checks each configured Space by calling view_api() and returns {space_id, ok, err}.
+
+6) Definition of Done (must pass)
+Image Transform: output differs from input (hash) using uploaded image + prompt.
+
+Inpaint: region under white mask changes; outside remains the same.
+
+Remove Background: result is PNG with real transparency.
+
+Upscale/Enhance: if scale provided → size grows; if not → at least hash differs.
+
+No route emits “HF_*_ENDPOINT not configured”.
+
+UI continues to work unchanged.
+
+Deliver the updated backend files, keep the UI as is, and include short comments in adapters showing where we map Space inputs (so we can swap Spaces later by just changing SPACE_* envs).

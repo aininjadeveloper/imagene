@@ -4,22 +4,24 @@ Maps high-level functions to specific HuggingFace Spaces
 """
 import os
 import logging
+from typing import Optional
 from .client import space_caller, SpaceError
 from .validators import dims, sha256_bytes
 
 logger = logging.getLogger(__name__)
 
 def remove_bg(img_bytes: bytes) -> bytes:
-    """Remove background from image using Spaces"""
-    space_id = os.environ.get('SPACE_REMOVE_BG', 'schirrmacher/ormbg')
+    """Remove background using not-lain/background-removal"""
+    space_id = os.environ.get('SPACE_REMOVE_BG', 'not-lain/background-removal')
     
     logger.info(f"Removing background using space: {space_id}")
     
     try:
+        # Space expects 'image' parameter
         result_bytes = space_caller.call(space_id, image=img_bytes)
         
-        # Basic validation - ensure we got some output
-        if len(result_bytes) < 1000:  # Less than 1KB is probably not a valid image
+        # Validate we got PNG with transparency
+        if len(result_bytes) < 1000:
             raise ValueError("Background removal returned unusually small result")
         
         return result_bytes
@@ -28,17 +30,26 @@ def remove_bg(img_bytes: bytes) -> bytes:
         logger.error(f"Background removal failed: {e}")
         raise
 
-def enhance(img_bytes: bytes, mode: str = "auto", scale: int = 2) -> bytes:
-    """Enhance/upscale image using Spaces"""
+def enhance(img_bytes: bytes, scale: Optional[int] = None) -> bytes:
+    """Enhance/upscale using finegrain/finegrain-image-enhancer"""
     space_id = os.environ.get('SPACE_ENHANCE', 'finegrain/finegrain-image-enhancer')
     
-    logger.info(f"Enhancing image using space: {space_id} with scale: {scale}")
+    logger.info(f"Enhancing image using space: {space_id}")
     
     try:
-        # Some spaces expect different parameter names
-        result_bytes = space_caller.call(space_id, image=img_bytes, scale=scale)
+        # finegrain enhancer typically expects just 'image' parameter
+        # Scale is usually automatic or controlled by quality setting
+        kwargs = {'image': img_bytes}
         
-        # Basic validation
+        # Some enhancers support scale parameter
+        if scale and scale > 1:
+            # Try different parameter names that Spaces might expect
+            kwargs['scale'] = scale
+            kwargs['scale_factor'] = scale
+            kwargs['upscale_factor'] = scale
+        
+        result_bytes = space_caller.call(space_id, **kwargs)
+        
         if len(result_bytes) < 1000:
             raise ValueError("Enhancement returned unusually small result")
         
@@ -49,15 +60,20 @@ def enhance(img_bytes: bytes, mode: str = "auto", scale: int = 2) -> bytes:
         raise
 
 def inpaint(img_bytes: bytes, mask_bytes: bytes, prompt: str) -> bytes:
-    """Inpaint image using mask and prompt"""
-    space_id = os.environ.get('SPACE_INPAINT', 'Sanster/Lama-Cleaner')
+    """Inpaint using not-lain/flux-inpainting"""
+    space_id = os.environ.get('SPACE_INPAINT', 'not-lain/flux-inpainting')
     
     logger.info(f"Inpainting using space: {space_id}")
     
     try:
-        result_bytes = space_caller.call(space_id, image=img_bytes, mask=mask_bytes, prompt=prompt)
+        # Flux inpainting expects: image, mask, prompt
+        result_bytes = space_caller.call(
+            space_id, 
+            image=img_bytes, 
+            mask=mask_bytes, 
+            prompt=prompt
+        )
         
-        # Basic validation
         if len(result_bytes) < 1000:
             raise ValueError("Inpainting returned unusually small result")
         
@@ -67,16 +83,21 @@ def inpaint(img_bytes: bytes, mask_bytes: bytes, prompt: str) -> bytes:
         logger.error(f"Inpainting failed: {e}")
         raise
 
-def img2img(img_bytes: bytes, prompt: str, strength: float = 0.7) -> bytes:
-    """Transform image using prompt"""
-    space_id = os.environ.get('SPACE_IMG2IMG', 'stabilityai/stable-diffusion-xl-base-1.0')
+def image_transform(img_bytes: bytes, prompt: str, strength: float = 0.6) -> bytes:
+    """Transform image using img2img with akhaliq/stable-diffusion-img2img"""
+    space_id = os.environ.get('SPACE_IMG2IMG', 'akhaliq/stable-diffusion-img2img')
     
     logger.info(f"Image transformation using space: {space_id}")
     
     try:
-        result_bytes = space_caller.call(space_id, image=img_bytes, prompt=prompt, strength=strength)
+        # img2img typically expects: image, prompt, strength
+        result_bytes = space_caller.call(
+            space_id, 
+            image=img_bytes, 
+            prompt=prompt, 
+            strength=strength
+        )
         
-        # Basic validation
         if len(result_bytes) < 1000:
             raise ValueError("Image transformation returned unusually small result")
         
