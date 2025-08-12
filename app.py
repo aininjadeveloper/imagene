@@ -3,7 +3,7 @@ import os
 import base64
 import logging
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, g
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from functools import wraps
@@ -16,7 +16,7 @@ logging.basicConfig(level=logging.DEBUG)
 
 # Initialize Flask app
 app = Flask(__name__)
-app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
+app.secret_key = os.environ.get("SECRET_KEY") or os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Import services
@@ -30,6 +30,22 @@ import time
 
 # Import HF Spaces service
 from services.hf_spaces import hf_service
+
+# Import JWT authentication
+try:
+    from auth_verify import require_auth, get_user_from_token
+    JWT_AUTH_AVAILABLE = True
+except ImportError as e:
+    print(f"Warning: JWT authentication not available: {e}")
+    JWT_AUTH_AVAILABLE = False
+    # Fallback decorators
+    def require_auth(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            return jsonify({"ok": False, "message": "JWT auth not configured"}), 500
+        return decorated
+    def get_user_from_token():
+        return None
 
 image_service = ImageService()
 auth_service = AuthService()
@@ -1396,6 +1412,48 @@ def hf_status():
         return jsonify({
             "error": "Unable to get HF Spaces status"
         }), 500
+
+# Protected API endpoints using JWT authentication
+@app.route('/api/auth/status')
+@require_auth
+def auth_status():
+    """Test endpoint to verify JWT authentication"""
+    return jsonify({
+        "ok": True,
+        "message": "Authentication successful",
+        "user": g.user
+    })
+
+@app.route('/api/auth/user')
+@require_auth
+def get_authenticated_user():
+    """Get current authenticated user details"""
+    return jsonify({
+        "ok": True,
+        "user": g.user
+    })
+
+# Update existing routes to support JWT auth alongside session auth
+def get_current_user():
+    """Get user from JWT token or session (backward compatibility)"""
+    # First try JWT token
+    jwt_user = get_user_from_token()
+    if jwt_user:
+        return {
+            'valid': True,
+            'user_id': jwt_user['id'],
+            'username': jwt_user.get('firstName', 'User'),
+            'email': jwt_user['email'],
+            'credits': jwt_user.get('imagegeneCredits', 0),
+            'plan': 'free',
+            'first_name': jwt_user.get('firstName', 'User'),
+            'last_name': jwt_user.get('lastName', ''),
+            'profile_image': None,
+            'expires_at': None
+        }
+    
+    # Fall back to session-based auth
+    return session.get('user_data')
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
