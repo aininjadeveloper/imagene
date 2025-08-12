@@ -318,6 +318,115 @@
             </form>
         </div>
 
+        <!-- AI Tools Section -->
+        <div id="ai-tools-section" class="mt-8">
+            <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-gray-900 flex items-center">
+                        <i data-feather="zap" class="w-5 h-5 mr-2 text-purple-600"></i>
+                        AI Image Tools
+                    </h3>
+                    <div class="text-sm text-gray-500">
+                        Upload an image to edit with AI
+                    </div>
+                </div>
+
+                <!-- Upload Area -->
+                <div class="mb-6">
+                    <div id="upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
+                        <input type="file" id="ai-image-input" class="hidden" accept="image/*">
+                        <div id="upload-content">
+                            <i data-feather="upload-cloud" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-gray-600 mb-2">Drop an image here or click to upload</p>
+                            <p class="text-sm text-gray-400">Supports PNG, JPG, WEBP up to 10MB</p>
+                        </div>
+                        <div id="uploaded-preview" class="hidden">
+                            <img id="preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
+                            <p id="preview-name" class="text-sm text-gray-600 mb-2"></p>
+                            <button id="change-image" class="text-purple-600 hover:text-purple-700 text-sm">
+                                Change Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Tools Grid -->
+                <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 opacity-50 pointer-events-none">
+                    <!-- Remove Background -->
+                    <div class="ai-tool-card bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="remove-bg">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="scissors" class="w-5 h-5 text-green-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Remove BG</h4>
+                                <p class="text-xs text-gray-500">2 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Automatically remove background with AI precision</p>
+                    </div>
+
+                    <!-- AI Upscale -->
+                    <div class="ai-tool-card bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="maximize" class="w-5 h-5 text-blue-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">AI Upscale</h4>
+                                <p class="text-xs text-gray-500">3 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Enhance resolution 2x/4x with Real-ESRGAN</p>
+                    </div>
+
+                    <!-- Transform -->
+                    <div class="ai-tool-card bg-gradient-to-br from-purple-50 to-violet-50 border border-purple-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="edit-3" class="w-5 h-5 text-purple-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Transform</h4>
+                                <p class="text-xs text-gray-500">4 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Reimagine your image with AI transformation</p>
+                    </div>
+
+                    <!-- Face Restore -->
+                    <div class="ai-tool-card bg-gradient-to-br from-orange-50 to-red-50 border border-orange-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="face-restore">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="user" class="w-5 h-5 text-orange-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Face Restore</h4>
+                                <p class="text-xs text-gray-500">3 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Enhance faces and fix artifacts with GFPGAN</p>
+                    </div>
+                </div>
+
+                <!-- Processing Status -->
+                <div id="ai-processing" class="hidden mt-6 text-center">
+                    <div class="inline-flex items-center px-4 py-2 bg-purple-50 rounded-lg">
+                        <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-purple-600 mr-2"></div>
+                        <span class="text-purple-700" id="processing-text">Processing...</span>
+                    </div>
+                </div>
+
+                <!-- Results Area -->
+                <div id="ai-results" class="hidden mt-6">
+                    <h4 class="font-semibold text-gray-900 mb-4">Processed Results</h4>
+                    <div id="ai-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Results will appear here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Results Section -->
         <div id="results-section" class="hidden">
             <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
@@ -423,6 +532,394 @@
             if (generationForm) {
                 generationForm.addEventListener('submit', handleGeneration);
             }
+
+            // Initialize AI Tools
+            initializeAITools();
+        }
+
+        function initializeAITools() {
+            const uploadArea = document.getElementById('upload-area');
+            const fileInput = document.getElementById('ai-image-input');
+            const uploadContent = document.getElementById('upload-content');
+            const uploadedPreview = document.getElementById('uploaded-preview');
+            const previewImage = document.getElementById('preview-image');
+            const previewName = document.getElementById('preview-name');
+            const changeImageBtn = document.getElementById('change-image');
+            const aiToolsGrid = document.getElementById('ai-tools-grid');
+            let uploadedFile = null;
+
+            // Upload area click handler
+            uploadArea.addEventListener('click', () => {
+                if (!uploadedPreview.classList.contains('hidden')) return;
+                fileInput.click();
+            });
+
+            // Drag and drop handlers
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('border-purple-400', 'bg-purple-50');
+            });
+
+            uploadArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('border-purple-400', 'bg-purple-50');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('border-purple-400', 'bg-purple-50');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            // File input change handler
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelect(e.target.files[0]);
+                }
+            });
+
+            // Change image button
+            changeImageBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            // AI tool cards click handlers
+            document.addEventListener('click', (e) => {
+                const toolCard = e.target.closest('.ai-tool-card');
+                if (toolCard && !toolCard.parentElement.classList.contains('pointer-events-none')) {
+                    const tool = toolCard.dataset.tool;
+                    handleAIToolClick(tool);
+                }
+            });
+
+            function handleFileSelect(file) {
+                // Validate file
+                if (!file.type.startsWith('image/')) {
+                    showToast('Please select an image file', 'error');
+                    return;
+                }
+
+                if (file.size > 10 * 1024 * 1024) { // 10MB limit
+                    showToast('File size must be under 10MB', 'error');
+                    return;
+                }
+
+                uploadedFile = file;
+
+                // Show preview
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.src = e.target.result;
+                    previewName.textContent = file.name;
+                    uploadContent.classList.add('hidden');
+                    uploadedPreview.classList.remove('hidden');
+                    
+                    // Enable AI tools
+                    aiToolsGrid.classList.remove('opacity-50', 'pointer-events-none');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            async function handleAIToolClick(tool) {
+                if (!uploadedFile) {
+                    showToast('Please upload an image first', 'error');
+                    return;
+                }
+
+                // Check credits
+                const currentCredits = getCurrentCredits();
+                const creditsNeeded = getCreditsNeeded(tool);
+                
+                if (currentCredits < creditsNeeded) {
+                    showToast(`Not enough credits. Need ${creditsNeeded} credits for ${tool.replace('-', ' ')}`, 'error');
+                    return;
+                }
+
+                // Show processing state
+                showProcessing(tool);
+
+                try {
+                    let result;
+                    
+                    switch (tool) {
+                        case 'remove-bg':
+                            result = await processRemoveBackground(uploadedFile);
+                            break;
+                        case 'upscale':
+                            const scale = await showScaleModal();
+                            if (!scale) return;
+                            result = await processUpscale(uploadedFile, scale);
+                            break;
+                        case 'img2img':
+                            const prompt = await showPromptModal('Transform Image', 'Describe how you want to transform this image:');
+                            if (!prompt) return;
+                            result = await processImg2Img(uploadedFile, prompt);
+                            break;
+                        case 'face-restore':
+                            result = await processFaceRestore(uploadedFile);
+                            break;
+                    }
+
+                    if (result.success) {
+                        addAIResult(result, tool);
+                        updateCreditsDisplay(result.remaining_credits);
+                        showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
+                    } else {
+                        throw new Error(result.error || 'Processing failed');
+                    }
+
+                } catch (error) {
+                    console.error('AI tool error:', error);
+                    showToast(error.message || `Failed to ${tool.replace('-', ' ')}`, 'error');
+                } finally {
+                    hideProcessing();
+                }
+            }
+
+            function getCreditsNeeded(tool) {
+                const credits = {
+                    'remove-bg': 2,
+                    'upscale': 3,
+                    'img2img': 4,
+                    'face-restore': 3
+                };
+                return credits[tool] || 2;
+            }
+
+            function showProcessing(tool) {
+                const processing = document.getElementById('ai-processing');
+                const processingText = document.getElementById('processing-text');
+                processingText.textContent = `Processing ${tool.replace('-', ' ')}...`;
+                processing.classList.remove('hidden');
+            }
+
+            function hideProcessing() {
+                const processing = document.getElementById('ai-processing');
+                processing.classList.add('hidden');
+            }
+
+            async function processRemoveBackground(file) {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const response = await fetch('/api/remove-bg', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                return await response.json();
+            }
+
+            async function processUpscale(file, scale) {
+                const formData = new FormData();
+                formData.append('image', file);
+                formData.append('scale', scale);
+
+                const response = await fetch('/api/upscale', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                return await response.json();
+            }
+
+            async function processImg2Img(file, prompt) {
+                const formData = new FormData();
+                formData.append('image', file);
+                formData.append('prompt', prompt);
+                formData.append('strength', '0.7');
+
+                const response = await fetch('/api/img2img', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                return await response.json();
+            }
+
+            async function processFaceRestore(file) {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const response = await fetch('/api/face-restore', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                return await response.json();
+            }
+
+            function addAIResult(result, tool) {
+                const resultsDiv = document.getElementById('ai-results');
+                const resultsGrid = document.getElementById('ai-results-grid');
+                
+                // Show results section
+                resultsDiv.classList.remove('hidden');
+
+                // Create result card
+                const resultCard = document.createElement('div');
+                resultCard.className = 'bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-all';
+                
+                resultCard.innerHTML = `
+                    <div class="aspect-square overflow-hidden bg-gray-100 relative">
+                        <img src="${result.image_url || result.output_url}" alt="${tool} result" class="w-full h-full object-cover">
+                        <div class="absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
+                            ${tool.replace('-', ' ').toUpperCase()}
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-900">${tool.replace('-', ' ')}</span>
+                            <span class="text-xs text-gray-500">${getCreditsNeeded(tool)} credits</span>
+                        </div>
+                        <button onclick="downloadAIResult('${result.image_url || result.output_url}', '${tool}_${Date.now()}.png')" 
+                                class="w-full bg-purple-600 hover:bg-purple-700 text-white text-sm py-2 px-3 rounded-lg transition-colors">
+                            Download
+                        </button>
+                    </div>
+                `;
+
+                resultsGrid.insertBefore(resultCard, resultsGrid.firstChild);
+
+                // Animate in
+                resultCard.style.opacity = '0';
+                resultCard.style.transform = 'scale(0.9)';
+                setTimeout(() => {
+                    resultCard.style.transition = 'all 0.3s ease';
+                    resultCard.style.opacity = '1';
+                    resultCard.style.transform = 'scale(1)';
+                }, 10);
+            }
+
+            async function showScaleModal() {
+                return new Promise((resolve) => {
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                    modal.innerHTML = `
+                        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+                            <h3 class="text-lg font-semibold mb-3">Choose Upscale Factor</h3>
+                            <p class="text-gray-600 mb-4">Select how much to enhance the resolution:</p>
+                            <div class="space-y-3 mb-4">
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="scale" value="2" class="mr-3" checked>
+                                    <div>
+                                        <div class="font-medium">2x Scale</div>
+                                        <div class="text-sm text-gray-500">Double the resolution (3 credits)</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="scale" value="4" class="mr-3">
+                                    <div>
+                                        <div class="font-medium">4x Scale</div>
+                                        <div class="text-sm text-gray-500">Quadruple the resolution (4 credits)</div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="flex space-x-3">
+                                <button id="scale-cancel" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors">
+                                    Cancel
+                                </button>
+                                <button id="scale-confirm" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                                    Confirm
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    document.body.appendChild(modal);
+
+                    document.getElementById('scale-cancel').onclick = () => {
+                        document.body.removeChild(modal);
+                        resolve(null);
+                    };
+
+                    document.getElementById('scale-confirm').onclick = () => {
+                        const selectedScale = modal.querySelector('input[name="scale"]:checked').value;
+                        document.body.removeChild(modal);
+                        resolve(parseInt(selectedScale));
+                    };
+                });
+            }
+
+            async function showPromptModal(title, message) {
+                return new Promise((resolve) => {
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                    modal.innerHTML = `
+                        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+                            <h3 class="text-lg font-semibold mb-3">${title}</h3>
+                            <p class="text-gray-600 mb-4">${message}</p>
+                            <textarea 
+                                id="prompt-input" 
+                                class="w-full p-3 border border-gray-300 rounded-lg mb-4 h-24 resize-none"
+                                placeholder="Enter your prompt..."
+                            ></textarea>
+                            <div class="flex space-x-3">
+                                <button id="prompt-cancel" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors">
+                                    Cancel
+                                </button>
+                                <button id="prompt-confirm" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                                    Confirm
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    document.body.appendChild(modal);
+                    document.getElementById('prompt-input').focus();
+
+                    document.getElementById('prompt-cancel').onclick = () => {
+                        document.body.removeChild(modal);
+                        resolve(null);
+                    };
+
+                    document.getElementById('prompt-confirm').onclick = () => {
+                        const input = document.getElementById('prompt-input').value.trim();
+                        document.body.removeChild(modal);
+                        resolve(input || null);
+                    };
+                });
+            }
+        }
+
+        function downloadAIResult(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+        }
+
+        function getCurrentCredits() {
+            // Get from session or user data
+            return parseInt(document.querySelector('[data-credits]')?.dataset.credits) || 0;
+        }
+
+        function updateCreditsDisplay(newCredits) {
+            const creditsElements = document.querySelectorAll('[data-credits]');
+            creditsElements.forEach(el => {
+                el.textContent = newCredits;
+                el.dataset.credits = newCredits;
+            });
+        }
+
+        function showToast(message, type = 'info') {
+            // Simple toast implementation
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            toast.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 5000);
 
             // Example prompts
             const exampleBtn = document.getElementById('example-prompts-btn');

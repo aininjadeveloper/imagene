@@ -915,7 +915,7 @@ def api_outpaint():
         
         # For outpainting, we'll use the inpainting space with an expanded canvas
         # This is a simplified approach - full outpainting would need custom logic
-        result_bytes = spaces_adapters.enhance(img_bytes, mode="auto", scale=2)
+        result_bytes = spaces_adapters.enhance(img_bytes, scale=2)
         
         # Save result  
         filename, output_url = save_output_static(result_bytes, 'outpaint')
@@ -1373,7 +1373,20 @@ def api_convert():
         if target_format not in ['PNG', 'JPG', 'WEBP']:
             return jsonify({'error': 'Format must be PNG, JPG, or WEBP'}), 400
         
-        result = processing_service.convert_format(image_file, target_format)
+        # Convert format using FileIO service
+        from services.io import convert_format_bytes
+        
+        img_bytes = image_file.read()
+        result_bytes = convert_format_bytes(img_bytes, target_format)
+        
+        # Save result
+        filename, output_url = save_output_static(result_bytes, 'convert')
+        
+        result = {
+            'success': True,
+            'url': output_url,
+            'filename': filename
+        }
         
         if result['success']:
             return jsonify({
