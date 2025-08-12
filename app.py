@@ -199,19 +199,9 @@ def require_auth(f):
             session.permanent = True
             return redirect(url_for('index'))
         
-        # For development/testing - set demo user data
-        session['user_data'] = {
-            'valid': True,
-            'user_id': 'demo_user',
-            'username': 'Demo User',
-            'email': 'demo@sukusuku.ai',
-            'credits': 50,
-            'plan': 'free',
-            'first_name': 'Demo',
-            'last_name': 'User',
-        }
-        session.permanent = True
-        return redirect(url_for('index'))
+        # No valid session, redirect to sukusuku.ai for authentication
+        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url
+        return redirect(sukusuku_login_url)
     
     return decorated_function
 
@@ -240,22 +230,12 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Check existing session - for testing, use demo data if no sukusuku.ai params
+    # Check existing session - only use real sukusuku.ai data
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        # For development/testing - set demo user data
-        user_data = {
-            'valid': True,
-            'user_id': 'demo_user',
-            'username': 'Demo User',
-            'email': 'demo@sukusuku.ai',
-            'credits': 50,
-            'plan': 'free',
-            'first_name': 'Demo',
-            'last_name': 'User',
-        }
-        session['user_data'] = user_data
-        session.permanent = True
+        # No valid session - redirect to sukusuku.ai for authentication
+        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url
+        return redirect(sukusuku_login_url)
     
     # Get Penora projects
     penora_result = get_penora_projects()
@@ -292,20 +272,7 @@ def generate_image():
         
         # Check if user has sufficient credits (2 credits per generation)
         if user_data.get('credits', 0) < 2:
-            # Try to fetch fresh credits from API
-            current_credits = auth_service.get_user_credits(
-                user_data['user_id'], 
-                session['auth_token']
-            )
-            
-            if current_credits['success']:
-                session['user_data']['credits'] = current_credits['credits']
-                if current_credits['credits'] < 2:
-                    return jsonify({'error': 'Insufficient credits. You need 2 credits per image generation. Please purchase more credits to continue.'}), 402
-            else:
-                # Use session credits if API fails
-                if user_data.get('credits', 0) < 2:
-                    return jsonify({'error': 'Insufficient credits. You need 2 credits per image generation. Please purchase more credits to continue.'}), 402
+            return jsonify({'error': 'Insufficient credits. You need at least 2 credits to generate an image.'}), 402
         
         # Validate Penora referral code if provided
         referral_code = data.get('referral_code', '').strip()
