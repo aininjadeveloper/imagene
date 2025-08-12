@@ -1,0 +1,268 @@
+"""
+Credit System Service - Based on Penora's credit architecture
+Handles credit management, transactions, and payment processing
+"""
+
+import logging
+import os
+import requests
+from datetime import datetime
+from sqlalchemy import text
+
+class CreditService:
+    def __init__(self):
+        self.razorpay_key_id = os.environ.get('RAZORPAY_KEY_ID')
+        self.razorpay_key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
+        
+    def get_user_credits(self, user_id):
+        """Get current user credit balance"""
+        try:
+            from app import db
+            from models import User
+            
+            user = User.query.filter_by(id=user_id).first()
+            if user:
+                return {
+                    'success': True,
+                    'credits': user.credits,
+                    'original_credits': user.original_credits or 0,
+                    'used_credits': (user.original_credits or 0) - user.credits
+                }
+            return {'success': False, 'error': 'User not found'}
+        except Exception as e:
+            logging.error(f"Error getting user credits: {str(e)}")
+            return {'success': False, 'error': str(e)}
+    
+    def deduct_credits(self, user_id, amount, description):
+        """Deduct credits from user account and log transaction"""
+        try:
+            from app import db
+            from models import User, CreditTransaction
+            
+            user = User.query.filter_by(id=user_id).first()
+            if not user:
+                return {'success': False, 'error': 'User not found'}
+            
+            if user.credits < amount:
+                return {'success': False, 'error': 'Insufficient credits'}
+            
+            # Deduct credits
+            user.credits -= amount
+            
+            # Log transaction
+            transaction = CreditTransaction(
+                user_id=user_id,
+                type='Used',
+                description=description,
+                credits_changed=-amount,
+                credits_after=user.credits,
+                timestamp=datetime.utcnow()
+            )
+            
+            db.session.add(transaction)
+            db.session.commit()
+            
+            return {
+                'success': True,
+                'remaining_credits': user.credits,
+                'transaction_id': transaction.id
+            }
+            
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error deducting credits: {str(e)}")
+            return {'success': False, 'error': str(e)}
+    
+    def add_credits(self, user_id, amount, description, transaction_type='Addition'):
+        """Add credits to user account and log transaction"""
+        try:
+            from app import db
+            from models import User, CreditTransaction
+            
+            user = User.query.filter_by(id=user_id).first()
+            if not user:
+                return {'success': False, 'error': 'User not found'}
+            
+            # Add credits
+            user.credits += amount
+            if not user.original_credits:
+                user.original_credits = amount
+            else:
+                user.original_credits += amount
+            
+            # Log transaction
+            transaction = CreditTransaction(
+                user_id=user_id,
+                type=transaction_type,
+                description=description,
+                credits_changed=amount,
+                credits_after=user.credits,
+                timestamp=datetime.utcnow()
+            )
+            
+            db.session.add(transaction)
+            db.session.commit()
+            
+            return {
+                'success': True,
+                'new_balance': user.credits,
+                'transaction_id': transaction.id
+            }
+            
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"Error adding credits: {str(e)}")
+            return {'success': False, 'error': str(e)}
+    
+    def get_transaction_history(self, user_id, limit=20):
+        """Get user transaction history"""
+        try:
+            from models import CreditTransaction
+            
+            transactions = CreditTransaction.query.filter_by(user_id=user_id)\
+                .order_by(CreditTransaction.timestamp.desc())\
+                .limit(limit).all()
+            
+            return {
+                'success': True,
+                'transactions': [{
+                    'id': t.id,
+                    'date': t.timestamp.strftime('%Y-%m-%d'),
+                    'time': t.timestamp.strftime('%H:%M:%S'),
+                    'type': t.type,
+                    'description': t.description,
+                    'credits': t.credits_changed,
+                    'credits_after': t.credits_after,
+                    'price': t.price
+                } for t in transactions]
+            }
+            
+        except Exception as e:
+            logging.error(f"Error getting transaction history: {str(e)}")
+            return {'success': False, 'error': str(e)}
+    
+    def get_credit_packages(self):
+        """Get available credit packages with Penora pricing"""
+        return {
+            'packages': [
+                {
+                    'id': 'package_100',
+                    'credits': 100,
+                    'price': 5.99,
+                    'currency': '₹',
+                    'per_credit': 0.06,
+                    'description': '~10000 words of content',
+                    'popular': False,
+                    'discount': None
+                },
+                {
+                    'id': 'package_250', 
+                    'credits': 250,
+                    'price': 12.99,
+                    'currency': '₹',
+                    'per_credit': 0.05,
+                    'description': '~25000 words of content',
+                    'popular': True,
+                    'discount': '13% OFF'
+                },
+                {
+                    'id': 'package_500',
+                    'credits': 500, 
+                    'price': 23.99,
+                    'currency': '₹',
+                    'per_credit': 0.05,
+                    'description': '~50000 words of content',
+                    'popular': False,
+                    'discount': '20% OFF'
+                },
+                {
+                    'id': 'package_1000',
+                    'credits': 1000,
+                    'price': 44.99,
+                    'currency': '₹', 
+                    'per_credit': 0.04,
+                    'description': '~100000 words of content',
+                    'popular': False,
+                    'discount': '25% OFF'
+                }
+            ]
+        }
+    
+    def create_razorpay_order(self, package_id, user_id):
+        """Create Razorpay order for credit purchase"""
+        try:
+            packages = self.get_credit_packages()['packages']
+            package = next((p for p in packages if p['id'] == package_id), None)
+            
+            if not package:
+                return {'success': False, 'error': 'Invalid package'}
+            
+            # Convert to paise (Razorpay uses paise)
+            amount_paise = int(package['price'] * 100)
+            
+            order_data = {
+                'amount': amount_paise,
+                'currency': 'INR',
+                'receipt': f"credit_{user_id}_{package_id}_{int(datetime.utcnow().timestamp())}",
+                'notes': {
+                    'user_id': str(user_id),
+                    'package_id': package_id,
+                    'credits': str(package['credits'])
+                }
+            }
+            
+            # In production, this would make actual Razorpay API call
+            # For demo, return mock order data
+            return {
+                'success': True,
+                'order_id': f"order_{int(datetime.utcnow().timestamp())}",
+                'amount': amount_paise,
+                'currency': 'INR',
+                'key': self.razorpay_key_id or 'demo_key',
+                'package': package
+            }
+            
+        except Exception as e:
+            logging.error(f"Error creating Razorpay order: {str(e)}")
+            return {'success': False, 'error': str(e)}
+    
+    def verify_payment_and_add_credits(self, payment_data):
+        """Verify Razorpay payment and add credits to user account"""
+        try:
+            # In production, verify payment signature with Razorpay
+            # For demo, simulate successful verification
+            
+            user_id = payment_data.get('user_id')
+            package_id = payment_data.get('package_id')
+            
+            packages = self.get_credit_packages()['packages']
+            package = next((p for p in packages if p['id'] == package_id), None)
+            
+            if not package:
+                return {'success': False, 'error': 'Invalid package'}
+            
+            # Add credits to user account
+            description = f"Credit purchase - {package['credits']} credits package"
+            result = self.add_credits(
+                user_id=user_id,
+                amount=package['credits'],
+                description=description,
+                transaction_type='Purchase'
+            )
+            
+            if result['success']:
+                # Log the payment transaction with price
+                from app import db
+                from models import CreditTransaction
+                transaction = CreditTransaction.query.get(result['transaction_id'])
+                transaction.price = package['price']
+                db.session.commit()
+            
+            return result
+            
+        except Exception as e:
+            logging.error(f"Error verifying payment: {str(e)}")
+            return {'success': False, 'error': str(e)}
+
+# Global instance
+credit_service = CreditService()

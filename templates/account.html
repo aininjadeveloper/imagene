@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Dashboard - ImageGene</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fef2f2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-6">
+                    <a href="/" class="flex items-center">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
+                        </h1>
+                    </a>
+                </div>
+                
+                <!-- User Info -->
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2 bg-gradient-to-r from-primary-50 to-purple-50 px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-primary-600"></i>
+                        <span class="text-sm font-medium text-primary-700">{{ user.credits }}</span>
+                        <span class="text-xs text-primary-600">credits</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Account Header -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">Account Info</h1>
+                <a href="/pricing" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    Top Up Credits
+                </a>
+            </div>
+            
+            <!-- User Details -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Profile Info -->
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">{{ user.username or user.first_name or "User" }}</h2>
+                    <p class="text-gray-600 mb-2">{{ user.email }}</p>
+                    <p class="text-sm text-gray-500">{{ user.username or user.first_name or "User" }} - from database</p>
+                </div>
+                
+                <!-- Credit Stats -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-green-600">
+                            {{ credit_info.credits if credit_info.success else user.credits }}
+                        </div>
+                        <div class="text-sm text-gray-500">Remaining</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-blue-600">
+                            {{ credit_info.used_credits if credit_info.success else 0 }}
+                        </div>
+                        <div class="text-sm text-gray-500">Used</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-purple-600">
+                            {{ credit_info.original_credits if credit_info.success else user.credits }}
+                        </div>
+                        <div class="text-sm text-gray-500">Original</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <a href="/" class="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                        <i data-feather="image" class="w-6 h-6 text-primary-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Start Generating</h3>
+                        <p class="text-sm text-gray-500">Create images</p>
+                    </div>
+                </div>
+            </a>
+            
+            <a href="/pricing" class="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-md transition-shadow">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                        <i data-feather="credit-card" class="w-6 h-6 text-green-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Buy Credits</h3>
+                        <p class="text-sm text-gray-500">Add more credits</p>
+                    </div>
+                </div>
+            </a>
+            
+            <div class="bg-white rounded-xl p-6 border border-gray-200">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                        <i data-feather="hard-drive" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Storage</h3>
+                        <p class="text-sm text-gray-500">0.02MB used / 5MB free</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-6 border border-gray-200">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                        <i data-feather="folder" class="w-6 h-6 text-purple-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-gray-900">Images</h3>
+                        <p class="text-sm text-gray-500">Generated images</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Recent Transactions</h2>
+            
+            {% if transactions %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="text-left py-3 px-4 font-medium text-gray-900">Date</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-900">Type</th>
+                            <th class="text-left py-3 px-4 font-medium text-gray-900">Description</th>
+                            <th class="text-right py-3 px-4 font-medium text-gray-900">Credits</th>
+                            <th class="text-right py-3 px-4 font-medium text-gray-900">Price</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
+                            <td class="py-3 px-4">
+                                <div class="font-medium text-gray-900">{{ transaction.date }}</div>
+                                <div class="text-xs text-gray-500">{{ transaction.time }}</div>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                    {% if transaction.type == 'Used' %}bg-red-100 text-red-800
+                                    {% elif transaction.type == 'Purchase' %}bg-green-100 text-green-800
+                                    {% else %}bg-blue-100 text-blue-800{% endif %}">
+                                    {{ transaction.type }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-gray-600">{{ transaction.description }}</td>
+                            <td class="py-3 px-4 text-right">
+                                <span class="font-medium {% if transaction.credits < 0 %}text-red-600{% else %}text-green-600{% endif %}">
+                                    {{ transaction.credits }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-right text-gray-900">
+                                {% if transaction.price %}₹{{ "%.2f"|format(transaction.price) }}{% else %}-{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-8">
+                <i data-feather="credit-card" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No transactions yet</h3>
+                <p class="text-gray-500 mb-4">Your transaction history will appear here</p>
+                <a href="/pricing" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    Buy Your First Credits
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Generations -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mt-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Recent Generations</h2>
+            
+            <div class="text-center py-8">
+                <i data-feather="image" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">No content generated yet</h3>
+                <p class="text-gray-500 mb-4">Your generated images will appear here</p>
+                <a href="/" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    Create Your First Generation
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Feather icons
+        feather.replace();
+    </script>
+</body>
+</html>

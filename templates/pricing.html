@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Get More Credits - ImageGene</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fef2f2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- Razorpay -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-6">
+                    <a href="/" class="flex items-center">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
+                        </h1>
+                    </a>
+                </div>
+                
+                <!-- User Info -->
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2 bg-gradient-to-r from-primary-50 to-purple-50 px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-primary-600"></i>
+                        <span class="text-sm font-medium text-primary-700">{{ user.credits }}</span>
+                        <span class="text-xs text-primary-600">credits</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Get More Credits</h1>
+            <p class="text-xl text-gray-600 mb-2">You're out of credits! Choose a package to continue creating amazing content.</p>
+            <p class="text-lg font-medium text-primary-600">
+                <strong>Credit System:</strong> 1 credit = approximately 100 words of generated content
+            </p>
+        </div>
+
+        <!-- Credit Packages Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            {% for package in packages %}
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 relative {% if package.popular %}ring-2 ring-primary-500{% endif %}">
+                {% if package.popular %}
+                <div class="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                    <span class="bg-primary-500 text-white px-4 py-1 rounded-full text-sm font-medium">Most Popular</span>
+                </div>
+                {% endif %}
+                
+                {% if package.discount %}
+                <div class="absolute top-4 right-4">
+                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium">{{ package.discount }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="text-center">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">{{ package.credits }} Credits</h3>
+                    <div class="text-3xl font-bold text-primary-600 mb-1">{{ package.currency }}{{ package.price }}</div>
+                    <div class="text-sm text-gray-500 mb-4">{{ package.currency }}{{ "%.2f"|format(package.per_credit) }} per credit</div>
+                    
+                    <div class="bg-gray-50 rounded-lg p-3 mb-6">
+                        <p class="text-sm text-gray-600">{{ package.description }}</p>
+                    </div>
+                    
+                    <button onclick="purchaseCredits('{{ package.id }}')" 
+                            class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                        Buy Now
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Features -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="zap" class="w-8 h-8 text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">AI-Powered Generation</h3>
+                <p class="text-gray-600">High-quality content generated using advanced AI models</p>
+            </div>
+            
+            <div class="text-center">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="download" class="w-8 h-8 text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Multiple Export Formats</h3>
+                <p class="text-gray-600">Download your content as PDF, Word Doc, or plain text</p>
+            </div>
+            
+            <div class="text-center">
+                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="clock" class="w-8 h-8 text-primary-600"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Instant Generation</h3>
+                <p class="text-gray-600">Get your content generated in seconds, not hours</p>
+            </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="text-center">
+            <a href="/" class="inline-flex items-center px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Feather icons
+        feather.replace();
+
+        async function purchaseCredits(packageId) {
+            try {
+                // Create order
+                const orderResponse = await fetch('/api/create-order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ package_id: packageId })
+                });
+
+                const orderData = await orderResponse.json();
+                
+                if (!orderData.success) {
+                    alert('Error creating order: ' + orderData.error);
+                    return;
+                }
+
+                // Open Razorpay checkout
+                const options = {
+                    key: orderData.key,
+                    amount: orderData.amount,
+                    currency: orderData.currency,
+                    name: 'ImageGene',
+                    description: `${orderData.package.credits} Credits Package`,
+                    order_id: orderData.order_id,
+                    handler: async function(response) {
+                        // Verify payment
+                        const verifyResponse = await fetch('/api/verify-payment', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                package_id: packageId,
+                                payment_id: response.razorpay_payment_id,
+                                order_id: response.razorpay_order_id,
+                                signature: response.razorpay_signature
+                            })
+                        });
+
+                        const verifyData = await verifyResponse.json();
+                        
+                        if (verifyData.success) {
+                            alert(`Payment successful! ${orderData.package.credits} credits added to your account.`);
+                            window.location.href = '/';
+                        } else {
+                            alert('Payment verification failed: ' + verifyData.error);
+                        }
+                    },
+                    prefill: {
+                        name: '{{ user.username }}',
+                        email: '{{ user.email }}'
+                    },
+                    theme: {
+                        color: '#ef4444'
+                    },
+                    modal: {
+                        ondismiss: function() {
+                            console.log('Payment cancelled');
+                        }
+                    }
+                };
+
+                const rzp = new Razorpay(options);
+                rzp.open();
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error processing payment: ' + error.message);
+            }
+        }
+
+        // Test mode notice
+        console.log('Razorpay running in test mode');
+    </script>
+</body>
+</html>

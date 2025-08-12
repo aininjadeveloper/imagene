@@ -1,8 +1,23 @@
 from datetime import datetime
-from app import db
 from flask_dance.consumer.storage.sqla import OAuthConsumerMixin
 from flask_login import UserMixin
 from sqlalchemy import UniqueConstraint
+
+# Import db from the app module after it's defined
+def get_db():
+    from app import db
+    return db
+
+# We'll use a lazy reference to db
+class LazyDB:
+    @property
+    def db(self):
+        return get_db()
+    
+    def __getattr__(self, name):
+        return getattr(self.db, name)
+
+db = LazyDB()
 
 # (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
 class User(UserMixin, db.Model):
@@ -18,9 +33,9 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=True)  # For email registration
     email_verified = db.Column(db.Boolean, default=False)
     
-    # Credit system
-    credits = db.Column(db.Integer, default=100)  # Free credits for new users
-    total_credits_purchased = db.Column(db.Integer, default=0)
+    # Credit system - Penora structure
+    credits = db.Column(db.Integer, default=50)  # Current available credits
+    original_credits = db.Column(db.Integer, default=50)  # Total credits ever received
     
     # Plan information
     plan_type = db.Column(db.String, default='free')  # 'free', 'basic', 'pro', 'unlimited'
@@ -136,18 +151,18 @@ class CollectionScene(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.now)
 
 
-# Credit transaction tracking
+# Credit transaction tracking - Penora structure
 class CreditTransaction(db.Model):
     __tablename__ = 'credit_transactions'
-    id = db.Column(db.String, primary_key=True)
+    id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.String, db.ForeignKey('users.id'), nullable=False)
+    type = db.Column(db.String(20), nullable=False)  # 'Used', 'Purchase', 'Addition', 'Deduction'
+    description = db.Column(db.String(255), nullable=False)
+    credits_changed = db.Column(db.Integer, nullable=False)  # Positive for additions, negative for deductions
+    credits_after = db.Column(db.Integer, nullable=False)  # Balance after transaction
+    price = db.Column(db.Float, nullable=True)  # For purchases
+    timestamp = db.Column(db.DateTime, default=datetime.now)
     
-    transaction_type = db.Column(db.String, nullable=False)  # 'purchase', 'usage', 'bonus', 'refund'
-    amount = db.Column(db.Integer, nullable=False)  # Positive for additions, negative for usage
-    balance_after = db.Column(db.Integer, nullable=False)
-    
-    # Transaction details
-    description = db.Column(db.String, nullable=True)
-    reference_id = db.Column(db.String, nullable=True)  # Generation ID, payment ID, etc.
-    
-    created_at = db.Column(db.DateTime, default=datetime.now)
+    # Additional metadata
+    order_id = db.Column(db.String(100), nullable=True)  # For payment orders
+    payment_id = db.Column(db.String(100), nullable=True)  # For payment tracking

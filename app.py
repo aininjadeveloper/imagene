@@ -18,6 +18,23 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
+# Database configuration
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+}
+
+# Initialize database
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+
+class Base(DeclarativeBase):
+    pass
+
+db = SQLAlchemy(model_class=Base)
+db.init_app(app)
+
 # Import services
 from image_service import ImageService
 from auth_service import AuthService
@@ -33,9 +50,16 @@ auth_service = AuthService()
 from services.router import do_img2img, do_inpaint, do_remove_bg, do_upscale
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
+from credit_service import credit_service
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
+
+# Create database tables
+with app.app_context():
+    import models  # Import models to register with SQLAlchemy
+    db.create_all()
+    logging.info("Database tables created")
 
 def get_dimensions_from_ratio(aspect_ratio):
     """Convert aspect ratio string to width/height dimensions optimized for SD3.5"""
@@ -199,9 +223,8 @@ def require_auth(f):
             session.permanent = True
             return redirect(url_for('index'))
         
-        # No valid session, redirect to sukusuku.ai for authentication
-        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url
-        return redirect(sukusuku_login_url)
+        # No valid session, redirect to manual auth for development
+        return redirect(url_for('manual_auth'))
     
     return decorated_function
 
@@ -233,9 +256,8 @@ def index():
     # Check existing session - only use real sukusuku.ai data
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        # No valid session - redirect to sukusuku.ai for authentication
-        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url
-        return redirect(sukusuku_login_url)
+        # For development/testing, redirect to manual auth form
+        return redirect(url_for('manual_auth'))
     
     # Get Penora projects
     penora_result = get_penora_projects()
@@ -303,18 +325,19 @@ def generate_image():
         )
         
         if 'error' not in result:
-            # Deduct 2 credits after successful generation
-            credit_deduction = auth_service.deduct_credits(
+            # Deduct 2 credits after successful generation using Penora credit system
+            description = f"2 image generation: {prompt[:50]}..."
+            credit_result = credit_service.deduct_credits(
                 user_data['user_id'],
-                session['auth_token'],
-                amount=2
+                amount=2,
+                description=description
             )
             
             remaining_credits = user_data.get('credits', 0) - 2
-            if credit_deduction['success']:
-                remaining_credits = credit_deduction['remaining_credits']
+            if credit_result['success']:
+                remaining_credits = credit_result['remaining_credits']
             else:
-                # Fallback: deduct from session if API fails
+                # Fallback: deduct from session if credit service fails
                 session['user_data']['credits'] = max(0, remaining_credits)
             
             # Save the generated image
@@ -364,16 +387,94 @@ def download_image(filename):
 @app.route('/api/user/credits')
 @require_auth
 def get_user_credits():
-    """Get current user credits"""
+    """Get current user credits using Penora credit system"""
     user_data = session.get('user_data')
     if not user_data:
         return jsonify({'error': 'Authentication required'}), 401
     
-    # Return credits directly from session (no external API call needed)
-    return jsonify({
-        'success': True,
-        'credits': user_data.get('credits', 50)
-    })
+    # Get credits from Penora credit system
+    credit_result = credit_service.get_user_credits(user_data['user_id'])
+    if credit_result['success']:
+        return jsonify(credit_result)
+    else:
+        # Fallback to session data
+        return jsonify({
+            'success': True,
+            'credits': user_data.get('credits', 50),
+            'original_credits': user_data.get('credits', 50),
+            'used_credits': 0
+        })
+
+# Penora-style Credit Management Routes  
+@app.route('/pricing')
+@require_auth  
+def pricing():
+    """Penora-style credit pricing page"""
+    user_data = session.get('user_data')
+    packages = credit_service.get_credit_packages()
+    return render_template('pricing.html', user=user_data, packages=packages['packages'], authenticated=True)
+
+@app.route('/account')
+@require_auth
+def account():
+    """Penora-style account dashboard with credit info and transaction history"""
+    user_data = session.get('user_data')
+    
+    # Get user credit details
+    credit_info = credit_service.get_user_credits(user_data['user_id'])
+    
+    # Get transaction history
+    transactions = credit_service.get_transaction_history(user_data['user_id'])
+    
+    return render_template('account.html', 
+                         user=user_data,
+                         authenticated=True,
+                         credit_info=credit_info,
+                         transactions=transactions.get('transactions', []))
+
+@app.route('/api/create-order', methods=['POST'])
+@require_auth
+def create_order():
+    """Create Razorpay order for credit purchase"""
+    try:
+        data = request.get_json()
+        package_id = data.get('package_id')
+        user_data = session.get('user_data')
+        
+        if not package_id:
+            return jsonify({'error': 'Package ID required'}), 400
+        
+        result = credit_service.create_razorpay_order(package_id, user_data['user_id'])
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error creating order: {str(e)}")
+        return jsonify({'error': 'Failed to create order'}), 500
+
+@app.route('/api/verify-payment', methods=['POST'])
+@require_auth  
+def verify_payment():
+    """Verify Razorpay payment and add credits"""
+    try:
+        data = request.get_json()
+        user_data = session.get('user_data')
+        
+        # Add user_id to payment data
+        data['user_id'] = user_data['user_id']
+        
+        result = credit_service.verify_payment_and_add_credits(data)
+        
+        if result['success']:
+            # Update session with new credit balance
+            credit_info = credit_service.get_user_credits(user_data['user_id'])
+            if credit_info['success']:
+                session['user_data']['credits'] = credit_info['credits']
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error verifying payment: {str(e)}")
+        return jsonify({'error': 'Payment verification failed'}), 500
 
 @app.route('/api/penora/projects')
 def get_penora_projects_api():
