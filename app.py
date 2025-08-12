@@ -224,8 +224,8 @@ def require_auth(f):
             session.permanent = True
             return redirect(url_for('index'))
         
-        # No valid session, redirect to manual auth for development
-        return redirect(url_for('manual_auth'))
+        # No valid session, redirect to test auth for development
+        return redirect(url_for('test_auth'))
     
     return decorated_function
 
@@ -257,8 +257,8 @@ def index():
     # Check existing session - only use real sukusuku.ai data
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        # For development/testing, redirect to manual auth form
-        return redirect(url_for('manual_auth'))
+        # For development/testing, redirect to test auth
+        return redirect(url_for('test_auth'))
     
     # Get Penora projects
     penora_result = get_penora_projects()
@@ -1411,6 +1411,20 @@ def test_auth():
     }
     session.permanent = True
     return redirect(url_for('index'))
+
+
+
+@app.route('/api/user/credits')
+def api_user_credits():
+    """Get current user credits"""
+    user_data = session.get('user_data', {})
+    if not user_data.get('valid'):
+        return jsonify({'error': 'Not authenticated'}), 401
+    
+    return jsonify({
+        'credits': user_data.get('credits', 0),
+        'plan': user_data.get('plan', 'free')
+    })
 
 @app.route('/logout')
 def logout():
