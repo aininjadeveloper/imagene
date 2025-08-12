@@ -1,22 +1,37 @@
 # services/hf_spaces.py
-import os, io, logging, requests, tempfile
+import os, io, logging, requests, tempfile, base64
 from typing import Dict, Any, Tuple, Optional, Union
 from PIL import Image
 from gradio_client import Client, handle_file
 
 logger = logging.getLogger(__name__)
 
+def _img_bytes_to_tempfile(img_bytes: bytes, preferred_ext: str = ".png") -> str:
+    """Write bytes to a NamedTemporaryFile and return its path."""
+    # Try to detect format
+    ext = preferred_ext
+    try:
+        img = Image.open(io.BytesIO(img_bytes))
+        fmt = (img.format or "").lower()
+        if fmt in {"png", "jpeg", "jpg", "webp"}:
+            ext = "." + ("jpg" if fmt == "jpeg" else fmt)
+    except Exception:
+        pass
+    f = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
+    f.write(img_bytes)
+    f.flush()
+    f.close()
+    return f.name
+
 HF_TOKEN = os.getenv("HF_TOKEN") or None
 SPACE_BG = os.getenv("HF_SPACE_BG", "not-lain/background-removal")
 SPACE_ENH = os.getenv("HF_SPACE_ENHANCE", "finegrain/finegrain-image-enhancer")
 SPACE_FACE = os.getenv("HF_SPACE_FACE", "sczhou/CodeFormer")
 
-
 def _to_bytes_from_result(result: Any) -> bytes:
     """
     Accepts whatever a Space returns (URL, local path, PIL image, list/tuple, dict) and returns image bytes.
     """
-
     def _fetch(u: str) -> bytes:
         if u.startswith("http"):
             r = requests.get(u, timeout=120)
@@ -25,86 +40,86 @@ def _to_bytes_from_result(result: Any) -> bytes:
         if os.path.exists(u):
             with open(u, "rb") as f:
                 return f.read()
-        # some Spaces return {"path": "..."}
-        if isinstance(u, dict) and "path" in u:
-            return _fetch(u["path"])
         raise ValueError(f"Unrecognized output: {u!r}")
 
     # Unwrap lists/tuples by picking the last non-empty element
     if isinstance(result, (list, tuple)):
         result = next((x for x in reversed(result) if x), result[0])
 
-    if isinstance(result, (str, dict)):
+    if isinstance(result, str):
         return _fetch(result)
+    
+    if isinstance(result, dict):
+        path_or_url = result.get("url") or result.get("path")
+        if path_or_url:
+            return _fetch(str(path_or_url))
+        raise ValueError(f"Dict result missing url/path: {result}")
 
     if isinstance(result, Image.Image):
         buf = io.BytesIO()
         # prefer PNG to preserve alpha when present
         result.save(buf, format="PNG")
         return buf.getvalue()
-
-    # Some clients wrap in an object with .url or .path
+    
+    # Some objects may have .url or .path attributes
     url = getattr(result, "url", None) or getattr(result, "path", None)
     if url:
-        return _fetch(url)
+        return _fetch(str(url))
 
     raise ValueError("Could not extract image bytes from Space response")
 
-
 class HFSpacesService:
+    """Thin wrappers around three HF Spaces, each returning unified JSON format."""
 
     def __init__(self):
         self._bg_client = None
         self._enh_client = None
         self._face_client = None
-        self._bg_api_name = "/image"  # default for this Space
+        self._bg_api_name = "/image"  # for background removal
 
     def _client(self, space_id: str) -> Client:
-        return Client(space_id,
-                      hf_token=HF_TOKEN) if HF_TOKEN else Client(space_id)
+        return Client(space_id, hf_token=HF_TOKEN) if HF_TOKEN else Client(space_id)
 
     def _detect_bg_api_name(self) -> str:
-        """
-        not-lain/background-removal exposes multiple apis: image|text|png.
-        We want the upload one → '/image'.
-        """
+        """not-lain/background-removal exposes multiple apis: image|text|png. We want the upload one → '/image'."""
         try:
             c = self._client(SPACE_BG)
-            # We could inspect view_api(), but this Space hard-codes api_name="image"
-            # in its Interface. Use '/image'.
             self._bg_client = c
             self._bg_api_name = "/image"
         except Exception as e:
-            logger.warning(
-                f"BG Space detect failed, defaulting to /image: {e}")
+            logger.warning(f"BG Space detect failed, defaulting to /image: {e}")
             self._bg_api_name = "/image"
         return self._bg_api_name
 
     def remove_bg(self, image_bytes: bytes) -> Dict[str, Any]:
         try:
             if not image_bytes:
-                return {
-                    "ok": False,
-                    "code": "MISSING_FILE",
-                    "message": "image is required"
-                }
+                return {"ok": False, "code": "MISSING_FILE", "message": "image is required"}
+                
             if not self._bg_client:
                 self._detect_bg_api_name()
 
-            # Call /image with kwarg 'image' (matches Space fn signature)
-            res = self._bg_client.predict(
-                api_name=self._bg_api_name,  # "/image"
-                image=handle_file(io.BytesIO(image_bytes)),
-            )
+            # Create temporary file for background removal
+            tmp_path = _img_bytes_to_tempfile(image_bytes, ".png")
+            try:
+                res = self._bg_client.predict(
+                    api_name=self._bg_api_name,  # "/image"
+                    image=handle_file(tmp_path),
+                )
+            finally:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                    
             # Space returns (processed_png, original); take first
             if isinstance(res, (list, tuple)) and res:
                 res = res[0]
             out_bytes = _to_bytes_from_result(res)
+            
             return {
                 "ok": True,
                 "format": "base64",
                 "mime": "image/png",
-                "data": out_bytes
+                "data": base64.b64encode(out_bytes).decode()
             }
         except Exception as e:
             logger.exception("remove_bg failed")
@@ -113,29 +128,35 @@ class HFSpacesService:
     def enhance(self, image_bytes: bytes) -> Dict[str, Any]:
         try:
             if not image_bytes:
-                return {
-                    "ok": False,
-                    "code": "MISSING_FILE",
-                    "message": "image is required"
-                }
+                return {"ok": False, "code": "MISSING_FILE", "message": "image is required"}
+                
             if not self._enh_client:
                 self._enh_client = self._client(SPACE_ENH)
 
-            # Finegrain Blocks: process(input_image, ...) → call /predict with kw 'input_image'
-            res = self._enh_client.predict(
-                api_name="/predict",
-                input_image=handle_file(io.BytesIO(image_bytes)),
-                # leave all advanced params to defaults
-            )
+            # Create temporary file for enhancement
+            tmp_path = _img_bytes_to_tempfile(image_bytes, ".png")
+            try:
+                # finegrain/finegrain-image-enhancer uses /process API endpoint
+                res = self._enh_client.predict(
+                    input_image=handle_file(tmp_path),
+                    prompt="enhance image quality, sharp details, professional photo",
+                    negative_prompt="blurry, low quality, artifacts, noise",
+                    api_name="/process"
+                )
+            finally:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                    
             # Slider output returns before/after; last image is enhanced
             if isinstance(res, (list, tuple)) and res:
                 res = res[-1]
             out_bytes = _to_bytes_from_result(res)
+            
             return {
                 "ok": True,
                 "format": "base64",
                 "mime": "image/png",
-                "data": out_bytes
+                "data": base64.b64encode(out_bytes).decode()
             }
         except Exception as e:
             logger.exception("enhance failed")
@@ -144,33 +165,35 @@ class HFSpacesService:
     def face_restore(self, image_bytes: bytes) -> Dict[str, Any]:
         try:
             if not image_bytes:
-                return {
-                    "ok": False,
-                    "code": "MISSING_FILE",
-                    "message": "image is required"
-                }
+                return {"ok": False, "code": "MISSING_FILE", "message": "image is required"}
+                
             if not self._face_client:
                 self._face_client = self._client(SPACE_FACE)
 
-            # CodeFormer Interface requires positional args in this order:
-            # [image(filepath), face_align, background_enhance, face_upsample, upscale, fidelity]
-            res = self._face_client.predict(
-                api_name="/predict",
-                inputs=[
-                    handle_file(io.BytesIO(image_bytes)),
-                    True,  # Pre_Face_Align
-                    True,  # Background_Enhance
-                    True,  # Face_Upsample
-                    2,  # Rescaling_Factor (up to 4)
-                    0.5,  # Codeformer_Fidelity (0=quality,1=identity)
-                ],
-            )
+            # Create temporary file for CodeFormer
+            tmp_path = _img_bytes_to_tempfile(image_bytes, ".png")
+            try:
+                # sczhou/CodeFormer uses positional arguments, not inputs parameter
+                res = self._face_client.predict(
+                    handle_file(tmp_path),  # image
+                    True,   # face_align
+                    True,   # background_enhance
+                    True,   # face_upsample
+                    2,      # upscale factor
+                    0.5,    # codeformer_fidelity
+                    api_name="/predict"
+                )
+            finally:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                    
             out_bytes = _to_bytes_from_result(res)
+            
             return {
                 "ok": True,
                 "format": "base64",
                 "mime": "image/png",
-                "data": out_bytes
+                "data": base64.b64encode(out_bytes).decode()
             }
         except Exception as e:
             logger.exception("face_restore failed")
@@ -180,19 +203,20 @@ class HFSpacesService:
         return {
             "background_removal": {
                 "space": SPACE_BG,
-                "api_name": self._bg_api_name or "/image"
+                "api_name": "/image",
+                "configured": True
             },
-            "enhance": {
+            "enhancement": {
                 "space": SPACE_ENH,
-                "api_name": "/predict"
+                "api_name": "/process",
+                "configured": True
             },
             "face_restoration": {
                 "space": SPACE_FACE,
-                "api_name": "/predict"
-            },
-            "uses_hf_token": bool(HF_TOKEN),
+                "api_name": "/predict",
+                "configured": True
+            }
         }
-
 
 # Global instance
 hf_service = HFSpacesService()
