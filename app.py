@@ -293,6 +293,12 @@ def generate_image():
         if not user_data:
             return jsonify({'error': 'Authentication required'}), 401
         
+        # Ensure user exists in database before proceeding
+        user_id = user_data.get('user_id', 'demo_user')
+        if user_id:
+            from auth_service import create_user_if_not_exists
+            create_user_if_not_exists(user_data)
+        
         # Check if user has sufficient credits (2 credits per generation)
         if user_data.get('credits', 0) < 2:
             return jsonify({'error': 'Insufficient credits. You need at least 2 credits to generate an image.'}), 402
