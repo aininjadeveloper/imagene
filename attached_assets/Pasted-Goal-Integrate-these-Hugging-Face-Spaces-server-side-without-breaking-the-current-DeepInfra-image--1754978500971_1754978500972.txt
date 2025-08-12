@@ -1,0 +1,350 @@
+Goal
+Integrate these Hugging Face Spaces (server-side) without breaking the current DeepInfra image generation:
+
+Background Removal → not-lain/background-removal
+
+Enhance/Transform → finegrain/finegrain-image-enhancer
+
+Face Restoration → sczhou/CodeFormer
+
+Use Gradio Client for all three. Keep existing DeepInfra routes unchanged. Maintain current auth & credit deduction behavior.
+
+1) Dependencies
+Update requirements.txt (add if missing, keep others as-is):
+
+shell
+Copy
+Edit
+gradio_client>=0.16.0
+requests>=2.32.0
+Pillow>=10.3.0
+Run once:
+
+nginx
+Copy
+Edit
+pip install -U gradio_client requests Pillow
+2) Environment variables (Replit Secrets or .env)
+Add (HF token is optional unless the Space is private/rate-limited):
+
+makefile
+Copy
+Edit
+# Hugging Face Spaces
+HF_SPACE_BG=not-lain/background-removal
+HF_SPACE_ENHANCE=finegrain/finegrain-image-enhancer
+HF_SPACE_FACE=sczhou/CodeFormer
+HF_TOKEN=
+
+# keep your existing DeepInfra vars exactly as they are (DO NOT change)
+# DEEPINFRA_TOKEN=...
+# MODEL_ID=...
+# SHARED_AUTH_SECRET=...
+3) Create/replace services/hf_spaces.py
+Replace the entire file with the code below.
+
+python
+Copy
+Edit
+# services/hf_spaces.py
+import os, io, logging, base64, requests, tempfile
+from typing import Any, Optional
+from PIL import Image
+from gradio_client import Client, handle_file
+
+logger = logging.getLogger(__name__)
+
+HF_TOKEN = os.getenv("HF_TOKEN") or None
+SPACE_BG = os.getenv("HF_SPACE_BG", "not-lain/background-removal")
+SPACE_ENH = os.getenv("HF_SPACE_ENHANCE", "finegrain/finegrain-image-enhancer")
+SPACE_FACE = os.getenv("HF_SPACE_FACE", "sczhou/CodeFormer")
+
+MAX_UPLOAD_MB = 15
+ALLOWED_MIME = {"image/png", "image/jpeg", "image/jpg", "image/webp"}
+
+def _img_bytes_to_tempfile(img_bytes: bytes, preferred_ext: str = ".png") -> str:
+    """Write bytes to a NamedTemporaryFile and return its path."""
+    # Try to detect format
+    ext = preferred_ext
+    try:
+        img = Image.open(io.BytesIO(img_bytes))
+        fmt = (img.format or "").lower()
+        if fmt in {"png", "jpeg", "jpg", "webp"}:
+            ext = "." + ("jpg" if fmt == "jpeg" else fmt)
+    except Exception:
+        pass
+    f = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
+    f.write(img_bytes)
+    f.flush()
+    f.close()
+    return f.name
+
+def _to_bytes_from_result(result: Any) -> bytes:
+    """
+    Accepts typical Gradio result variants (URL, local path, dict with path/url,
+    PIL.Image, or list/tuple of those) and returns image bytes.
+    """
+    def _fetch(u: str) -> bytes:
+        if isinstance(u, dict):
+            u = u.get("url") or u.get("path") or ""
+        if u.startswith("http"):
+            r = requests.get(u, timeout=120)
+            r.raise_for_status()
+            return r.content
+        if os.path.exists(u):
+            with open(u, "rb") as f:
+                return f.read()
+        raise ValueError(f"Unrecognized output reference: {u!r}")
+
+    # Unwrap lists/tuples (pick last non-empty)
+    if isinstance(result, (list, tuple)) and result:
+        for x in reversed(result):
+            if x:
+                result = x
+                break
+
+    if isinstance(result, (str, dict)):
+        return _fetch(result)
+
+    if isinstance(result, Image.Image):
+        buf = io.BytesIO()
+        result.save(buf, format="PNG")
+        return buf.getvalue()
+
+    # Some objects may have .url or .path
+    url = getattr(result, "url", None) or getattr(result, "path", None)
+    if url:
+        return _fetch(url)
+
+    raise ValueError("Could not extract image bytes from Space response")
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+def _client(space_id: str) -> Client:
+    return Client(space_id, hf_token=HF_TOKEN) if HF_TOKEN else Client(space_id)
+
+def _validate_image_bytes(image_bytes: Optional[bytes]) -> Optional[dict]:
+    if not image_bytes:
+        return {"ok": False, "code": "MISSING_FILE", "message": "image is required"}
+    if len(image_bytes) > MAX_UPLOAD_MB * 1024 * 1024:
+        return {"ok": False, "code": "FILE_TOO_LARGE", "message": f"image must be ≤ {MAX_UPLOAD_MB} MB"}
+    return None
+
+class HFSpacesService:
+    """
+    Thin wrappers around three Spaces, returning unified JSON:
+    { ok, format: "base64", mime, data }
+    On failure: { ok:false, code, message }
+    """
+    def __init__(self):
+        self._bg = None
+        self._enh = None
+        self._face = None
+        self._bg_api_name = "/image"  # this Space exposes /image for uploads
+
+    # ---- Background Removal (not-lain/background-removal) ----
+    def remove_bg(self, image_bytes: bytes) -> dict:
+        v = _validate_image_bytes(image_bytes)
+        if v: return v
+        try:
+            if not self._bg:
+                self._bg = _client(SPACE_BG)
+            # this Space expects api_name="/image" and kwarg "image"
+            tmp = _img_bytes_to_tempfile(image_bytes, ".png")
+            res = self._bg.predict(api_name="/image", image=handle_file(tmp))
+            # result commonly is [processed_png, original]; take the first
+            if isinstance(res, (list, tuple)) and res:
+                res = res[0]
+            out = _to_bytes_from_result(res)
+            return {"ok": True, "format": "base64", "mime": "image/png", "data": _b64(out)}
+        except Exception as e:
+            logger.exception("remove_bg failed")
+            return {"ok": False, "code": "SPACE_ERROR", "message": str(e)}
+
+    # ---- Enhance / Transform (finegrain/finegrain-image-enhancer) ----
+    def enhance(self, image_bytes: bytes) -> dict:
+        v = _validate_image_bytes(image_bytes)
+        if v: return v
+        try:
+            if not self._enh:
+                self._enh = _client(SPACE_ENH)
+            tmp = _img_bytes_to_tempfile(image_bytes, ".png")
+            # This Blocks app exposes process(input_image, ...) -> /predict with kw 'input_image'
+            try:
+                res = self._enh.predict(api_name="/predict", input_image=handle_file(tmp))
+            except Exception:
+                # Some rebuilds rename input; try 'image' as a fallback
+                res = self._enh.predict(api_name="/predict", image=handle_file(tmp))
+            # Often returns [before, after]; pick the last non-empty
+            if isinstance(res, (list, tuple)) and res:
+                res = res[-1]
+            out = _to_bytes_from_result(res)
+            return {"ok": True, "format": "base64", "mime": "image/png", "data": _b64(out)}
+        except Exception as e:
+            logger.exception("enhance failed")
+            return {"ok": False, "code": "SPACE_ERROR", "message": str(e)}
+
+    # ---- Face Restoration (sczhou/CodeFormer) ----
+    def face_restore(self, image_bytes: bytes) -> dict:
+        v = _validate_image_bytes(image_bytes)
+        if v: return v
+        try:
+            if not self._face:
+                self._face = _client(SPACE_FACE)
+            tmp = _img_bytes_to_tempfile(image_bytes, ".png")
+            # CodeFormer interface typically: [img, face_align, bg_enhance, face_upsample, scale, fidelity]
+            # Use reasonable defaults: True, True, True, 2x, 0.5 fidelity
+            res = self._face.predict(
+                api_name="/predict",
+                inputs=[
+                    handle_file(tmp),
+                    True,   # Pre_Face_Align
+                    True,   # Background_Enhance
+                    True,   # Face_Upsample
+                    2,      # Rescaling_Factor  (2..4)
+                    0.5,    # Codeformer_Fidelity (0=quality .. 1=identity)
+                ],
+            )
+            out = _to_bytes_from_result(res)
+            return {"ok": True, "format": "base64", "mime": "image/png", "data": _b64(out)}
+        except Exception as e:
+            logger.exception("face_restore failed")
+            return {"ok": False, "code": "SPACE_ERROR", "message": str(e)}
+
+    # ---- Status (for quick debugging) ----
+    def status(self) -> dict:
+        return {
+            "background_removal": {"space": SPACE_BG, "api_name": "/image"},
+            "enhance": {"space": SPACE_ENH, "api_name": "/predict"},
+            "face_restoration": {"space": SPACE_FACE, "api_name": "/predict"},
+            "uses_hf_token": bool(HF_TOKEN),
+            "max_upload_mb": MAX_UPLOAD_MB,
+        }
+
+# Singleton
+hf_service = HFSpacesService()
+4) Wire routes (don’t touch DeepInfra routes)
+A. Flask example (adjust import/paths to your app; keep your auth/credits decorators)
+
+python
+Copy
+Edit
+# app.py or routes.py
+from flask import request, jsonify
+from services.hf_spaces import hf_service
+
+def b64json(payload: dict, status=200):
+    return jsonify(payload), status
+
+@app.get("/hf-status")
+def hf_status():
+    return b64json(hf_service.status())
+
+@app.post("/api/remove-bg")
+@require_auth
+def route_remove_bg():
+    f = request.files.get("image")
+    if not f:
+        return b64json({"ok": False, "code": "MISSING_FILE", "message": "image is required (png/jpg/webp)"}, 400)
+    out = hf_service.remove_bg(f.read())
+    if not out.get("ok"):
+        return b64json(out, 503 if out.get("code") == "SPACE_ERROR" else 400)
+    # deduct_credits(user, cost=2)  # keep your existing logic if applicable
+    return b64json(out)
+
+@app.post("/api/transform")
+@require_auth
+def route_enhance():
+    f = request.files.get("image")
+    if not f:
+        return b64json({"ok": False, "code": "MISSING_FILE", "message": "image is required (png/jpg/webp)"}, 400)
+    out = hf_service.enhance(f.read())
+    if not out.get("ok"):
+        return b64json(out, 503 if out.get("code") == "SPACE_ERROR" else 400)
+    # deduct_credits(user, cost=2)
+    return b64json(out)
+
+@app.post("/api/face-restore")
+@require_auth
+def route_face_restore():
+    f = request.files.get("image")
+    if not f:
+        return b64json({"ok": False, "code": "MISSING_FILE", "message": "image is required (png/jpg/webp)"}, 400)
+    out = hf_service.face_restore(f.read())
+    if not out.get("ok"):
+        return b64json(out, 503 if out.get("code") == "SPACE_ERROR" else 400)
+    # deduct_credits(user, cost=2)
+    return b64json(out)
+B. FastAPI example (if your project uses FastAPI)
+
+python
+Copy
+Edit
+# main.py or routes.py
+from fastapi import FastAPI, File, UploadFile, Depends, HTTPException
+from fastapi.responses import JSONResponse
+from services.hf_spaces import hf_service
+
+app = FastAPI()
+
+@app.get("/hf-status")
+def hf_status():
+    return JSONResponse(hf_service.status())
+
+@app.post("/api/remove-bg")
+def remove_bg(image: UploadFile = File(...), user=Depends(require_auth_dep)):
+    data = image.file.read()
+    out = hf_service.remove_bg(data)
+    if not out.get("ok"):
+        raise HTTPException(status_code=503 if out.get("code")=="SPACE_ERROR" else 400, detail=out)
+    # deduct_credits(user, cost=2)
+    return JSONResponse(out)
+
+@app.post("/api/transform")
+def transform(image: UploadFile = File(...), user=Depends(require_auth_dep)):
+    data = image.file.read()
+    out = hf_service.enhance(data)
+    if not out.get("ok"):
+        raise HTTPException(status_code=503 if out.get("code")=="SPACE_ERROR" else 400, detail=out)
+    # deduct_credits(user, cost=2)
+    return JSONResponse(out)
+
+@app.post("/api/face-restore")
+def face_restore(image: UploadFile = File(...), user=Depends(require_auth_dep)):
+    data = image.file.read()
+    out = hf_service.face_restore(data)
+    if not out.get("ok"):
+        raise HTTPException(status_code=503 if out.get("code")=="SPACE_ERROR" else 400, detail=out)
+    # deduct_credits(user, cost=2)
+    return JSONResponse(out)
+Keep your existing DeepInfra text→image routes unchanged (do not modify or delete them).
+
+5) Quick smoke tests
+After restarting the server:
+
+bash
+Copy
+Edit
+# status
+curl -s https://<your-app>/hf-status | jq
+
+# background removal (returns base64 PNG with alpha)
+curl -s -F image=@input.png https://<your-app>/api/remove-bg | jq -r .ok
+
+# enhance/transform
+curl -s -F image=@input.jpg https://<your-app>/api/transform | jq -r .ok
+
+# face restore
+curl -s -F image=@portrait.jpg https://<your-app>/api/face-restore | jq -r .ok
+Expected: "ok": true for each, with "format":"base64" and "mime":"image/png" (PNG to preserve transparency where relevant).
+On Space errors (sleeping/queue), you’ll get { ok:false, code:"SPACE_ERROR", message:"..." } without crashing or deducting credits.
+
+6) Notes
+All HF calls are server-side; never expose HF_TOKEN in the browser.
+
+We intentionally don’t alter any DeepInfra logic—your normal image generation stays the same.
+
+If a Space changes its arg names, enhance() already tries both input_image and image.
+
+To tweak CodeFormer settings later, adjust the positional list in face_restore().
