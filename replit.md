@@ -9,7 +9,17 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## HuggingFace Spaces Integration (LATEST - August 2025)
+## JWT Authentication Integration (LATEST - August 2025)
+- **✅ HS256 Shared Secret Authentication** - Secure JWT token validation using shared secret between main site and ImageGene
+- **✅ Production-Ready Security** - Proper token validation with audience, issuer, and expiration checks
+- **✅ Backward Compatibility** - Maintains existing session-based authentication while adding JWT support
+- **✅ Protected API Endpoints** - /api/auth/status and /api/auth/user endpoints for JWT authentication testing
+- **✅ Integration Documentation** - Complete examples for Node.js and Python main site integration
+- **✅ Test Scripts** - Comprehensive JWT token generation and testing utilities included
+- **✅ Environment Configuration** - Updated .env.template with JWT configuration requirements
+- **✅ Error Handling** - Proper error responses for expired, invalid, and missing JWT tokens
+
+## HuggingFace Spaces Integration (COMPLETED - August 2025)
 - **✅ 3 HF Spaces Integration COMPLETE** - Background removal, image enhancement, and face restoration via Gradio Client
 - **✅ Production Spaces** - not-lain/background-removal, finegrain/finegrain-image-enhancer, sczhou/CodeFormer
 - **✅ Robust Error Handling** - Comprehensive error handling with specific API failure messages and proper HTTP codes
