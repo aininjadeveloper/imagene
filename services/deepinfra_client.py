@@ -239,7 +239,7 @@ class DeepInfraClient:
     def remove_bg(self, image_bytes: bytes) -> bytes:
         """Remove background using RMBG"""
         if not self.rmbg_endpoint:
-            raise DeepInfraError("RMBG_ENDPOINT not configured", 503, missing_env=True)
+            raise DeepInfraError("RMBG_ENDPOINT not configured", 503)
         
         image_bytes = self._validate_image_bytes(image_bytes)
         url = f"{self.base_url}/inference/{self.rmbg_endpoint}"
@@ -273,7 +273,7 @@ class DeepInfraClient:
     def upscale(self, image_bytes: bytes, scale: int = 4) -> bytes:
         """Upscale image using Real-ESRGAN"""
         if not self.esrgan_endpoint:
-            raise DeepInfraError("ESRGAN_ENDPOINT not configured", 503, missing_env=True)
+            raise DeepInfraError("ESRGAN_ENDPOINT not configured", 503)
         
         image_bytes = self._validate_image_bytes(image_bytes)
         
@@ -315,7 +315,7 @@ class DeepInfraClient:
     def face_restore(self, image_bytes: bytes) -> bytes:
         """Restore faces using GFPGAN"""
         if not self.gfpgan_endpoint:
-            raise DeepInfraError("GFPGAN_ENDPOINT not configured", 503, missing_env=True)
+            raise DeepInfraError("GFPGAN_ENDPOINT not configured", 503)
         
         image_bytes = self._validate_image_bytes(image_bytes)
         url = f"{self.base_url}/inference/{self.gfpgan_endpoint}"

@@ -1,5 +1,6 @@
 import uuid
 import os
+import base64
 import logging
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for
@@ -691,194 +692,9 @@ def tools():
                          user=user_data)
 
 # New AI Processing Routes
-@app.route('/api/img2img', methods=['POST'])
-@require_auth
-def api_img2img():
-    """Image-to-image transformation using HuggingFace Spaces"""
-    start_time = time.time()
-    
-    try:
-        if 'image' not in request.files:
-            return jsonify({'error': 'No image file provided'}), 400
-        
-        image_file = request.files['image']
-        prompt = request.form.get('prompt', '')
-        strength = float(request.form.get('strength', 0.7))
-        
-        if not prompt:
-            return jsonify({'error': 'Prompt is required'}), 400
-        
-        if not (0.1 <= strength <= 0.9):
-            return jsonify({'error': 'Strength must be between 0.1 and 0.9'}), 400
-        
-        # Check credits
-        user_data = session.get('user_data', {})
-        credits_needed = 2  # Standard cost for img2img
-        
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
-        
-        # Convert to PNG bytes
-        img_bytes = to_png_bytes(image_file)
-        
-        # Get original dimensions for metadata
-        orig_w, orig_h = dims(img_bytes)
-        input_hash = sha256_bytes(img_bytes)
-        
-        # Perform img2img transformation using dual-provider system
-        result_bytes, provider_info = do_img2img(img_bytes, prompt, strength)
-        
-        # Validate transformation occurred
-        assert_changed(img_bytes, result_bytes)
-        
-        # Save result
-        output_url = save_static(result_bytes)
-        
-        # Get output metadata
-        new_w, new_h = dims(result_bytes)
-        output_hash = sha256_bytes(result_bytes)
-        duration_ms = int((time.time() - start_time) * 1000)
-        
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
-        
-        return jsonify({
-            'success': True,
-            'output_url': output_url,
-            'image_url': output_url,  # Keep backward compatibility
-            'filename': output_url.split('/')[-1],
-            'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
-            'meta': {
-                'provider_primary': 'deepinfra',
-                'provider_used': provider_info['provider_used'],
-                'model_or_space': provider_info['model_or_space'],
-                'orig_w': orig_w,
-                'orig_h': orig_h,
-                'new_w': new_w,
-                'new_h': new_h,
-                'input_sha256': input_hash,
-                'output_sha256': output_hash,
-                'duration_ms': duration_ms
-            }
-        })
-        
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 422
-    except Exception as e:
-        logging.error(f"Img2img API error: {e}")
-        if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
-            return jsonify({
-                'error': 'Space is currently unavailable. Please try again in a moment.',
-                'space_id': os.environ.get('SPACE_IMG2IMG'),
-                'detail': str(e)
-            }), 503
-        return jsonify({
-            'error': f'Image transformation failed: {str(e)[:300]}'
-        }), 500
+# Legacy img2img endpoint removed - replaced with /api/transform
 
-@app.route('/api/inpaint', methods=['POST'])
-@require_auth
-def api_inpaint():
-    """Inpaint image using mask with HuggingFace Spaces"""
-    start_time = time.time()
-    
-    try:
-        if 'image' not in request.files or 'mask' not in request.files:
-            return jsonify({'error': 'Both image and mask files required'}), 400
-        
-        image_file = request.files['image']
-        mask_file = request.files['mask']
-        prompt = request.form.get('prompt', '')
-        
-        if not prompt:
-            return jsonify({'error': 'Prompt is required'}), 400
-        
-        # Check credits
-        user_data = session.get('user_data', {})
-        credits_needed = 3  # Higher cost for inpainting
-        
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
-        
-        # Convert to PNG bytes
-        img_bytes = to_png_bytes(image_file)
-        mask_bytes = to_png_bytes(mask_file)
-        
-        # Get original dimensions for metadata
-        orig_w, orig_h = dims(img_bytes)
-        input_hash = sha256_bytes(img_bytes)
-        
-        # Perform inpainting using dual-provider system
-        result_bytes, provider_info = do_inpaint(img_bytes, mask_bytes, prompt)
-        
-        # Validate mask was respected
-        assert_mask_respected(img_bytes, result_bytes, mask_bytes)
-        
-        # Save result
-        output_url = save_static(result_bytes)
-        
-        # Get output metadata
-        new_w, new_h = dims(result_bytes)
-        output_hash = sha256_bytes(result_bytes)
-        duration_ms = int((time.time() - start_time) * 1000)
-        
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
-        
-        return jsonify({
-            'success': True,
-            'output_url': output_url,
-            'image_url': output_url,  # Keep backward compatibility
-            'filename': output_url.split('/')[-1],
-            'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
-            'meta': {
-                'provider_primary': 'deepinfra',
-                'provider_used': provider_info['provider_used'],
-                'model_or_space': provider_info['model_or_space'],
-                'orig_w': orig_w,
-                'orig_h': orig_h,
-                'new_w': new_w,
-                'new_h': new_h,
-                'input_sha256': input_hash,
-                'output_sha256': output_hash,
-                'duration_ms': duration_ms
-            }
-        })
-        
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 422
-    except Exception as e:
-        logging.error(f"Inpaint API error: {e}")
-        
-        # Handle HF API specific errors with user-friendly messages
-        error_msg = str(e)
-        if 'loading' in error_msg or 'unavailable' in error_msg:
-            return jsonify({
-                'error': 'The AI inpainting service is currently starting up. Please try again in a moment.',
-                'retry': True
-            }), 503
-        elif 'Authentication failed' in error_msg:
-            return jsonify({
-                'error': 'Authentication issue with AI service. Please contact support.',
-                'retry': False
-            }), 401
-        elif 'Rate limit' in error_msg:
-            return jsonify({
-                'error': 'AI inpainting service is busy. Please try again in a moment.',
-                'retry': True
-            }), 429
-        elif 'timeout' in error_msg.lower():
-            return jsonify({
-                'error': 'The inpainting request timed out. Please try again.',
-                'retry': True
-            }), 504
-        else:
-            return jsonify({
-                'error': 'Inpainting failed. Please try again or contact support.',
-                'retry': True
-            }), 500
+# Legacy inpaint endpoint removed - inpainting will be added to DeepInfra in future update
 
 @app.route('/api/outpaint', methods=['POST'])
 @require_auth
@@ -1085,48 +901,45 @@ def api_face_restore():
 
 @app.route('/api/health', methods=['GET'])
 def api_health():
-    """Check HuggingFace Spaces configuration"""
+    """Check DeepInfra configuration and health"""
+    from datetime import datetime
+    
     status = {
         'status': 'ok',
         'timestamp': datetime.utcnow().isoformat(),
-        'provider_mode': os.environ.get('PROVIDER_MODE', 'spaces'),
-        'spaces': {}
+        'provider_mode': 'deepinfra_only',
+        'deepinfra': {}
     }
     
-    # Check configured Spaces
-    spaces_config = {
-        'remove_bg': os.environ.get('SPACE_REMOVE_BG', 'not-lain/background-removal'),
-        'inpaint': os.environ.get('SPACE_INPAINT', 'not-lain/flux-inpainting'),
-        'enhance': os.environ.get('SPACE_ENHANCE', 'finegrain/finegrain-image-enhancer'),
-        'img2img': os.environ.get('SPACE_IMG2IMG', 'akhaliq/stable-diffusion-img2img'),
-        'text2img': os.environ.get('SPACE_TEXT2IMG', 'black-forest-labs/FLUX.1-schnell'),
-        'unblur': os.environ.get('SPACE_UNBLUR', 'sczhou/Real-ESRGAN'),
-        'face': os.environ.get('SPACE_FACE', 'akhaliq/GFPGAN')
+    # Check DeepInfra configuration
+    deepinfra_config = {
+        'token_configured': bool(os.getenv('DEEPINFRA_TOKEN')),
+        'sdxl_turbo_id': os.getenv('SDXL_TURBO_ID', 'stabilityai/sdxl-turbo'),
+        'transform_mode': os.getenv('TRANSFORM_MODE', 'turbo'),
+        'rmbg_endpoint': os.getenv('RMBG_ENDPOINT'),
+        'esrgan_endpoint': os.getenv('ESRGAN_ENDPOINT'),
+        'gfpgan_endpoint': os.getenv('GFPGAN_ENDPOINT'),
+        'sdxl_img2img_endpoint': os.getenv('SDXL_IMG2IMG_ENDPOINT', 'stability-ai/sdxl')
     }
     
-    for task, space_id in spaces_config.items():
-        if space_id:
-            status['spaces'][task] = {
-                'space_id': space_id,
-                'status': 'configured'
-            }
-        else:
-            status['spaces'][task] = {
-                'status': 'not_configured'
-            }
+    status['deepinfra'] = deepinfra_config
     
-    # Check if we still have any old HF endpoint references
-    old_endpoints = {
-        'HF_BG_ENDPOINT': os.environ.get('HF_BG_ENDPOINT'),
-        'HF_UPSCALE_ENDPOINT': os.environ.get('HF_UPSCALE_ENDPOINT'), 
-        'HF_FACE_ENDPOINT': os.environ.get('HF_FACE_ENDPOINT')
-    }
+    # Check for missing configuration
+    missing = []
+    if not deepinfra_config['token_configured']:
+        missing.append('DEEPINFRA_TOKEN')
+    if not deepinfra_config['rmbg_endpoint']:
+        missing.append('RMBG_ENDPOINT')
+    if not deepinfra_config['esrgan_endpoint']:
+        missing.append('ESRGAN_ENDPOINT')
+    if not deepinfra_config['gfpgan_endpoint']:
+        missing.append('GFPGAN_ENDPOINT')
     
-    configured_old = {k: v for k, v in old_endpoints.items() if v}
-    if configured_old:
-        status['deprecated_endpoints'] = {
-            'message': 'Old HF endpoint configuration detected - these are no longer used',
-            'endpoints': configured_old
+    if missing:
+        status['missing_configuration'] = {
+            'message': 'Some endpoints not configured',
+            'missing': missing,
+            'hint': 'Run python scripts/setup_keys.py to configure'
         }
     
     return jsonify(status)
