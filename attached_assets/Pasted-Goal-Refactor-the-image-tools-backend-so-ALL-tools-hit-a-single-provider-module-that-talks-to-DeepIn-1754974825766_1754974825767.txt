@@ -1,0 +1,149 @@
+Goal
+Refactor the image tools backend so ALL tools hit a single provider module that talks to DeepInfra’s OpenAI-compatible Images API. Keep UI, pricing, and credits exactly the same. Eliminate crashes via strong validation, size limits, timeouts, and friendly error JSON. We’ll keep the model you already use (e.g., SDXL-Turbo) and let it “do what it does best”.
+
+1) Environment & config
+Add/read these env vars (Replit → Secrets or .env):
+
+ini
+Copy
+Edit
+DEEPINFRA_TOKEN=<required: deepinfra api key>
+MODEL_ID=stabilityai/sdxl-turbo   # keep existing model unless already set
+SHARED_AUTH_SECRET=<must match main site JWT secret for HS256>
+Add a startup check: if DEEPINFRA_TOKEN or MODEL_ID missing, refuse to boot with a clear console message.
+
+2) Single provider module
+Create services/image_provider.py with one public function:
+
+python
+Copy
+Edit
+run_image_task(
+  task: Literal["text2img","transform","remove-bg","upscale","face-restore"],
+  prompt: str | None,
+  size: str | None,         # "WIDTHxHEIGHT" (default 1024x1024)
+  image_bytes: bytes | None,
+  mask_bytes: bytes | None, # optional; required for remove-bg
+  strength: float | None,   # 0..1, default 0.6 for transform
+  scale: int | None         # 2 or 4 for upscale (soft-fallback)
+) -> dict
+Behavior:
+
+Base URL: https://api.deepinfra.com/v1/openai/images
+
+Headers: Authorization: Bearer <DEEPINFRA_TOKEN>, Content-Type: application/json for JSON calls; for file uploads use multipart.
+
+text2img: call POST /generations with {model: MODEL_ID, prompt, size, n:1}.
+
+transform (img2img):
+
+Try POST /edits with {model: MODEL_ID, image, prompt, strength?, size?} (image as base64 or upload).
+
+If the API returns “edits not supported”, return a clean error with hint: “This model instance doesn’t support img2img. Try another prompt or switch model.”
+
+remove-bg: require mask_bytes and treat as inpaint-to-transparent via POST /edits (send image + mask, craft a neutral prompt like “fill masked area with transparency / preserve subject”). If edits not supported, respond with a friendly unsupported message; never crash.
+
+upscale: first try a regenerate-bigger path using POST /generations with the same prompt (if supplied) and larger size (e.g., 2× or 4×). If no prompt available, use a neutral prompt like “upscale photo, preserve details”. If generation path fails or is not appropriate, do a software fallback using PIL to resize (bicubic) server-side so the request still succeeds (include "software_upscale": true flag).
+
+face-restore: attempt POST /edits with the uploaded image and a restoration prompt (e.g., “restore facial details, natural skin tone, keep identity”). If edits unsupported, return a clear unsupported message.
+
+Return bytes on success. On any DeepInfra 4xx/5xx, return a structured error object (code, reason, truncated provider response) instead of raising.
+
+Provider hardening
+
+Max upload 15 MB, allowed types: png/jpg/jpeg/webp.
+
+size parser for "WxH" with caps at 2048×2048.
+
+Default size="1024x1024", default strength=0.6.
+
+Timeout 60s per outbound call; retry once on network error.
+
+Never log full tokens; log last 6 chars only.
+
+3) One unified API route
+Add one backend route POST /api/image-task (keep existing auth/credit middleware):
+
+Accept multipart/form-data or JSON with fields:
+
+tool ∈ {"text2img","transform","remove-bg","upscale","face-restore"}
+
+prompt?, size?, strength?, scale?, image? (file), mask? (file)
+
+Validate inputs:
+
+text2img → needs prompt.
+
+transform → needs image + prompt.
+
+remove-bg → needs image + mask (explicitly required).
+
+upscale → needs image; optional scale ∈ {2,4}.
+
+face-restore → needs image.
+
+Call run_image_task(...).
+
+On success: deduct credits; return:
+
+json
+Copy
+Edit
+{
+  "ok": true,
+  "format": "base64",
+  "data": "<base64-bytes>",
+  "mime": "image/png",
+  "flags": { "used_edits": true|false, "software_upscale": true|false }
+}
+(Use PNG for remove-bg to preserve alpha; JPG/PNG for others.)
+
+On failure: do not deduct credits; return:
+
+json
+Copy
+Edit
+{ "ok": false, "code": "<http_status_or_app_code>", "message": "human friendly", "hint": "what to try next" }
+4) Point all front-end buttons to the single route
+Make all four tiles call POST /api/image-task with tool set appropriately and correct fields.
+
+Keep UI identical; just swap endpoints under the hood.
+
+When the API returns ok:false with message/hint, show that text. No unhandled rejects.
+
+5) Remove old multi-provider code
+Delete/disable any Hugging Face/Spaces logic and any per-tool provider routers.
+
+Keep only services/image_provider.py.
+
+Ensure there are no raise paths that bubble to 500—always convert to the error JSON above.
+
+6) Diagnostics
+GET /status → JSON flags for has_token, has_model_id, max upload size, and whether edits were detected as supported (store a cached probe result the first time /edits is called).
+
+Per-request logs: route, user id/email (if available), tool, model id, latency, and token suffix (last 6 chars).
+
+7) Acceptance tests (must pass)
+Missing DEEPINFRA_TOKEN → app refuses to start with clear console message.
+
+text2img with prompt returns an image.
+
+transform with image+prompt:
+
+If edits supported → returns edited image.
+
+If not → returns { ok:false, message:"edits not supported", hint:"switch model or text2img" }.
+
+remove-bg with image+mask returns PNG with alpha when edits are supported; otherwise returns a friendly unsupported message.
+
+upscale with image:
+
+If regenerate-bigger works → returns larger image.
+
+If not → returns software-upscaled image with flags.software_upscale=true.
+
+face-restore returns either enhanced image (if edits work) or a friendly unsupported message.
+
+Errors never crash or 500; they return { ok:false, ... } and don’t deduct credits.
+
+Do not change UI visuals, credit math, or pricing—only the routing and resiliency.

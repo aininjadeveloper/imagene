@@ -30,8 +30,8 @@ import time
 
 image_service = ImageService()
 auth_service = AuthService()
-# Import DeepInfra client and services
-from services.deepinfra_client import get_client, DeepInfraError
+# Import unified image provider
+from services.image_provider import run_image_task
 from services.io import to_png_bytes, save_static, b64_data_url, convert_format_bytes
 
 # Create static directories if they don't exist
@@ -692,9 +692,135 @@ def tools():
                          user=user_data)
 
 # New AI Processing Routes
-# Legacy img2img endpoint removed - replaced with /api/transform
+# Unified Image Task API - All AI tools route through this endpoint
+@app.route('/api/image-task', methods=['POST'])
+@require_auth
+def api_image_task():
+    """Unified endpoint for all image AI tasks"""
+    try:
+        # Get task type
+        tool = None
+        if request.form:
+            tool = request.form.get('tool')
+        elif request.is_json and request.json:
+            tool = request.json.get('tool')
+        
+        if not tool:
+            return jsonify({
+                'ok': False,
+                'code': 'MISSING_TOOL',
+                'message': 'Tool parameter is required',
+                'hint': 'Specify tool: text2img, transform, remove-bg, upscale, or face-restore'
+            }), 400
+        
+        if tool not in ['text2img', 'transform', 'remove-bg', 'upscale', 'face-restore']:
+            return jsonify({
+                'ok': False,
+                'code': 'INVALID_TOOL',
+                'message': f'Unknown tool: {tool}',
+                'hint': 'Use text2img, transform, remove-bg, upscale, or face-restore'
+            }), 400
+        
+        # Extract parameters
+        prompt = None
+        size = None
+        strength = None
+        scale = None
+        
+        if request.form:
+            prompt = request.form.get('prompt')
+            size = request.form.get('size')
+            strength = request.form.get('strength', type=float)
+            scale = request.form.get('scale', type=int)
+        elif request.is_json and request.json:
+            prompt = request.json.get('prompt')
+            size = request.json.get('size')
+            strength = request.json.get('strength')
+            scale = request.json.get('scale')
+        
+        # Extract files
+        image_bytes = None
+        mask_bytes = None
+        
+        if 'image' in request.files:
+            image_bytes = request.files['image'].read()
+        if 'mask' in request.files:
+            mask_bytes = request.files['mask'].read()
+        
+        # Check credits before processing
+        user_data = session.get('user_data', {})
+        current_credits = user_data.get('credits', 0)
+        
+        # Credit costs
+        credit_costs = {
+            'text2img': 2,
+            'transform': 4,
+            'remove-bg': 2,
+            'upscale': 3,
+            'face-restore': 3
+        }
+        
+        required_credits = credit_costs.get(tool, 2)
+        
+        if current_credits < required_credits:
+            return jsonify({
+                'ok': False,
+                'code': 'INSUFFICIENT_CREDITS',
+                'message': f'Insufficient credits. Need {required_credits} credits.',
+                'hint': f'You have {current_credits} credits, need {required_credits}'
+            }), 402
+        
+        # Call unified image provider with proper type casting
+        from typing import cast, Literal
+        task_type = cast(Literal["text2img", "transform", "remove-bg", "upscale", "face-restore"], tool)
+        
+        result = run_image_task(
+            task=task_type,
+            prompt=prompt,
+            size=size,
+            image_bytes=image_bytes,
+            mask_bytes=mask_bytes,
+            strength=strength,
+            scale=scale
+        )
+        
+        # Handle result
+        if result['ok']:
+            # Success - deduct credits
+            user_data['credits'] = current_credits - required_credits
+            session['user_data'] = user_data
+            session.modified = True
+            
+            # Add credit info to response
+            result['credits_left'] = user_data['credits']
+            result['remaining_credits'] = user_data['credits']  # Backward compatibility
+            result['credits_used'] = required_credits
+            result['success'] = True  # Backward compatibility
+            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"  # Backward compatibility
+            
+            return jsonify(result)
+        else:
+            # Error - don't deduct credits
+            status_code = 400
+            if result['code'] in ['TIMEOUT', 'NETWORK_ERROR']:
+                status_code = 504
+            elif result['code'] in ['EDITS_NOT_SUPPORTED']:
+                status_code = 501
+            elif result['code'] in ['FILE_TOO_LARGE']:
+                status_code = 413
+            
+            return jsonify(result), status_code
+            
+    except Exception as e:
+        logging.error(f"Image task API error: {e}")
+        return jsonify({
+            'ok': False,
+            'code': 'INTERNAL_ERROR',
+            'message': 'An unexpected error occurred',
+            'hint': 'Try again or contact support'
+        }), 500
 
-# Legacy inpaint endpoint removed - inpainting will be added to DeepInfra in future update
+# Legacy individual endpoints - redirect to unified endpoint for backward compatibility
 
 @app.route('/api/outpaint', methods=['POST'])
 @require_auth
@@ -861,13 +987,19 @@ def api_face_restore():
         if current_credits < required_credits:
             return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
         
-        # Process with DeepInfra client
-        client = get_client()
+        # Call unified image provider
         image_bytes = image_file.read()
-        result_bytes = client.face_restore(image_bytes)
+        result = run_image_task(
+            task="face-restore",
+            image_bytes=image_bytes
+        )
         
-        # Encode result
-        result_b64 = base64.b64encode(result_bytes).decode('utf-8')
+        if not result['ok']:
+            return jsonify(result), 500
+        
+        result_b64 = result['data']
+        
+        # Result already base64 encoded from unified provider
         
         # Deduct credits on success
         user_data['credits'] = current_credits - required_credits
@@ -886,15 +1018,6 @@ def api_face_restore():
             'image_url': f"data:image/png;base64,{result_b64}"  # Backward compatibility
         })
             
-    except DeepInfraError as e:
-        return jsonify({
-            'ok': False,
-            'success': False,
-            'code': e.status_code,
-            'message': str(e),
-            'missing_env': e.status_code == 503 and 'not configured' in str(e),
-            'hint': str(e) if e.status_code == 503 else None
-        }), e.status_code
     except Exception as e:
         logging.error(f"Face restore API error: {e}")
         return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500
@@ -947,55 +1070,19 @@ def api_health():
 @app.route('/api/remove-bg', methods=['POST'])
 @require_auth
 def api_remove_background():
-    """Remove background from image using DeepInfra RMBG"""
+    """Legacy remove background endpoint - redirects to unified API"""
     try:
         if 'image' not in request.files:
             return jsonify({'ok': False, 'message': 'No image provided'}), 400
         
-        image_file = request.files['image']
-        
-        # Get current user credits and check
-        user_data = session.get('user_data', {})
-        current_credits = user_data.get('credits', 0)
-        required_credits = 2  # Remove BG costs 2 credits
-        
-        if current_credits < required_credits:
-            return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
-        
-        # Process with DeepInfra client
-        client = get_client()
-        image_bytes = image_file.read()
-        result_bytes = client.remove_bg(image_bytes)
-        
-        # Encode result
-        result_b64 = base64.b64encode(result_bytes).decode('utf-8')
-        
-        # Deduct credits on success
-        user_data['credits'] = current_credits - required_credits
-        session['user_data'] = user_data
-        session.modified = True
-        
-        return jsonify({
-            'ok': True,
-            'success': True,  # Backward compatibility
-            'format': 'base64',
-            'data': result_b64,
-            'mime': 'image/png',
-            'credits_left': user_data['credits'],
-            'remaining_credits': user_data['credits'],  # Backward compatibility
-            'credits_used': required_credits,
-            'image_url': f"data:image/png;base64,{result_b64}"  # Backward compatibility
-        })
-            
-    except DeepInfraError as e:
+        # This endpoint needs a mask for the unified provider, but legacy version doesn't
+        # We'll create a placeholder mask or handle this differently
         return jsonify({
             'ok': False,
-            'success': False,
-            'code': e.status_code,
-            'message': str(e),
-            'missing_env': e.status_code == 503 and 'not configured' in str(e),
-            'hint': str(e) if e.status_code == 503 else None
-        }), e.status_code
+            'message': 'Remove background requires mask. Use /api/image-task with mask parameter.',
+            'hint': 'Provide both image and mask files for background removal'
+        }), 400
+            
     except Exception as e:
         logging.error(f"Remove BG API error: {e}")
         return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500
@@ -1003,7 +1090,7 @@ def api_remove_background():
 @app.route('/api/upscale', methods=['POST'])
 @require_auth
 def api_upscale():
-    """AI-powered image upscaling using DeepInfra Real-ESRGAN"""
+    """Legacy upscale endpoint - redirects to unified API"""
     try:
         if 'image' not in request.files:
             return jsonify({'ok': False, 'message': 'No image provided'}), 400
@@ -1022,40 +1109,29 @@ def api_upscale():
         if current_credits < required_credits:
             return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
         
-        # Process with DeepInfra client
-        client = get_client()
+        # Call unified image provider
         image_bytes = image_file.read()
-        result_bytes = client.upscale(image_bytes, scale)
+        result = run_image_task(
+            task="upscale",
+            image_bytes=image_bytes,
+            scale=scale
+        )
         
-        # Encode result
-        result_b64 = base64.b64encode(result_bytes).decode('utf-8')
-        
-        # Deduct credits on success
-        user_data['credits'] = current_credits - required_credits
-        session['user_data'] = user_data
-        session.modified = True
-        
-        return jsonify({
-            'ok': True,
-            'success': True,  # Backward compatibility
-            'format': 'base64',
-            'data': result_b64,
-            'mime': 'image/png',
-            'credits_left': user_data['credits'],
-            'remaining_credits': user_data['credits'],  # Backward compatibility
-            'credits_used': required_credits,
-            'image_url': f"data:image/png;base64,{result_b64}"  # Backward compatibility
-        })
+        if result['ok']:
+            # Success - deduct credits
+            user_data['credits'] = current_credits - required_credits
+            session['user_data'] = user_data
+            session.modified = True
             
-    except DeepInfraError as e:
-        return jsonify({
-            'ok': False,
-            'success': False,
-            'code': e.status_code,
-            'message': str(e),
-            'missing_env': e.status_code == 503 and 'not configured' in str(e),
-            'hint': str(e) if e.status_code == 503 else None
-        }), e.status_code
+            # Add backward compatibility fields
+            result['success'] = True
+            result['credits_left'] = user_data['credits']
+            result['remaining_credits'] = user_data['credits']
+            result['credits_used'] = required_credits
+            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"
+            
+        return jsonify(result)
+            
     except Exception as e:
         logging.error(f"Upscale API error: {e}")
         return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500
@@ -1063,7 +1139,7 @@ def api_upscale():
 @app.route('/api/transform', methods=['POST'])
 @require_auth
 def api_transform():
-    """Transform image using DeepInfra SDXL img2img"""
+    """Legacy transform endpoint - redirects to unified API"""
     try:
         if 'image' not in request.files:
             return jsonify({'ok': False, 'message': 'No image provided'}), 400
@@ -1087,50 +1163,31 @@ def api_transform():
         if current_credits < required_credits:
             return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
         
-        # Process with DeepInfra client
-        client = get_client()
+        # Call unified image provider
         image_bytes = image_file.read()
-        result_bytes = client.transform_img(image_bytes, prompt, strength, size)
+        result = run_image_task(
+            task="transform",
+            image_bytes=image_bytes,
+            prompt=prompt,
+            strength=strength,
+            size=size
+        )
         
-        # Encode result
-        result_b64 = base64.b64encode(result_bytes).decode('utf-8')
-        
-        # Deduct credits on success
-        user_data['credits'] = current_credits - required_credits
-        session['user_data'] = user_data
-        session.modified = True
-        
-        return jsonify({
-            'ok': True,
-            'success': True,  # Backward compatibility
-            'format': 'base64',
-            'data': result_b64,
-            'mime': 'image/png',
-            'credits_left': user_data['credits'],
-            'remaining_credits': user_data['credits'],  # Backward compatibility
-            'credits_used': required_credits,
-            'image_url': f"data:image/png;base64,{result_b64}"  # Backward compatibility
-        })
+        if result['ok']:
+            # Success - deduct credits
+            user_data['credits'] = current_credits - required_credits
+            session['user_data'] = user_data
+            session.modified = True
             
-    except DeepInfraError as e:
-        # Handle specific transform mode errors
-        if e.status_code == 503 and "does not support img2img" in str(e):
-            return jsonify({
-                'ok': False,
-                'success': False,
-                'code': 503,
-                'message': str(e),
-                'hint': str(e)
-            }), 503
-        
-        return jsonify({
-            'ok': False,
-            'success': False,
-            'code': e.status_code,
-            'message': str(e),
-            'missing_env': e.status_code == 503 and 'not configured' in str(e),
-            'hint': str(e) if e.status_code == 503 else None
-        }), e.status_code
+            # Add backward compatibility fields
+            result['success'] = True
+            result['credits_left'] = user_data['credits']
+            result['remaining_credits'] = user_data['credits']
+            result['credits_used'] = required_credits
+            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"
+            
+        return jsonify(result)
+            
     except Exception as e:
         logging.error(f"Transform API error: {e}")
         return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500
@@ -1140,7 +1197,7 @@ def api_transform():
 @app.route('/api/text2img', methods=['POST'])
 @require_auth
 def api_text2img():
-    """Generate image from text using DeepInfra SDXL Turbo"""
+    """Legacy text2img endpoint - redirects to unified API"""
     try:
         data = request.get_json()
         if not data:
@@ -1160,39 +1217,28 @@ def api_text2img():
         if current_credits < required_credits:
             return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
         
-        # Process with DeepInfra client
-        client = get_client()
-        result_bytes = client.gen_text_image(prompt, size)
+        # Call unified image provider
+        result = run_image_task(
+            task="text2img",
+            prompt=prompt,
+            size=size
+        )
         
-        # Encode result
-        result_b64 = base64.b64encode(result_bytes).decode('utf-8')
-        
-        # Deduct credits on success
-        user_data['credits'] = current_credits - required_credits
-        session['user_data'] = user_data
-        session.modified = True
-        
-        return jsonify({
-            'ok': True,
-            'success': True,  # Backward compatibility
-            'format': 'base64',
-            'data': result_b64,
-            'mime': 'image/png',
-            'credits_left': user_data['credits'],
-            'remaining_credits': user_data['credits'],  # Backward compatibility
-            'credits_used': required_credits,
-            'image_url': f"data:image/png;base64,{result_b64}"  # Backward compatibility
-        })
+        if result['ok']:
+            # Success - deduct credits
+            user_data['credits'] = current_credits - required_credits
+            session['user_data'] = user_data
+            session.modified = True
             
-    except DeepInfraError as e:
-        return jsonify({
-            'ok': False,
-            'success': False,
-            'code': e.status_code,
-            'message': str(e),
-            'missing_env': e.status_code == 503 and 'not configured' in str(e),
-            'hint': str(e) if e.status_code == 503 else None
-        }), e.status_code
+            # Add backward compatibility fields
+            result['success'] = True
+            result['credits_left'] = user_data['credits']
+            result['remaining_credits'] = user_data['credits']
+            result['credits_used'] = required_credits
+            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"
+            
+        return jsonify(result)
+            
     except Exception as e:
         logging.error(f"Text2img API error: {e}")
         return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500

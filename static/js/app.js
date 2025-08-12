@@ -479,7 +479,7 @@ class ImageGeneApp {
                         <div class="grid grid-cols-2 gap-2 mb-2">
                             <button 
                                 class="ai-tool-btn bg-green-50 hover:bg-green-100 text-green-700 text-xs py-2 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-green-200"
-                                data-tool="remove-bg" data-image-id="${image.id}"
+                                data-tool="remove-bg" data-image-url="${image.url}"
                                 title="Remove background"
                             >
                                 <i data-feather="scissors" class="w-3 h-3"></i>
@@ -487,7 +487,7 @@ class ImageGeneApp {
                             </button>
                             <button 
                                 class="ai-tool-btn bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs py-2 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-blue-200"
-                                data-tool="upscale" data-image-id="${image.id}"
+                                data-tool="upscale" data-image-url="${image.url}" data-scale="2"
                                 title="AI upscale 2x"
                             >
                                 <i data-feather="maximize" class="w-3 h-3"></i>
@@ -499,7 +499,7 @@ class ImageGeneApp {
                         <div class="grid grid-cols-1 gap-2 mb-2">
                             <button 
                                 class="ai-tool-btn bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-purple-200"
-                                data-tool="img2img" data-image-id="${image.id}"
+                                data-tool="transform" data-image-url="${image.url}"
                                 title="Transform with AI"
                             >
                                 <i data-feather="edit-3" class="w-3 h-3"></i>
@@ -507,11 +507,11 @@ class ImageGeneApp {
                             </button>
                             <button 
                                 class="ai-tool-btn bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-orange-200"
-                                data-tool="inpaint" data-image-id="${image.id}"
-                                title="AI inpainting"
+                                data-tool="face-restore" data-image-url="${image.url}"
+                                title="Face restoration"
                             >
-                                <i data-feather="brush" class="w-3 h-3"></i>
-                                <span>Inpaint</span>
+                                <i data-feather="user" class="w-3 h-3"></i>
+                                <span>Face Restore</span>
                             </button>
                         </div>
                         
@@ -519,7 +519,7 @@ class ImageGeneApp {
                         <div class="grid grid-cols-2 gap-2">
                             <button 
                                 class="ai-tool-btn bg-yellow-50 hover:bg-yellow-100 text-yellow-700 text-xs py-1.5 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-yellow-200"
-                                data-tool="upscale" data-scale="4" data-image-id="${image.id}"
+                                data-tool="upscale" data-scale="4" data-image-url="${image.url}"
                                 title="AI upscale 4x"
                             >
                                 <i data-feather="maximize-2" class="w-3 h-3"></i>
@@ -625,17 +625,26 @@ class ImageGeneApp {
     // Handle AI tools integration
     async handleAITool(btn) {
         const tool = btn.dataset.tool;
-        const imageId = btn.dataset.imageId;
+        const imageUrl = btn.dataset.imageUrl;
         const scale = btn.dataset.scale || 2;
         
-        if (!imageId) {
-            this.showToast('Image ID not found', 'error');
+        if (!imageUrl) {
+            this.showToast('Image not found', 'error');
             return;
         }
 
-        // Check credits requirement (2 credits for most AI operations)
-        if (this.currentCredits < 2) {
-            this.showToast('Not enough credits for AI tools (2 credits required)', 'error');
+        // Check credits requirement based on tool
+        const creditRequirements = {
+            'remove-bg': 2,
+            'upscale': parseInt(scale) === 2 ? 3 : 4,
+            'transform': 4,
+            'face-restore': 3
+        };
+        
+        const requiredCredits = creditRequirements[tool] || 2;
+        
+        if (this.currentCredits < requiredCredits) {
+            this.showToast(`Not enough credits for ${tool} (${requiredCredits} credits required)`, 'error');
             return;
         }
 
@@ -645,62 +654,71 @@ class ImageGeneApp {
         btn.innerHTML = '<div class="animate-spin rounded-full h-3 w-3 border-b-2 border-current"></div>';
 
         try {
-            let endpoint = '';
-            let method = 'POST';
-            let body = null;
+            // Convert image URL to blob for upload
+            const imageResponse = await fetch(imageUrl);
+            if (!imageResponse.ok) {
+                throw new Error('Failed to fetch image');
+            }
+            const imageBlob = await imageResponse.blob();
 
+            // Create FormData for the unified API
+            const formData = new FormData();
+            formData.append('image', imageBlob, 'image.png');
+            
+            let toolName = tool;
+            
+            // Map tool names to unified API format
             switch (tool) {
                 case 'remove-bg':
-                    endpoint = `/api/remove-bg`;
-                    body = JSON.stringify({ image_id: imageId });
-                    break;
+                    // For remove-bg, we need a mask - for now we'll show unsupported message
+                    this.showToast('Background removal requires mask input - use the mask tool first', 'info');
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                    return;
                 case 'upscale':
-                    endpoint = `/api/upscale`;
-                    body = JSON.stringify({ image_id: imageId, scale: parseInt(scale) });
+                    formData.append('tool', 'upscale');
+                    formData.append('scale', scale);
                     break;
-                case 'img2img':
-                    // For img2img, we need a prompt - show a modal
+                case 'transform':
+                    // For transform, we need a prompt
                     const prompt = await this.showPromptModal('Transform Image', 'Enter a description for the transformation:');
                     if (!prompt) {
                         btn.disabled = false;
                         btn.innerHTML = originalContent;
                         return;
                     }
-                    endpoint = `/api/img2img`;
-                    body = JSON.stringify({ image_id: imageId, prompt: prompt, strength: 0.7 });
+                    formData.append('tool', 'transform');
+                    formData.append('prompt', prompt);
+                    formData.append('strength', '0.7');
                     break;
-                case 'inpaint':
-                    this.showToast('Inpainting requires mask selection - feature coming soon!', 'info');
-                    btn.disabled = false;
-                    btn.innerHTML = originalContent;
-                    return;
+                case 'face-restore':
+                    formData.append('tool', 'face-restore');
+                    break;
                 default:
                     throw new Error('Unknown AI tool');
             }
 
-            const response = await fetch(endpoint, {
-                method: method,
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: body
+            const response = await fetch('/api/image-task', {
+                method: 'POST',
+                body: formData
             });
 
             const result = await response.json();
 
-            if (!response.ok) {
-                throw new Error(result.error || `${tool} failed`);
+            if (!result.ok) {
+                throw new Error(result.message || `${tool} failed`);
             }
 
             // Update credits
-            this.currentCredits = result.credits_left || this.currentCredits - 2;
+            this.currentCredits = result.credits_left || (this.currentCredits - requiredCredits);
             this.updateCreditsDisplay();
 
             // Create a new image card with the result
-            if (result.image_url) {
+            if (result.image_url || result.data) {
+                const imageUrl = result.image_url || `data:${result.mime || 'image/png'};base64,${result.data}`;
                 const newImage = {
-                    id: result.image_id || Date.now().toString(),
-                    url: result.image_url,
+                    id: Date.now().toString(),
+                    url: imageUrl,
                     params: {
                         creative_type: tool,
                         processed_with: tool
