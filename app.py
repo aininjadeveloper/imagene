@@ -1363,10 +1363,23 @@ def api_convert():
         if target_format not in ['PNG', 'JPG', 'WEBP']:
             return jsonify({'error': 'Format must be PNG, JPG, or WEBP'}), 400
         
-        # Convert format using fileio service
-        import services.fileio as fileio
+        # Convert format using PIL
+        from PIL import Image
+        import io
         img_bytes = image_file.read()
-        result_bytes = fileio.convert_format(img_bytes, target_format)
+        
+        # Open and convert image
+        img = Image.open(io.BytesIO(img_bytes))
+        if img.mode == 'RGBA' and target_format == 'JPG':
+            # Convert RGBA to RGB for JPG
+            background = Image.new('RGB', img.size, (255, 255, 255))
+            background.paste(img, mask=img.split()[-1] if img.mode == 'RGBA' else None)
+            img = background
+        
+        # Save to bytes
+        output_buffer = io.BytesIO()
+        img.save(output_buffer, format=target_format, quality=95)
+        result_bytes = output_buffer.getvalue()
         filename, output_url = save_output_static(result_bytes, f'convert_{target_format.lower()}')
         
         return jsonify({
