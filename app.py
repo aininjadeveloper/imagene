@@ -33,13 +33,13 @@ from services.hf_spaces import hf_service
 
 # Import JWT authentication
 try:
-    from auth_verify import require_auth, get_user_from_token
+    from auth_verify import require_auth as jwt_require_auth, get_user_from_token
     JWT_AUTH_AVAILABLE = True
 except ImportError as e:
     print(f"Warning: JWT authentication not available: {e}")
     JWT_AUTH_AVAILABLE = False
     # Fallback decorators
-    def require_auth(f):
+    def jwt_require_auth(f):
         @wraps(f)
         def decorated(*args, **kwargs):
             return jsonify({"ok": False, "message": "JWT auth not configured"}), 500
@@ -1415,7 +1415,7 @@ def hf_status():
 
 # Protected API endpoints using JWT authentication
 @app.route('/api/auth/status')
-@require_auth
+@jwt_require_auth
 def auth_status():
     """Test endpoint to verify JWT authentication"""
     return jsonify({
@@ -1425,7 +1425,7 @@ def auth_status():
     })
 
 @app.route('/api/auth/user')
-@require_auth
+@jwt_require_auth
 def get_authenticated_user():
     """Get current authenticated user details"""
     return jsonify({

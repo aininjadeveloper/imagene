@@ -202,11 +202,34 @@ Authorization: Bearer <jwt_token>
 Use the included test scripts to verify your integration:
 
 ```bash
-# Test JWT authentication
+# Simple JWT authentication test
+python test_jwt_simple.py
+
+# Comprehensive JWT test suite
 python test_jwt_auth.py
 
 # Demo integration examples
 python demo_integration.py
+```
+
+### Example Test Output (Success)
+```
+🔐 JWT Authentication Test
+========================================
+✅ Secret loaded: 128 characters
+✅ Generated JWT token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+🔒 Testing /api/auth/status
+   Status: 200
+   ✅ Success: Authentication successful
+   👤 User: Test User
+   💰 Credits: 100
+
+🔒 Testing /api/auth/user
+   Status: 200
+   ✅ Success: Authenticated
+   👤 User: Test User
+   💰 Credits: 100
 ```
 
 ## Security Considerations
