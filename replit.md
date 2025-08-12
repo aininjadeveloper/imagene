@@ -9,15 +9,15 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## Open Source APIs Integration (LATEST - August 2025)
-- **✅ Gradio Background Removal** - Free unlimited background removal using not-lain/background-removal model
-- **✅ HuggingFace GFPGAN** - Real face restoration using Tencent's GFPGAN model via HuggingFace Spaces
-- **✅ HuggingFace Img2Img** - Actual image transformation using Stable Diffusion img2img via HuggingFace Inference API
-- **✅ Graceful Fallbacks** - All tools fallback to text2img generation when APIs unavailable
-- **✅ Smart Error Handling** - Comprehensive error handling with specific API failure messages
-- **✅ Setup Script** - Added scripts/setup_opensource_apis.py for easy API configuration
-- **✅ Auto-Installation** - gradio-client automatically installed for background removal
-- **✅ Production Ready** - Robust architecture with free unlimited background removal
+## HuggingFace Spaces Integration (LATEST - August 2025)
+- **✅ 3 HF Spaces Integration** - Background removal, image enhancement, and face restoration via Gradio Client
+- **✅ Production Spaces** - not-lain/background-removal, finegrain/finegrain-image-enhancer, sczhou/CodeFormer
+- **✅ Robust Error Handling** - Comprehensive error handling with specific API failure messages and proper HTTP codes
+- **✅ Credit Integration** - Seamless credit deduction on success, no deduction on failures
+- **✅ File Validation** - 15MB limit, proper format validation (PNG/JPG/JPEG/WEBP)
+- **✅ Auto-Retry Logic** - Automatic retry on transient errors with proper cleanup
+- **✅ Status Endpoint** - /hf-status endpoint for monitoring all HF Spaces availability
+- **✅ Production Ready** - All spaces tested and working with proper API endpoint detection
 
 ## Previous DeepInfra-Only Architecture Migration (August 2025)
 - **✅ Complete DeepInfra Migration** - All 4 AI tools now use DeepInfra-only with open-source models for better reliability
@@ -119,9 +119,9 @@ Design Quality: User wants the application to match the design quality of their 
 ## API Integration Strategy
 - **Hybrid Architecture**: DeepInfra for text2img generation + Open source APIs for specialized editing
 - **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium via OpenAI-compatible endpoints
-- **Background Removal**: Gradio not-lain/background-removal model for free unlimited usage with text2img fallback
-- **Face Enhancement**: HuggingFace GFPGAN Space for real face restoration with text2img fallback
-- **Image Transformation**: HuggingFace Stable Diffusion img2img API with text2img fallback
+- **Background Removal**: HuggingFace Space not-lain/background-removal for professional background removal
+- **Image Enhancement**: HuggingFace Space finegrain/finegrain-image-enhancer for quality enhancement  
+- **Face Restoration**: HuggingFace Space sczhou/CodeFormer for face restoration and enhancement
 - **AI Upscaling**: Software scaling with PIL (Real-ESRGAN integration planned)
 - **Graceful Degradation**: All tools work without API keys using creative text2img alternatives
 - **Request Management**: RESTful endpoints with multipart/form-data support and comprehensive validation
