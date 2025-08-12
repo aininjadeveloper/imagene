@@ -745,36 +745,7 @@
             }
         }
 
-        // Example prompts
-        const exampleBtn = document.getElementById('example-prompts-btn');
-        if (exampleBtn) {
-            exampleBtn.addEventListener('click', showExamplePrompts);
-        }
 
-        // Load Penora projects and handle selection
-        loadPenoraProjects();
-        
-        const penoraProjectSelect = document.getElementById('penora-project');
-        if (penoraProjectSelect) {
-            penoraProjectSelect.addEventListener('change', function() {
-                const selectedOption = this.options[this.selectedIndex];
-                if (selectedOption.value && selectedOption.dataset.title) {
-                    // Auto-populate prompt with project title
-                    const promptInput = document.getElementById('prompt');
-                    const charCount = document.getElementById('char-count');
-                    const projectTitle = selectedOption.dataset.title;
-                    
-                    if (promptInput) {
-                        promptInput.value = projectTitle;
-                        if (charCount) {
-                            charCount.textContent = projectTitle.length;
-                        }
-                        const code = selectedOption.dataset.code;
-                        showToast(`Selected: ${projectTitle} (${code})`, 'success');
-                    }
-                }
-            });
-        }
 
         async function processRemoveBackground(file) {
             const formData = new FormData();
@@ -1166,7 +1137,8 @@
         window.addEventListener('DOMContentLoaded', function() {
             initializeAITools();
             initializeUserMenu();
-            loadPenoraProjects();
+            initializeExtraFeatures();
+            fetchUserCredits();
         });
 
         // Global functions
@@ -1218,35 +1190,37 @@
             }, 5000);
         }
 
-        // Example prompts
-        const exampleBtn = document.getElementById('example-prompts-btn');
-        if (exampleBtn) {
-            exampleBtn.addEventListener('click', showExamplePrompts);
-        }
+        function initializeExtraFeatures() {
+            // Example prompts
+            const exampleBtn = document.getElementById('example-prompts-btn');
+            if (exampleBtn) {
+                exampleBtn.addEventListener('click', showExamplePrompts);
+            }
 
-        // Load Penora projects and handle selection
-        loadPenoraProjects();
-        
-        const penoraProjectSelect = document.getElementById('penora-project');
-        if (penoraProjectSelect) {
-            penoraProjectSelect.addEventListener('change', function() {
-                const selectedOption = this.options[this.selectedIndex];
-                if (selectedOption.value && selectedOption.dataset.title) {
-                    // Auto-populate prompt with project title
-                    const promptInput = document.getElementById('prompt');
-                    const charCount = document.getElementById('char-count');
-                    const projectTitle = selectedOption.dataset.title;
-                    
-                    if (promptInput) {
-                        promptInput.value = projectTitle;
-                        if (charCount) {
-                            charCount.textContent = projectTitle.length;
+            // Load Penora projects and handle selection
+            loadPenoraProjects();
+            
+            const penoraProjectSelect = document.getElementById('penora-project');
+            if (penoraProjectSelect) {
+                penoraProjectSelect.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    if (selectedOption.value && selectedOption.dataset.title) {
+                        // Auto-populate prompt with project title
+                        const promptInput = document.getElementById('prompt');
+                        const charCount = document.getElementById('char-count');
+                        const projectTitle = selectedOption.dataset.title;
+                        
+                        if (promptInput) {
+                            promptInput.value = projectTitle;
+                            if (charCount) {
+                                charCount.textContent = projectTitle.length;
+                            }
+                            const code = selectedOption.dataset.code;
+                            showToast(`Selected: ${projectTitle} (${code})`, 'success');
                         }
-                        const code = selectedOption.dataset.code;
-                        showToast(`Selected: ${projectTitle} (${code})`, 'success');
                     }
-                }
-            });
+                });
+            }
         }
 
         function showExamplePrompts() {
