@@ -9,7 +9,17 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## DeepInfra-Only Architecture Migration (LATEST - August 2025)
+## Open Source APIs Integration (LATEST - August 2025)
+- **✅ Remove.bg API Integration** - Professional background removal using Remove.bg API with fallback
+- **✅ HuggingFace GFPGAN** - Real face restoration using Tencent's GFPGAN model via HuggingFace Spaces
+- **✅ HuggingFace Img2Img** - Actual image transformation using Stable Diffusion img2img via HuggingFace Inference API
+- **✅ Graceful Fallbacks** - All tools fallback to text2img generation when APIs unavailable
+- **✅ Smart Error Handling** - Comprehensive error handling with specific API failure messages
+- **✅ Setup Script** - Added scripts/setup_opensource_apis.py for easy API configuration
+- **✅ Environment Template** - Updated .env.template with new optional API keys
+- **✅ Production Ready** - Robust architecture supporting both free and paid API tiers
+
+## Previous DeepInfra-Only Architecture Migration (August 2025)
 - **✅ Complete DeepInfra Migration** - All 4 AI tools now use DeepInfra-only with open-source models for better reliability
 - **✅ Unified Provider Architecture** - Single DeepInfraClient for all image generation and processing tasks
 - **✅ Enhanced Error Handling** - Comprehensive error handling with setup guidance and configuration hints
@@ -107,16 +117,17 @@ Design Quality: User wants the application to match the design quality of their 
 - **Error Handling**: Comprehensive error handling with configuration guidance
 
 ## API Integration Strategy
-- **DeepInfra-Only Architecture**: All AI operations use DeepInfra for consistent performance and reliability
+- **Hybrid Architecture**: DeepInfra for text2img generation + Open source APIs for specialized editing
 - **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium via OpenAI-compatible endpoints
-- **Background Removal**: DeepInfra RMBG endpoints with proper alpha channel handling
-- **AI Upscaling**: DeepInfra Real-ESRGAN endpoints for 2x/4x super-resolution
-- **Face Enhancement**: DeepInfra GFPGAN endpoints for face restoration and artifact reduction
-- **Image Transformation**: DeepInfra SDXL for img2img with configurable transform modes (turbo/native)
+- **Background Removal**: Remove.bg API for professional results with text2img fallback
+- **Face Enhancement**: HuggingFace GFPGAN Space for real face restoration with text2img fallback
+- **Image Transformation**: HuggingFace Stable Diffusion img2img API with text2img fallback
+- **AI Upscaling**: Software scaling with PIL (Real-ESRGAN integration planned)
+- **Graceful Degradation**: All tools work without API keys using creative text2img alternatives
 - **Request Management**: RESTful endpoints with multipart/form-data support and comprehensive validation
 - **Parameter Control**: Support for advanced generation parameters and processing options
-- **Configuration Management**: Environment-based endpoint configuration with setup wizard
-- **Error Handling**: Comprehensive error handling with setup guidance and missing configuration detection
+- **Configuration Management**: Environment-based API key configuration with setup wizard
+- **Error Handling**: Comprehensive error handling with API-specific failure messages and fallbacks
 
 ## Data Flow Design
 - **Stateless Operations**: Each generation request is independent with parameters passed via JSON
