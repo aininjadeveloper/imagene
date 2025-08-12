@@ -1,0 +1,196 @@
+Goal: Make the 4 image tools work via DeepInfra-only with open-source models.
+Keep SDXL-Turbo for Transform.
+Use RMBG for Remove BG, Real-ESRGAN for Upscale, GFPGAN for Face Restore.
+Ask for all required keys/IDs on first run and store them in .env (or Replit Secrets).
+Do not change UI/credit math/design—only fix backend calls + config.
+
+1) Environment & setup wizard
+Add a script scripts/setup_keys.py that, on app start, checks these env vars and prompts if missing:
+
+makefile
+Copy
+Edit
+DEEPINFRA_TOKEN=
+SHARED_AUTH_SECRET=
+# Transform
+SDXL_TURBO_ID=stabilityai/sdxl-turbo
+# If your Turbo endpoint does NOT support img2img, allow a fallback config:
+SDXL_IMG2IMG_ENDPOINT=stability-ai/sdxl   # native inference endpoint that accepts image+prompt_strength
+TRANSFORM_MODE=turbo   # values: turbo | sdxl_native
+# Remove BG / Upscale / Face Restore (custom DeepInfra deployments)
+RMBG_ENDPOINT=<your-org>/RMBG-1.4
+ESRGAN_ENDPOINT=<your-org>/Real-ESRGAN-x4plus
+GFPGAN_ENDPOINT=<your-org>/GFPGAN
+The wizard should:
+
+Prompt for any missing value.
+
+Write/update .env (git-ignored) or Replit Secrets.
+
+Print a green summary and exit if something’s still missing; the web app must refuse to start until all required vars are set for the features you call.
+
+App start flow: python scripts/setup_keys.py runs before the server process.
+
+2) DeepInfra client (new)
+Create services/deepinfra_client.py with helpers. All calls must set:
+
+makefile
+Copy
+Edit
+Authorization: Bearer <DEEPINFRA_TOKEN>
+Implement:
+
+Text→Image (OpenAI-compatible)
+
+gen_text_image(prompt: str, size: str) -> bytes
+
+POST https://api.deepinfra.com/v1/openai/images/generations
+
+Body: { "model": os.getenv("SDXL_TURBO_ID"), "prompt": prompt, "size": size or "1024x1024", "n": 1 }
+
+Return PNG/JPG bytes (decode from URL/base64—whichever DeepInfra returns).
+
+Transform (Img2Img) — keep Turbo if your account supports img2img on it; else allow native SDXL:
+
+transform_img(image_bytes: bytes, prompt: str, strength: float, size: str) -> bytes
+
+If TRANSFORM_MODE=="turbo":
+
+Try OpenAI-style images/edits:
+
+POST https://api.deepinfra.com/v1/openai/images/edits
+
+Body includes model=SDXL_TURBO_ID, image (base64 or URL), prompt, optional size, and a strength/image_guidance field if supported.
+
+If API returns 400/404 “edits not supported”, raise a clear error telling user to set TRANSFORM_MODE=sdxl_native.
+
+If TRANSFORM_MODE=="sdxl_native":
+
+Use native inference (multipart):
+
+POST https://api.deepinfra.com/v1/inference/${SDXL_IMG2IMG_ENDPOINT}
+
+Fields: image (file), prompt, prompt_strength (map from strength 0..1), num_inference_steps (e.g., 30), guidance_scale (e.g., 7.5), width/height from size.
+
+Inpaint (optional route if you have mask UI)
+
+inpaint(image_bytes, mask_bytes, prompt, size) -> bytes
+
+Native inference to ${SDXL_IMG2IMG_ENDPOINT} with multipart: image, mask, prompt, prompt_strength, width, height.
+
+Remove BG (RMBG)
+
+remove_bg(image_bytes) -> bytes
+
+POST https://api.deepinfra.com/v1/inference/${RMBG_ENDPOINT} (multipart image)
+
+Return PNG with alpha.
+
+Upscale (Real-ESRGAN)
+
+upscale(image_bytes, scale: int=4) -> bytes
+
+POST https://api.deepinfra.com/v1/inference/${ESRGAN_ENDPOINT} (multipart image, form field scale = 2 or 4)
+
+Return PNG/JPG bytes at upscaled size.
+
+Face Restore (GFPGAN)
+
+face_restore(image_bytes) -> bytes
+
+POST https://api.deepinfra.com/v1/inference/${GFPGAN_ENDPOINT} (multipart image)
+
+Optional param strength if your build supports it (default 1.0).
+
+Return PNG/JPG bytes.
+
+Shared utils
+
+Helpers to:
+
+parse size "WxH" → ints (cap 2048),
+
+convert uploads to bytes safely (limit ≤ 15 MB),
+
+standardize error objects with status, provider="deepinfra", model/endpoint, and truncated response text.
+
+3) Remove Hugging Face usage
+Delete all Hugging Face imports, Spaces calls, and any try/except that reroutes to HF.
+
+Keep DeepInfra-only.
+
+4) Routes (use your existing framework; keep auth/credits)
+Update or create these routes; keep existing credit checks and do not change credit amounts:
+
+POST /api/text2img
+Body: prompt, optional size ("1024x1024")
+→ call gen_text_image.
+
+POST /api/transform
+Body: image (file), prompt, optional strength (0..1, default 0.6), optional size
+→ call transform_img.
+
+POST /api/remove-bg
+Body: image (file)
+→ call remove_bg (must return image/png with transparency).
+
+POST /api/upscale
+Body: image (file), optional scale (2 or 4; default 4)
+→ call upscale.
+
+POST /api/face-restore
+Body: image (file)
+→ call face_restore.
+
+Response shape (all four):
+
+json
+Copy
+Edit
+{
+  "ok": true,
+  "format": "base64",
+  "data": "<base64-encoded-bytes>",
+  "mime": "image/png",
+  "credits_left": <int>
+}
+Use PNG for remove-bg (alpha). JPG or PNG for others.
+
+On error, return { ok:false, code, message, missing_env?: true, hint?: "…" } without deducting credits.
+
+5) Middleware & diagnostics
+Add GET /status → returns which envs are present (true/false flags only, never actual keys/IDs).
+
+Log per request: route, user id/email (if available), model/endpoint, latency, and last 6 chars of token (never full key).
+
+6) Validation & limits
+Enforce file size ≤ 15 MB, allow only png/jpg/jpeg/webp uploads.
+
+Validate size and scale inputs.
+
+If TRANSFORM_MODE="turbo" and DeepInfra returns “edits not supported”, respond 503 with a clear message:
+“Your SDXL-Turbo endpoint does not support img2img. Set TRANSFORM_MODE=sdxl_native and provide SDXL_IMG2IMG_ENDPOINT in Settings.”
+
+7) Acceptance tests (must pass)
+With only DEEPINFRA_TOKEN, SHARED_AUTH_SECRET, and SDXL_TURBO_ID set:
+
+/api/text2img works.
+
+/api/transform:
+
+If TRANSFORM_MODE=turbo and edits are supported → works.
+
+If not supported → returns 503 with the above hint (no credit deducted).
+
+After you set RMBG_ENDPOINT, ESRGAN_ENDPOINT, GFPGAN_ENDPOINT:
+
+/api/remove-bg returns PNG with transparent background.
+
+/api/upscale returns 2× or 4× image.
+
+/api/face-restore improves faces without color shifts.
+
+Credits deduct on success only; errors never deduct.
+
+Do not modify UI, styles, or pricing/credits. Only backend calls and setup flow.
+

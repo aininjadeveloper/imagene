@@ -1,123 +1,217 @@
-# ImageGene - Professional AI Image Generator
+# ImageGene
 
-<div align="center">
+An advanced AI-powered image generation and transformation platform built with Flask and DeepInfra.
 
-![ImageGene](https://img.shields.io/badge/ImageGene-AI%20Generator-red?style=for-the-badge)
-![Python](https://img.shields.io/badge/Python-3.11+-blue?style=for-the-badge)
-![Flask](https://img.shields.io/badge/Flask-2.3+-green?style=for-the-badge)
-![Stable Diffusion](https://img.shields.io/badge/SD-3.5%20Medium-purple?style=for-the-badge)
+## Features
 
-**Create stunning AI-generated images from text descriptions**
+- **Text-to-Image Generation**: Create high-quality images using SDXL Turbo
+- **AI Image Tools**: Background removal, upscaling, face restoration, and image transformation
+- **DeepInfra Integration**: Unified provider architecture for reliable AI processing
+- **User Authentication**: Secure authentication with sukusuku.ai integration
+- **Credit System**: Fair usage tracking with real-time balance management
+- **Professional UI**: Modern, responsive design with Tailwind CSS
 
-[🚀 Live Demo](#) | [📖 Documentation](#features) | [💡 Examples](#examples)
+## Quick Start
 
-</div>
+### 1. Setup Environment
 
----
+```bash
+# Copy environment template
+cp .env.template .env
 
-## ✨ Features
-
-### 🎨 **Advanced Image Generation**
-- **Latest AI Model**: Powered by Stable Diffusion 3.5 Medium for superior quality
-- **Multiple Formats**: Optimized for posters, YouTube thumbnails, and concept art
-- **Smart Prompting**: Advanced prompt engineering with negative prompts and style controls
-- **High Quality**: Generate images up to 1440×810 resolution
-
-### 🖥️ **Professional Interface**
-- **Modern Design**: Clean, responsive interface inspired by professional design tools
-- **Dark/Light Themes**: Adaptive theming for comfortable use
-- **Interactive Examples**: One-click prompt examples to get started quickly
-- **Real-time Feedback**: Live character counting and generation progress
-
-### 📊 **User Experience**
-- **Smart History**: Automatic saving of your last 10 generations with replay functionality
-- **Statistics Tracking**: Monitor your creative output and credit usage
-- **Helpful Guidance**: Built-in tips and comprehensive help system
-- **Mobile Friendly**: Fully responsive design that works on all devices
-
-### ⚡ **Performance & Reliability**
-- **Fast Generation**: Typical generation time of 5-15 seconds
-- **Error Handling**: Robust error handling with informative messages
-- **Session Management**: Secure session handling with credit tracking
-- **Auto-saving**: Never lose your creations with automatic local storage
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Python 3.11 or higher
-- DeepInfra API account ([Sign up free](https://deepinfra.com/))
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd imagegene
-   ```
-
-2. **Install dependencies**
-   ```bash
-   pip install flask requests python-dotenv
-   # Or use requirements if available:
-   # pip install -r requirements.txt
-   ```
-
-3. **Configure environment**
-   ```bash
-   cp .env.template .env
-   ```
-   
-   Edit `.env` with your credentials:
-   ```env
-   DEEPINFRA_TOKEN=your_actual_deepinfra_token_here
-   SESSION_SECRET=your-secure-random-session-secret
-   ```
-
-4. **Start the application**
-   ```bash
-   python app.py
-   ```
-
-5. **Open in browser**
-   
-   Navigate to `http://localhost:5000` and start creating!
-
-## 🎯 Usage Examples {#examples}
-
-### Basic Image Generation
-```text
-"Epic cyberpunk city-scape movie poster with neon dragon flying over skyscrapers"
+# Run setup wizard
+python scripts/setup_keys.py
 ```
 
-### Advanced Prompting
-```text
-"Minimalist forest landscape with misty mountains, digital art style, soft lighting, serene mood, muted green and blue tones"
+### 2. Configure DeepInfra
+
+You'll need:
+- **DEEPINFRA_TOKEN**: Your DeepInfra API token
+- **Model Endpoints**: Configure your DeepInfra model endpoints for AI tools
+
+Get your DeepInfra API token from: https://deepinfra.com/dash/api_keys
+
+### 3. Test Configuration
+
+```bash
+# Test your setup
+python scripts/test_deepinfra.py
 ```
 
-### Style-Specific Prompts
-```text
-Poster: "Movie poster style, dramatic lighting, bold typography space"
-Thumbnail: "YouTube thumbnail, bright colors, clear focal point, text overlay ready"
-Concept Art: "Game concept art, detailed environment, fantasy setting"
+### 4. Run Application
+
+```bash
+# Start the server
+python main.py
 ```
 
-## 🛠️ Configuration
+The application will be available at: http://localhost:5000
 
-### Environment Variables
+## Architecture
 
-| Variable | Required | Description | Default |
-|----------|----------|-------------|---------|
-| `DEEPINFRA_TOKEN` | ✅ | Your DeepInfra API token | - |
-| `SESSION_SECRET` | ✅ | Flask session secret key | - |
+### DeepInfra-Only Design
 
-### Supported Image Formats
+ImageGene uses a unified DeepInfra architecture for all AI operations:
 
-| Format | Dimensions | Best For |
-|--------|------------|----------|
-| **Poster** | 1024×1536 (2:3) | Movie posters, book covers, wall art |
-| **Thumbnail** | 1440×810 (16:9) | YouTube thumbnails, social media banners |
-| **Concept Art** | 1024×1024 (1:1) | Game art, character design, icons |
+- **Image Generation**: SDXL Turbo via OpenAI-compatible endpoints
+- **Background Removal**: RMBG models for precise background removal
+- **AI Upscaling**: Real-ESRGAN for 2x/4x super-resolution
+- **Face Restoration**: GFPGAN for face enhancement
+- **Image Transformation**: SDXL for img2img with configurable modes
 
-## 🏗️ Project Architecture
+### Key Components
 
+- `services/deepinfra_client.py` - Unified client for all DeepInfra operations
+- `scripts/setup_keys.py` - Configuration wizard
+- `scripts/test_deepinfra.py` - Configuration validation
+- `app.py` - Main Flask application with API endpoints
+
+## API Endpoints
+
+### Image Generation
+- `POST /generate` - Generate image from text prompt
+
+### AI Tools
+- `POST /api/remove-bg` - Remove background (2 credits)
+- `POST /api/upscale` - AI upscaling (3-4 credits)
+- `POST /api/transform` - Image transformation (4 credits)
+- `POST /api/face-restore` - Face restoration (3 credits)
+- `POST /api/convert` - Format conversion (free)
+
+### System
+- `GET /status` - System status and configuration
+- `GET /api/user/credits` - User credit balance
+
+## Credit Costs
+
+- **Image Generation**: 2 credits
+- **Remove Background**: 2 credits
+- **AI Upscale 2x**: 3 credits
+- **AI Upscale 4x**: 4 credits
+- **Transform (img2img)**: 4 credits
+- **Face Restore**: 3 credits
+- **Format Convert**: Free
+
+## Configuration
+
+### Required Environment Variables
+
+```bash
+# DeepInfra Configuration
+DEEPINFRA_TOKEN=your-deepinfra-token
+
+# Model Configuration
+SDXL_TURBO_ID=stabilityai/sdxl-turbo
+TRANSFORM_MODE=turbo
+
+# AI Tool Endpoints
+RMBG_ENDPOINT=your-org/RMBG-1.4
+ESRGAN_ENDPOINT=your-org/Real-ESRGAN-x4plus
+GFPGAN_ENDPOINT=your-org/GFPGAN
+```
+
+### Optional Configuration
+
+```bash
+# Alternative SDXL endpoint for img2img
+SDXL_IMG2IMG_ENDPOINT=stability-ai/sdxl
+
+# Session secret
+SESSION_SECRET=your-session-secret
+
+# External integrations
+PENORA_API_URL=https://penora-writer.replit.app
+```
+
+## Transform Modes
+
+ImageGene supports two transform modes for img2img:
+
+1. **Turbo Mode** (default): Uses OpenAI-compatible edits endpoint
+2. **Native Mode**: Uses native SDXL inference for more control
+
+Set `TRANSFORM_MODE=turbo` or `TRANSFORM_MODE=sdxl_native` in your environment.
+
+## Troubleshooting
+
+### Configuration Issues
+
+1. **Missing DEEPINFRA_TOKEN**:
+   ```bash
+   python scripts/setup_keys.py
+   ```
+
+2. **Tool endpoints not working**:
+   - Verify your DeepInfra model endpoints are deployed
+   - Check endpoint URLs in environment variables
+   - Test with: `python scripts/test_deepinfra.py`
+
+3. **Transform mode errors**:
+   - If SDXL Turbo doesn't support img2img, set `TRANSFORM_MODE=sdxl_native`
+   - Configure `SDXL_IMG2IMG_ENDPOINT` for native mode
+
+### Error Messages
+
+- **"RMBG_ENDPOINT not configured"**: Set up background removal endpoint
+- **"ESRGAN_ENDPOINT not configured"**: Set up upscaling endpoint  
+- **"GFPGAN_ENDPOINT not configured"**: Set up face restoration endpoint
+- **"Transform mode not supported"**: Switch to native mode
+
+## Development
+
+### Setup Development Environment
+
+```bash
+# Install dependencies
+pip install -r requirements.txt
+
+# Set up pre-commit hooks (optional)
+pre-commit install
+
+# Run tests
+python scripts/test_deepinfra.py
+```
+
+### Project Structure
+
+```
+ImageGene/
+├── services/
+│   ├── deepinfra_client.py    # DeepInfra API client
+│   └── io.py                  # File I/O utilities
+├── scripts/
+│   ├── setup_keys.py          # Setup wizard
+│   └── test_deepinfra.py      # Configuration tests
+├── templates/                 # Jinja2 templates
+├── static/                    # CSS, JS, images
+├── app.py                     # Main Flask application
+├── main.py                    # Application entry point
+└── replit.md                  # Project documentation
+```
+
+## Deployment
+
+ImageGene is optimized for Replit deployment:
+
+1. **Fork this Repl**
+2. **Set up secrets** in Replit's Secrets tab:
+   - `DEEPINFRA_TOKEN`
+   - `RMBG_ENDPOINT`
+   - `ESRGAN_ENDPOINT`
+   - `GFPGAN_ENDPOINT`
+3. **Run the application** - it will start automatically
+
+For other platforms, ensure you have Python 3.11+ and configure environment variables accordingly.
+
+## Support
+
+For issues or questions:
+
+1. Check the troubleshooting section above
+2. Run `python scripts/test_deepinfra.py` for diagnostics
+3. Verify your DeepInfra configuration and model deployments
+4. Check the application logs for detailed error messages
+
+## License
+
+This project is licensed under the MIT License. See LICENSE file for details.
