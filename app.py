@@ -51,6 +51,7 @@ from services.router import do_img2img, do_inpaint, do_remove_bg, do_upscale
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 from credit_service import credit_service
+from storage_service import storage_service
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -325,48 +326,58 @@ def generate_image():
         )
         
         if 'error' not in result:
-            # Deduct 2 credits after successful generation using Penora credit system
-            description = f"2 image generation: {prompt[:50]}..."
-            credit_result = credit_service.deduct_credits(
-                user_data['user_id'],
-                amount=2,
-                description=description
-            )
+            # Save generation to storage system with complete metadata (Penora style)
+            generation_params = {
+                'prompt': prompt,
+                'negative_prompt': negative_prompt,
+                'creative_type': creative_type,
+                'style': style,
+                'aspect_ratio': aspect_ratio,
+                'steps': steps,
+                'guidance_scale': guidance_scale,
+                'seed': seed
+            }
             
-            remaining_credits = user_data.get('credits', 0) - 2
-            if credit_result['success']:
-                remaining_credits = credit_result['remaining_credits']
-            else:
-                # Fallback: deduct from session if credit service fails
-                session['user_data']['credits'] = max(0, remaining_credits)
-            
-            # Save the generated image
-            import base64
-            import uuid
-            
-            generation_id = str(uuid.uuid4())
-            filename = f"{generation_id}.png"
-            filepath = os.path.join('static/images', filename)
-            
-            # Decode and save the first image
+            # Get image data and save to storage system
             if result.get('images'):
+                import base64
                 image_data = base64.b64decode(result['images'][0])
-                with open(filepath, 'wb') as f:
-                    f.write(image_data)
                 
-                image_url = f"/static/images/{filename}"
+                # Save to storage system
+                storage_result = storage_service.save_generation(
+                    user_data['user_id'],
+                    generation_params,
+                    image_data,
+                    processing_time=result.get('processing_time')
+                )
+                
+                # Deduct 2 credits after successful generation using Penora credit system
+                description = f"Image generation: {prompt[:50]}..."
+                credit_result = credit_service.deduct_credits(
+                    user_data['user_id'],
+                    amount=2,
+                    description=description
+                )
+                
+                remaining_credits = user_data.get('credits', 0) - 2
+                if credit_result['success']:
+                    remaining_credits = credit_result['remaining_credits']
+                else:
+                    # Fallback: deduct from session if credit service fails
+                    session['user_data']['credits'] = max(0, remaining_credits)
                 
                 # Update session with new credit count
                 session['user_data']['credits'] = remaining_credits
                 
                 return jsonify({
                     'success': True,
-                    'image_url': image_url,
-                    'filename': filename,
-                    'generation_id': generation_id,
+                    'image_url': storage_result.get('url') if storage_result['success'] else f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png",
+                    'filename': storage_result.get('filename') if storage_result['success'] else f"temp_{int(datetime.utcnow().timestamp())}.png",
+                    'generation_id': storage_result.get('generation_id') if storage_result['success'] else str(uuid.uuid4()),
                     'remaining_credits': remaining_credits,
                     'project_title': project_title,
-                    'referral_code': referral_code
+                    'referral_code': referral_code,
+                    'storage_saved': storage_result['success']
                 })
             else:
                 return jsonify({'error': 'No image data received'}), 500
@@ -1412,6 +1423,88 @@ def status():
 @app.route('/health')
 def health():
     return jsonify({'status': 'healthy', 'service': 'ImageGene'})
+
+# Gallery and Storage API Endpoints - Penora style
+@app.route('/gallery')
+@require_auth
+def gallery():
+    """Gallery page showing user's generation history - Penora style"""
+    user_data = session.get('user_data')
+    if not user_data:
+        return redirect(url_for('manual_auth'))
+    
+    return render_template('gallery.html', user=user_data, authenticated=True)
+
+@app.route('/api/gallery')
+@require_auth
+def api_gallery():
+    """API endpoint for gallery data - Penora style"""
+    user_data = session.get('user_data')
+    if not user_data:
+        return jsonify({'error': 'Authentication required'}), 401
+    
+    try:
+        page = int(request.args.get('page', 1))
+        limit = int(request.args.get('limit', 12))
+        offset = (page - 1) * limit
+        
+        # Get user's generation history
+        result = storage_service.get_user_generations(user_data['user_id'], limit=limit, offset=offset)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'generations': result['generations'],
+                'total_count': result['total_count'],
+                'has_more': result['has_more'],
+                'current_page': page
+            })
+        else:
+            return jsonify({'error': result['error']}), 500
+            
+    except Exception as e:
+        logging.error(f"Error getting gallery data: {str(e)}")
+        return jsonify({'error': 'Failed to load gallery'}), 500
+
+@app.route('/api/gallery/<generation_id>/delete', methods=['DELETE'])
+@require_auth
+def delete_generation(generation_id):
+    """Delete a generation from gallery - Penora style"""
+    user_data = session.get('user_data')
+    if not user_data:
+        return jsonify({'error': 'Authentication required'}), 401
+    
+    try:
+        result = storage_service.delete_generation(user_data['user_id'], generation_id)
+        
+        if result['success']:
+            return jsonify({'success': True})
+        else:
+            return jsonify({'error': result['error']}), 400
+            
+    except Exception as e:
+        logging.error(f"Error deleting generation: {str(e)}")
+        return jsonify({'error': 'Failed to delete generation'}), 500
+
+@app.route('/api/storage/stats')
+@require_auth
+def get_storage_stats():
+    """Get user storage statistics - Penora style"""
+    user_data = session.get('user_data')
+    if not user_data:
+        return jsonify({'error': 'Authentication required'}), 401
+    
+    try:
+        result = storage_service.get_user_storage_stats(user_data['user_id'])
+        
+        if result['success']:
+            return jsonify(result)
+        else:
+            return jsonify({'error': result['error']}), 500
+            
+    except Exception as e:
+        logging.error(f"Error getting storage stats: {str(e)}")
+        return jsonify({'error': 'Failed to get storage stats'}), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

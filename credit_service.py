@@ -216,7 +216,7 @@ class CreditService:
             order_data = {
                 'amount': amount_paise,
                 'currency': 'INR',
-                'receipt': f"credit_{user_id}_{package_id}_{int(datetime.utcnow().timestamp())}",
+                'receipt': f"cr_{user_id[:6]}_{package_id[-3:]}_{int(datetime.utcnow().timestamp())}",
                 'notes': {
                     'user_id': str(user_id),
                     'package_id': package_id,

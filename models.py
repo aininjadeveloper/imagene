@@ -73,7 +73,7 @@ class OAuth(OAuthConsumerMixin, db.Model):
     ),)
 
 
-# Image generation tracking
+# Image generation history - Penora style storage system
 class ImageGeneration(db.Model):
     __tablename__ = 'image_generations'
     id = db.Column(db.String, primary_key=True)
@@ -82,7 +82,7 @@ class ImageGeneration(db.Model):
     # Generation parameters
     prompt = db.Column(db.Text, nullable=False)
     negative_prompt = db.Column(db.Text, nullable=True)
-    creative_type = db.Column(db.String, default='single_image')  # 'single_image', 'story_collection'
+    creative_type = db.Column(db.String, default='single_image')
     style = db.Column(db.String, nullable=True)
     aspect_ratio = db.Column(db.String, default='1:1')
     
@@ -92,6 +92,48 @@ class ImageGeneration(db.Model):
     seed = db.Column(db.Integer, nullable=True)
     
     # Result information
+    image_filename = db.Column(db.String, nullable=True)
+    image_url = db.Column(db.String, nullable=True)
+    status = db.Column(db.String, default='pending')  # 'pending', 'completed', 'failed'
+    
+    # Storage metadata - matching Penora structure
+    file_size = db.Column(db.Integer, nullable=True)  # bytes
+    dimensions = db.Column(db.String, nullable=True)  # "1024x1024"
+    format = db.Column(db.String, default='PNG')
+    
+    # Timestamps - matching Penora structure
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Credits used
+    credits_used = db.Column(db.Integer, default=2)
+    
+    # AI processing history
+    processing_time = db.Column(db.Float, nullable=True)  # seconds
+    ai_provider = db.Column(db.String, default='DeepInfra')
+    model_used = db.Column(db.String, default='SD3.5-Medium')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'prompt': self.prompt,
+            'negative_prompt': self.negative_prompt,
+            'creative_type': self.creative_type,
+            'style': self.style,
+            'aspect_ratio': self.aspect_ratio,
+            'image_filename': self.image_filename,
+            'image_url': self.image_url,
+            'status': self.status,
+            'file_size': self.file_size,
+            'dimensions': self.dimensions,
+            'format': self.format,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'credits_used': self.credits_used,
+            'processing_time': self.processing_time,
+            'ai_provider': self.ai_provider,
+            'model_used': self.model_used
+        }
     image_filename = db.Column(db.String, nullable=True)
     image_url = db.Column(db.String, nullable=True)
     generation_status = db.Column(db.String, default='pending')  # 'pending', 'completed', 'failed'
