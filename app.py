@@ -199,9 +199,19 @@ def require_auth(f):
             session.permanent = True
             return redirect(url_for('index'))
         
-        # No valid session, redirect to manual auth
-        logging.info("No valid user session found, redirecting to manual auth")
-        return redirect(url_for('manual_auth'))
+        # No valid session, use demo user
+        session['user_data'] = {
+            'valid': True,
+            'user_id': 'demo_user',
+            'username': 'Demo User',
+            'email': 'demo@sukusuku.ai',
+            'credits': 50,
+            'plan': 'free',
+            'first_name': 'Demo',
+            'last_name': 'User',
+        }
+        session.permanent = True
+        return redirect(url_for('index'))
     
     return decorated_function
 
@@ -230,11 +240,22 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Check existing session
+    # Check existing session - if no valid session, use demo user
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        logging.info("No valid user session found, redirecting to manual auth")
-        return redirect(url_for('manual_auth'))
+        # Set up demo user data instead of redirecting to auth
+        user_data = {
+            'valid': True,
+            'user_id': 'demo_user',
+            'username': 'Demo User',
+            'email': 'demo@sukusuku.ai',
+            'credits': 50,
+            'plan': 'free',
+            'first_name': 'Demo',
+            'last_name': 'User',
+        }
+        session['user_data'] = user_data
+        session.permanent = True
     
     # Get Penora projects
     penora_result = get_penora_projects()

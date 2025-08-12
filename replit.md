@@ -51,10 +51,10 @@ Design Quality: User wants the application to match the design quality of their 
 ## Simplified Authentication System (UPDATED August 2025)
 - **Removed complex JWT handling** - Eliminated JWT token decoding and complex validation logic
 - **Simplified sukusuku.ai integration** - Uses direct URL parameters (user_id, username, email, credits)
-- **Clean parameter-based auth** - Direct authentication via sukusuku.ai redirect parameters only
+- **Demo user fallback** - Automatically sets demo user when no sukusuku.ai parameters provided
 - **Session-based storage** - Stores user data in Flask session for persistent login
-- **Manual auth fallback** - Simple form for manual user entry when needed
-- **Streamlined flow** - No token validation, just direct parameter capture and session storage
+- **No authentication barriers** - Users can access the app immediately without manual login
+- **Streamlined flow** - Direct parameter capture with automatic demo fallback
 
 ## Integration with Sukusuku.ai (Updated August 2025)
 - **Updated API configuration** - Now uses localhost:5000/api for cross-platform functionality
