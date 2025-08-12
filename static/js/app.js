@@ -112,6 +112,8 @@ class ImageGeneApp {
                 this.upscaleImage(e.target.closest('.upscale-btn'));
             } else if (e.target.closest('.regenerate-btn')) {
                 this.regenerateImage(e.target.closest('.regenerate-btn'));
+            } else if (e.target.closest('.ai-tool-btn')) {
+                this.handleAITool(e.target.closest('.ai-tool-btn'));
             }
         });
     }
@@ -456,7 +458,8 @@ class ImageGeneApp {
                     <span class="text-xs text-gray-500 font-medium">Image ${index + 1}</span>
                     <span class="text-xs text-gray-400">${image.params.creative_type?.replace('-', ' ') || 'single'}</span>
                 </div>
-                <div class="space-y-2">
+                <div class="space-y-3">
+                    <!-- Download Button -->
                     <button 
                         class="download-btn w-full bg-primary-600 hover:bg-primary-700 text-white text-sm py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors font-medium"
                         data-image-id="${image.id}"
@@ -464,24 +467,73 @@ class ImageGeneApp {
                         <i data-feather="download" class="w-4 h-4"></i>
                         <span>Download PNG</span>
                     </button>
-                    <div class="flex space-x-2">
-                        <button 
-                            class="upscale-btn flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors"
-                            data-image-id="${image.id}"
-                            title="Upscale feature temporarily unavailable"
-                            disabled
-                        >
-                            <i data-feather="maximize" class="w-3 h-3"></i>
-                            <span>Upscale</span>
-                        </button>
-                        <button 
-                            class="regenerate-btn flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors"
-                            data-params='${JSON.stringify(image.params)}'
-                            title="Regenerate with new seed"
-                        >
-                            <i data-feather="refresh-cw" class="w-3 h-3"></i>
-                            <span>Retry</span>
-                        </button>
+                    
+                    <!-- AI Tools Section -->
+                    <div class="border-t border-gray-200 pt-3">
+                        <h4 class="text-xs font-semibold text-gray-600 mb-2 flex items-center">
+                            <i data-feather="zap" class="w-3 h-3 mr-1"></i>
+                            AI Tools
+                        </h4>
+                        
+                        <!-- Primary AI Actions -->
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <button 
+                                class="ai-tool-btn bg-green-50 hover:bg-green-100 text-green-700 text-xs py-2 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-green-200"
+                                data-tool="remove-bg" data-image-id="${image.id}"
+                                title="Remove background"
+                            >
+                                <i data-feather="scissors" class="w-3 h-3"></i>
+                                <span>Remove BG</span>
+                            </button>
+                            <button 
+                                class="ai-tool-btn bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs py-2 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-blue-200"
+                                data-tool="upscale" data-image-id="${image.id}"
+                                title="AI upscale 2x"
+                            >
+                                <i data-feather="maximize" class="w-3 h-3"></i>
+                                <span>Upscale 2x</span>
+                            </button>
+                        </div>
+                        
+                        <!-- Advanced AI Tools -->
+                        <div class="grid grid-cols-1 gap-2 mb-2">
+                            <button 
+                                class="ai-tool-btn bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-purple-200"
+                                data-tool="img2img" data-image-id="${image.id}"
+                                title="Transform with AI"
+                            >
+                                <i data-feather="edit-3" class="w-3 h-3"></i>
+                                <span>Transform</span>
+                            </button>
+                            <button 
+                                class="ai-tool-btn bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs py-2 px-3 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-orange-200"
+                                data-tool="inpaint" data-image-id="${image.id}"
+                                title="AI inpainting"
+                            >
+                                <i data-feather="brush" class="w-3 h-3"></i>
+                                <span>Inpaint</span>
+                            </button>
+                        </div>
+                        
+                        <!-- Scale Options -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button 
+                                class="ai-tool-btn bg-yellow-50 hover:bg-yellow-100 text-yellow-700 text-xs py-1.5 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-yellow-200"
+                                data-tool="upscale" data-scale="4" data-image-id="${image.id}"
+                                title="AI upscale 4x"
+                            >
+                                <i data-feather="maximize-2" class="w-3 h-3"></i>
+                                <span>Upscale 4x</span>
+                            </button>
+                            <button 
+                                class="regenerate-btn bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs py-1.5 px-2 rounded-lg flex items-center justify-center space-x-1 transition-colors border border-gray-200"
+                                data-params='${JSON.stringify(image.params)}'
+                                title="Regenerate with new seed"
+                            >
+                                <i data-feather="refresh-cw" class="w-3 h-3"></i>
+                                <span>Retry</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -568,6 +620,193 @@ class ImageGeneApp {
             btn.disabled = false;
             btn.innerHTML = originalText;
         }
+    }
+
+    // Handle AI tools integration
+    async handleAITool(btn) {
+        const tool = btn.dataset.tool;
+        const imageId = btn.dataset.imageId;
+        const scale = btn.dataset.scale || 2;
+        
+        if (!imageId) {
+            this.showToast('Image ID not found', 'error');
+            return;
+        }
+
+        // Check credits requirement (2 credits for most AI operations)
+        if (this.currentCredits < 2) {
+            this.showToast('Not enough credits for AI tools (2 credits required)', 'error');
+            return;
+        }
+
+        // Set loading state
+        const originalContent = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<div class="animate-spin rounded-full h-3 w-3 border-b-2 border-current"></div>';
+
+        try {
+            let endpoint = '';
+            let method = 'POST';
+            let body = null;
+
+            switch (tool) {
+                case 'remove-bg':
+                    endpoint = `/api/remove-bg`;
+                    body = JSON.stringify({ image_id: imageId });
+                    break;
+                case 'upscale':
+                    endpoint = `/api/upscale`;
+                    body = JSON.stringify({ image_id: imageId, scale: parseInt(scale) });
+                    break;
+                case 'img2img':
+                    // For img2img, we need a prompt - show a modal
+                    const prompt = await this.showPromptModal('Transform Image', 'Enter a description for the transformation:');
+                    if (!prompt) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalContent;
+                        return;
+                    }
+                    endpoint = `/api/img2img`;
+                    body = JSON.stringify({ image_id: imageId, prompt: prompt, strength: 0.7 });
+                    break;
+                case 'inpaint':
+                    this.showToast('Inpainting requires mask selection - feature coming soon!', 'info');
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                    return;
+                default:
+                    throw new Error('Unknown AI tool');
+            }
+
+            const response = await fetch(endpoint, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: body
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || `${tool} failed`);
+            }
+
+            // Update credits
+            this.currentCredits = result.credits_left || this.currentCredits - 2;
+            this.updateCreditsDisplay();
+
+            // Create a new image card with the result
+            if (result.image_url) {
+                const newImage = {
+                    id: result.image_id || Date.now().toString(),
+                    url: result.image_url,
+                    params: {
+                        creative_type: tool,
+                        processed_with: tool
+                    }
+                };
+
+                // Add the new image to the gallery
+                this.addProcessedImageToGallery(newImage, tool);
+            }
+
+            // Download the result immediately
+            if (result.download_url) {
+                const link = document.createElement('a');
+                link.href = result.download_url;
+                link.download = `${tool}_${imageId}.png`;
+                link.click();
+            }
+
+            this.showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
+
+        } catch (error) {
+            console.error(`${tool} error:`, error);
+            this.showToast(error.message || `Failed to ${tool.replace('-', ' ')}`, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalContent;
+        }
+    }
+
+    // Show prompt modal for AI tools that need text input
+    async showPromptModal(title, message) {
+        return new Promise((resolve) => {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+                    <h3 class="text-lg font-semibold mb-3">${title}</h3>
+                    <p class="text-gray-600 mb-4">${message}</p>
+                    <textarea 
+                        id="ai-prompt-input" 
+                        class="w-full p-3 border border-gray-300 rounded-lg mb-4 h-24 resize-none"
+                        placeholder="Enter your prompt..."
+                    ></textarea>
+                    <div class="flex space-x-3">
+                        <button id="ai-prompt-cancel" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors">
+                            Cancel
+                        </button>
+                        <button id="ai-prompt-confirm" class="flex-1 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                            Confirm
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            document.getElementById('ai-prompt-input').focus();
+
+            document.getElementById('ai-prompt-cancel').onclick = () => {
+                document.body.removeChild(modal);
+                resolve(null);
+            };
+
+            document.getElementById('ai-prompt-confirm').onclick = () => {
+                const input = document.getElementById('ai-prompt-input').value.trim();
+                document.body.removeChild(modal);
+                resolve(input || null);
+            };
+
+            // Close on escape key
+            const handleEscape = (e) => {
+                if (e.key === 'Escape') {
+                    document.body.removeChild(modal);
+                    document.removeEventListener('keydown', handleEscape);
+                    resolve(null);
+                }
+            };
+            document.addEventListener('keydown', handleEscape);
+        });
+    }
+
+    // Add processed image to gallery
+    addProcessedImageToGallery(image, toolUsed) {
+        const gallery = document.getElementById('gallery');
+        if (!gallery) return;
+
+        const imageCard = this.createImageCard(image, gallery.children.length);
+        
+        // Add a badge showing the tool used
+        const badge = document.createElement('div');
+        badge.className = 'absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded-lg';
+        badge.textContent = toolUsed.replace('-', ' ').toUpperCase();
+        
+        const imageContainer = imageCard.querySelector('.aspect-square');
+        imageContainer.style.position = 'relative';
+        imageContainer.appendChild(badge);
+        
+        gallery.insertBefore(imageCard, gallery.firstChild);
+        
+        // Animate in
+        imageCard.style.opacity = '0';
+        imageCard.style.transform = 'scale(0.9)';
+        setTimeout(() => {
+            imageCard.style.transition = 'all 0.3s ease';
+            imageCard.style.opacity = '1';
+            imageCard.style.transform = 'scale(1)';
+        }, 10);
     }
 
     // Regenerate image with same parameters

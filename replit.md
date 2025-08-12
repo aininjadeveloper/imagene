@@ -9,6 +9,16 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
+## Integrated AI Tools in Generated Images (LATEST - August 2025)
+- **✅ AI Tools Integration** - Added comprehensive AI editing tools directly in generated image display cards
+- **✅ Seamless Workflow** - Users can now immediately edit generated images without navigation
+- **✅ Complete Tool Suite** - Remove background, upscale (2x/4x), transform (img2img), and inpaint options
+- **✅ Smart UI Design** - Color-coded buttons with intuitive icons and real-time feedback
+- **✅ Interactive Prompts** - Modal dialogs for tools requiring user input (img2img transformation)
+- **✅ Gallery Integration** - Processed images automatically added to gallery with tool badges
+- **✅ Credit Management** - Real-time credit checking and balance updates for all AI operations
+- **✅ Enhanced UX** - Loading states, success notifications, and immediate download of results
+
 ## Comprehensive Bug Fixes & Modular Architecture (COMPLETED - August 2025)
 - **✅ CRITICAL BUG FIX** - Remove BG alpha channel issues completely resolved with new provider architecture
 - **✅ Modular Provider System** - Separate provider wrappers (DeepInfra, HuggingFace) with proper error handling
