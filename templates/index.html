@@ -1012,7 +1012,7 @@
                 }
                 
                 if (tool === 'img2img') {
-                    const prompt = await showPromptModal('Transform Image', 'Describe how you want to transform this image:');
+                    const prompt = window.prompt('Enter transformation prompt:');
                     if (!prompt) return;
                     await processAITool(tool, file, { prompt });
                 } else {
@@ -1043,7 +1043,7 @@
                 `;
                 document.body.appendChild(modal);
                 
-                window.convertToFormat = async (format) => {
+                window.convertToFormat = async function(format) {
                     modal.remove();
                     await convertImageFormat(file, format);
                 };
@@ -1231,6 +1231,15 @@
                     'convert-format': 0
                 };
                 return credits[tool] || 2;
+            }
+
+            function showProcessing(tool) {
+                const processingDiv = document.getElementById('ai-processing');
+                const processingText = document.getElementById('processing-text');
+                if (processingDiv && processingText) {
+                    processingDiv.classList.remove('hidden');
+                    processingText.textContent = `Processing with ${tool.replace('-', ' ')}...`;
+                }
             }
         }
 
