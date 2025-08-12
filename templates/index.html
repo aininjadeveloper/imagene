@@ -329,17 +329,17 @@
 
                 <!-- Upload Area -->
                 <div class="mb-6">
-                    <div id="ai-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
+                    <div id="upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
                         <input type="file" id="ai-image-input" class="hidden" accept="image/*">
                         <div id="upload-content">
                             <i data-feather="upload-cloud" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
                             <p class="text-gray-600 mb-2">Drop an image here or click to upload</p>
                             <p class="text-sm text-gray-400">Supports PNG, JPG, WEBP up to 10MB</p>
                         </div>
-                        <div id="ai-uploaded-preview" class="hidden">
-                            <img id="ai-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
-                            <p id="ai-preview-name" class="text-sm text-gray-600 mb-2"></p>
-                            <button id="ai-change-image" class="text-purple-600 hover:text-purple-700 text-sm">
+                        <div id="uploaded-preview" class="hidden">
+                            <img id="preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
+                            <p id="preview-name" class="text-sm text-gray-600 mb-2"></p>
+                            <button id="change-image" class="text-purple-600 hover:text-purple-700 text-sm">
                                 Change Image
                             </button>
                         </div>
@@ -462,19 +462,10 @@
     <script>
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
-            // Initialize all components
+            feather.replace();
             initializeApp();
-            initializeAITools();
-
             initializeUserMenu();
             fetchUserCredits();
-            
-            // Replace feather icons after DOM is ready
-            setTimeout(() => {
-                if (typeof feather !== 'undefined') {
-                    feather.replace();
-                }
-            }, 100);
         });
 
         function initializeApp() {
@@ -785,7 +776,7 @@
         function initializeAITools() {
             const uploadArea = document.getElementById('ai-upload-area');
             const fileInput = document.getElementById('ai-image-input');
-            const uploadContent = document.getElementById('upload-content');
+            const uploadContent = document.getElementById('ai-upload-content');
             const uploadedPreview = document.getElementById('ai-uploaded-preview');
             const previewImage = document.getElementById('ai-preview-image');
             const previewName = document.getElementById('ai-preview-name');
@@ -793,10 +784,7 @@
             const aiToolsGrid = document.getElementById('ai-tools-grid');
             let uploadedFile = null;
 
-            if (!uploadArea || !fileInput) {
-                console.error('AI Tools upload elements not found');
-                return;
-            }
+            if (!uploadArea || !fileInput) return;
 
             // Upload area click handler
             uploadArea.addEventListener('click', () => {
@@ -839,11 +827,11 @@
             }
 
             // AI tool cards click handlers
-            document.addEventListener('click', async (e) => {
+            document.addEventListener('click', (e) => {
                 const toolCard = e.target.closest('.ai-tool-card');
                 if (toolCard && !toolCard.parentElement.classList.contains('pointer-events-none')) {
                     const tool = toolCard.dataset.tool;
-                    await handleAIToolClick(tool, uploadedFile);
+                    handleAIToolClick(tool, uploadedFile);
                 }
             });
 
@@ -885,116 +873,6 @@
                     showToast('Please upload an image first', 'error');
                     return;
                 }
-
-                // Show processing state
-                const processingDiv = document.getElementById('ai-processing');
-                const processingText = document.getElementById('processing-text');
-                const resultsDiv = document.getElementById('ai-results');
-                
-                if (processingDiv) {
-                    processingDiv.classList.remove('hidden');
-                    processingText.textContent = `Processing with ${tool.replace('-', ' ')}...`;
-                }
-                if (resultsDiv) {
-                    resultsDiv.classList.add('hidden');
-                }
-
-                try {
-                    const formData = new FormData();
-                    formData.append('image', file);
-                    
-                    // Add tool-specific parameters
-                    if (tool === 'upscale') {
-                        formData.append('scale', '2'); // Default 2x upscale
-                    } else if (tool === 'img2img') {
-                        const transformPrompt = window.prompt('Enter transformation prompt:');
-                        if (!transformPrompt) {
-                            if (processingDiv) processingDiv.classList.add('hidden');
-                            return;
-                        }
-                        formData.append('prompt', transformPrompt);
-                        formData.append('strength', '0.7');
-                    }
-
-                    // Determine API endpoint
-                    let endpoint = '';
-                    switch (tool) {
-                        case 'remove-bg':
-                            endpoint = '/api/remove-bg';
-                            break;
-                        case 'upscale':
-                            endpoint = '/api/upscale';
-                            break;
-                        case 'img2img':
-                            endpoint = '/api/img2img';
-                            break;
-                        case 'face-restore':
-                            endpoint = '/api/face-restore';
-                            break;
-                        case 'convert-format':
-                            formData.append('format', 'PNG');
-                            endpoint = '/api/convert';
-                            break;
-                        default:
-                            throw new Error('Unknown tool: ' + tool);
-                    }
-
-                    const response = await fetch(endpoint, {
-                        method: 'POST',
-                        body: formData
-                    });
-
-                    const result = await response.json();
-                    
-                    if (processingDiv) processingDiv.classList.add('hidden');
-
-                    if (response.ok && result.success) {
-                        // Show result
-                        showAIResult(result, tool);
-                        updateCreditsDisplay(result.remaining_credits);
-                        showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
-                    } else {
-                        throw new Error(result.error || 'Processing failed');
-                    }
-
-                } catch (error) {
-                    if (processingDiv) processingDiv.classList.add('hidden');
-                    console.error('AI tool error:', error);
-                    showToast(`Error: ${error.message}`, 'error');
-                }
-            }
-
-            function showAIResult(result, tool) {
-                const resultsDiv = document.getElementById('ai-results');
-                const resultsGrid = document.getElementById('ai-results-grid');
-                
-                if (!resultsDiv || !resultsGrid) return;
-
-                // Create result card
-                const resultCard = document.createElement('div');
-                resultCard.className = 'bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm';
-                resultCard.innerHTML = `
-                    <div class="aspect-square overflow-hidden">
-                        <img src="${result.image_url}" alt="${tool} result" class="w-full h-full object-cover">
-                    </div>
-                    <div class="p-4">
-                        <h5 class="font-medium text-gray-900 mb-2">${tool.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</h5>
-                        <div class="flex space-x-2">
-                            <a href="${result.image_url}" download="${result.filename}" 
-                               class="flex-1 bg-primary-600 text-white text-center py-2 px-3 rounded-lg hover:bg-primary-700 transition-colors text-sm">
-                                Download
-                            </a>
-                            <button onclick="openImageFullscreen('${result.image_url}')" 
-                                    class="flex-1 bg-gray-100 text-gray-700 text-center py-2 px-3 rounded-lg hover:bg-gray-200 transition-colors text-sm">
-                                View
-                            </button>
-                        </div>
-                    </div>
-                `;
-
-                resultsGrid.appendChild(resultCard);
-                resultsDiv.classList.remove('hidden');
-            }
                 
                 // Handle convert format differently
                 if (tool === 'convert-format') {
@@ -1012,7 +890,7 @@
                 }
                 
                 if (tool === 'img2img') {
-                    const prompt = window.prompt('Enter transformation prompt:');
+                    const prompt = await showPromptModal('Transform Image', 'Describe how you want to transform this image:');
                     if (!prompt) return;
                     await processAITool(tool, file, { prompt });
                 } else {
@@ -1043,7 +921,7 @@
                 `;
                 document.body.appendChild(modal);
                 
-                window.convertToFormat = async function(format) {
+                window.convertToFormat = async (format) => {
                     modal.remove();
                     await convertImageFormat(file, format);
                 };
@@ -1232,15 +1110,6 @@
                 };
                 return credits[tool] || 2;
             }
-
-            function showProcessing(tool) {
-                const processingDiv = document.getElementById('ai-processing');
-                const processingText = document.getElementById('processing-text');
-                if (processingDiv && processingText) {
-                    processingDiv.classList.remove('hidden');
-                    processingText.textContent = `Processing with ${tool.replace('-', ' ')}...`;
-                }
-            }
         }
 
         function initializeUserMenu() {
@@ -1264,51 +1133,26 @@
             }
         }
 
-        // Add missing utility functions
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-
-            const toast = document.createElement('div');
-            toast.className = `p-4 rounded-lg shadow-lg text-white transition-all duration-300 transform translate-x-full ${
-                type === 'error' ? 'bg-red-500' : 
-                type === 'success' ? 'bg-green-500' : 
-                'bg-blue-500'
-            }`;
-            toast.textContent = message;
-
-            container.appendChild(toast);
-            
-            // Animate in
-            setTimeout(() => toast.classList.remove('translate-x-full'), 100);
-            
-            // Remove after 3 seconds
-            setTimeout(() => {
-                toast.classList.add('translate-x-full');
-                setTimeout(() => container.removeChild(toast), 300);
-            }, 3000);
-        }
-
-        function updateCreditsDisplay(newCredits) {
-            const creditsElement = document.getElementById('credits-count');
-            if (creditsElement) {
-                creditsElement.textContent = newCredits;
-            }
-        }
-
-        async function fetchUserCredits() {
-            try {
-                const response = await fetch('/api/user/credits');
-                const data = await response.json();
-                if (data.success) {
-                    updateCreditsDisplay(data.credits);
-                }
-            } catch (error) {
-                console.error('Error fetching credits:', error);
-            }
-        }
+        // Initialize AI tools when page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            initializeAITools();
+            initializeUserMenu();
+            initializeExtraFeatures();
+            fetchUserCredits();
+        });
 
         // Global functions
+        function getCreditsNeeded(tool) {
+            const credits = {
+                'remove-bg': 2,
+                'upscale': 3,
+                'img2img': 4,
+                'face-restore': 3,
+                'convert-format': 0
+            };
+            return credits[tool] || 2;
+        }
+
         function downloadAIResult(url, filename) {
             const link = document.createElement('a');
             link.href = url;
@@ -1319,6 +1163,14 @@
         function getCurrentCredits() {
             // Get from session or user data
             return parseInt(document.querySelector('[data-credits]')?.dataset.credits) || 0;
+        }
+
+        function updateCreditsDisplay(newCredits) {
+            const creditsElements = document.querySelectorAll('[data-credits]');
+            creditsElements.forEach(el => {
+                el.textContent = newCredits;
+                el.dataset.credits = newCredits;
+            });
         }
 
         function showToast(message, type = 'info') {
