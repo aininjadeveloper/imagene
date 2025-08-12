@@ -681,16 +681,6 @@ def api_manual_auth():
     else:
         return jsonify({'error': 'Username and email are required'}), 400
 
-# Tools page route
-@app.route('/tools')
-@require_auth
-def tools():
-    """AI Tools page"""
-    user_data = session.get('user_data', {})
-    return render_template('tools.html', 
-                         authenticated=True,
-                         user=user_data)
-
 # New AI Processing Routes
 @app.route('/api/img2img', methods=['POST'])
 @require_auth
@@ -915,7 +905,7 @@ def api_outpaint():
         
         # For outpainting, we'll use the inpainting space with an expanded canvas
         # This is a simplified approach - full outpainting would need custom logic
-        result_bytes = spaces_adapters.enhance(img_bytes, mode="auto", scale=2)
+        result_bytes = spaces_adapters.enhance(img_bytes, scale=2)
         
         # Save result  
         filename, output_url = save_output_static(result_bytes, 'outpaint')
@@ -1373,18 +1363,19 @@ def api_convert():
         if target_format not in ['PNG', 'JPG', 'WEBP']:
             return jsonify({'error': 'Format must be PNG, JPG, or WEBP'}), 400
         
-        result = processing_service.convert_format(image_file, target_format)
+        # Convert format using fileio service
+        import services.fileio as fileio
+        img_bytes = image_file.read()
+        result_bytes = fileio.convert_format(img_bytes, target_format)
+        filename, output_url = save_output_static(result_bytes, f'convert_{target_format.lower()}')
         
-        if result['success']:
-            return jsonify({
-                'success': True,
-                'image_url': result['url'],
-                'filename': result['filename'],
-                'credits_used': 0,  # Free operation
-                'remaining_credits': session['user_data']['credits']
-            })
-        else:
-            return jsonify(result), 500
+        return jsonify({
+            'success': True,
+            'image_url': output_url,
+            'filename': filename,
+            'credits_used': 0,  # Free operation
+            'remaining_credits': session['user_data']['credits']
+        })
             
     except Exception as e:
         logging.error(f"Convert API error: {e}")
