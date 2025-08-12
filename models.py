@@ -134,17 +134,6 @@ class ImageGeneration(db.Model):
             'ai_provider': self.ai_provider,
             'model_used': self.model_used
         }
-    image_filename = db.Column(db.String, nullable=True)
-    image_url = db.Column(db.String, nullable=True)
-    generation_status = db.Column(db.String, default='pending')  # 'pending', 'completed', 'failed'
-    error_message = db.Column(db.Text, nullable=True)
-    
-    # Credits and costs
-    credits_used = db.Column(db.Integer, default=1)
-    
-    # Metadata
-    created_at = db.Column(db.DateTime, default=datetime.now)
-    completed_at = db.Column(db.DateTime, nullable=True)
 
 
 # Story collections for multi-scene projects
