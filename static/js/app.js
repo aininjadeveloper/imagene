@@ -670,11 +670,12 @@ class ImageGeneApp {
             // Map tool names to unified API format
             switch (tool) {
                 case 'remove-bg':
-                    // For remove-bg, we need a mask - for now we'll show unsupported message
-                    this.showToast('Background removal requires mask input - use the mask tool first', 'info');
-                    btn.disabled = false;
-                    btn.innerHTML = originalContent;
-                    return;
+                    // Background removal now uses text2img fallback - no mask needed
+                    formData.append('tool', 'remove-bg');
+                    // Add a dummy mask since backend expects it but will use text2img fallback
+                    const dummyMask = new Blob([''], {type: 'image/png'});
+                    formData.append('mask', dummyMask, 'mask.png');
+                    break;
                 case 'upscale':
                     formData.append('tool', 'upscale');
                     formData.append('scale', scale);

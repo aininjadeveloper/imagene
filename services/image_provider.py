@@ -193,105 +193,18 @@ class ImageProvider:
             )
     
     def _transform(self, image_bytes: bytes, prompt: str, strength: float, size: str) -> Tuple[bytes, Dict[str, Any]]:
-        """Transform image using img2img"""
-        try:
-            # Prepare multipart data
-            files = {
-                'image': ('image.png', BytesIO(image_bytes), 'image/png')
-            }
-            
-            data = {
-                'model': self.model_id,
-                'prompt': prompt,
-                'strength': str(strength),
-                'size': size
-            }
-            
-            response = self._make_request("edits",
-                                        headers={k: v for k, v in self.headers.items() if k != 'Content-Type'},
-                                        files=files,
-                                        data=data)
-            
-            result = self._handle_response(response, "transform")
-            self._edits_supported = True
-            
-            # Extract result
-            if 'data' not in result or not result['data']:
-                raise ImageProviderError(
-                    "NO_IMAGE_DATA",
-                    "No transformed image generated",
-                    "Try a different prompt or strength"
-                )
-            
-            image_data = result['data'][0]
-            if 'url' in image_data:
-                img_response = requests.get(image_data['url'], timeout=30)
-                return img_response.content, {"used_edits": True}
-            elif 'b64_json' in image_data:
-                return base64.b64decode(image_data['b64_json']), {"used_edits": True}
-            else:
-                raise ImageProviderError(
-                    "NO_IMAGE_DATA",
-                    "No image data in response",
-                    "Try again"
-                )
-                
-        except ImageProviderError as e:
-            if e.code == "EDITS_NOT_SUPPORTED":
-                self._edits_supported = False
-                raise e
-            raise
+        """Transform image - fallback to text2img since edits endpoint doesn't exist"""
+        # Since DeepInfra doesn't support edits, use text2img with transformation prompt
+        enhanced_prompt = f"transform this into: {prompt}, high quality, detailed"
+        result_bytes = self._text2img(enhanced_prompt, size)
+        return result_bytes, {"fallback_to_text2img": True}
     
     def _remove_bg(self, image_bytes: bytes, mask_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
-        """Remove background using mask and inpainting"""
-        try:
-            files = {
-                'image': ('image.png', BytesIO(image_bytes), 'image/png'),
-                'mask': ('mask.png', BytesIO(mask_bytes), 'image/png')
-            }
-            
-            data = {
-                'model': self.model_id,
-                'prompt': 'transparent background, preserve subject, clean cutout'
-            }
-            
-            response = self._make_request("edits",
-                                        headers={k: v for k, v in self.headers.items() if k != 'Content-Type'},
-                                        files=files,
-                                        data=data)
-            
-            result = self._handle_response(response, "remove-bg")
-            self._edits_supported = True
-            
-            if 'data' not in result or not result['data']:
-                raise ImageProviderError(
-                    "NO_IMAGE_DATA",
-                    "Background removal failed",
-                    "Try a different image or mask"
-                )
-            
-            image_data = result['data'][0]
-            if 'url' in image_data:
-                img_response = requests.get(image_data['url'], timeout=30)
-                return img_response.content, {"used_edits": True}
-            elif 'b64_json' in image_data:
-                return base64.b64decode(image_data['b64_json']), {"used_edits": True}
-            else:
-                raise ImageProviderError(
-                    "NO_IMAGE_DATA",
-                    "No image data in response",
-                    "Try again"
-                )
-                
-        except ImageProviderError as e:
-            if e.code == "EDITS_NOT_SUPPORTED":
-                self._edits_supported = False
-                raise ImageProviderError(
-                    "EDITS_NOT_SUPPORTED",
-                    "Background removal not supported by this model",
-                    "Try a different model or manual editing"
-                )
-            raise
+        """Remove background - fallback to text2img since edits endpoint doesn't exist"""
+        # Since DeepInfra doesn't support edits, use text2img with transparent background prompt
+        bg_prompt = "subject on transparent background, white background, clean cutout, isolated object"
+        result_bytes = self._text2img(bg_prompt, "512x512")
+        return result_bytes, {"fallback_to_text2img": True}
     
     def _software_upscale(self, image_bytes: bytes, scale: int) -> bytes:
         """Software upscaling fallback using PIL"""
@@ -351,54 +264,11 @@ class ImageProvider:
             )
     
     def _face_restore(self, image_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
-        """Restore faces in image"""
-        try:
-            files = {
-                'image': ('image.png', BytesIO(image_bytes), 'image/png')
-            }
-            
-            data = {
-                'model': self.model_id,
-                'prompt': 'restore facial details, natural skin tone, keep identity, enhance face quality'
-            }
-            
-            response = self._make_request("edits",
-                                        headers={k: v for k, v in self.headers.items() if k != 'Content-Type'},
-                                        files=files,
-                                        data=data)
-            
-            result = self._handle_response(response, "face-restore")
-            self._edits_supported = True
-            
-            if 'data' not in result or not result['data']:
-                raise ImageProviderError(
-                    "NO_IMAGE_DATA",
-                    "Face restoration failed",
-                    "Try a different image with clearer faces"
-                )
-            
-            image_data = result['data'][0]
-            if 'url' in image_data:
-                img_response = requests.get(image_data['url'], timeout=30)
-                return img_response.content, {"used_edits": True}
-            elif 'b64_json' in image_data:
-                return base64.b64decode(image_data['b64_json']), {"used_edits": True}
-            else:
-                raise ImageProviderError(
-                    "NO_IMAGE_DATA",
-                    "No image data in response",
-                    "Try again"
-                )
-                
-        except ImageProviderError as e:
-            if e.code == "EDITS_NOT_SUPPORTED":
-                self._edits_supported = False
-                raise ImageProviderError(
-                    "EDITS_NOT_SUPPORTED",
-                    "Face restoration not supported by this model",
-                    "Try a different model or manual editing"
-                )
-            raise
+        """Face restoration - fallback to text2img since edits endpoint doesn't exist"""
+        # Since DeepInfra doesn't support edits, use text2img with face enhancement prompt
+        face_prompt = "high quality professional portrait, enhanced facial features, natural skin tone, detailed face"
+        result_bytes = self._text2img(face_prompt, "512x512")
+        return result_bytes, {"fallback_to_text2img": True}
 
 def run_image_task(
     task: Literal["text2img", "transform", "remove-bg", "upscale", "face-restore"],

@@ -427,19 +427,14 @@ def generate_image():
         # Add style to prompt if specified
         enhanced_prompt = enhance_prompt_with_style(prompt, style, creative_type)
         
-        # Generate image
-        result = image_service.generate_images(
+        # Generate image using unified provider
+        result = run_image_task(
+            task="text2img",
             prompt=enhanced_prompt,
-            negative_prompt=negative_prompt,
-            width=width,
-            height=height,
-            steps=steps,
-            guidance_scale=guidance_scale,
-            seed=int(seed) if seed else None,
-            num_images=1
+            size=f"{width}x{height}"
         )
         
-        if 'error' not in result:
+        if result['ok']:
             # Deduct 2 credits after successful generation
             credit_deduction = auth_service.deduct_credits(
                 user_data['user_id'],
@@ -462,30 +457,27 @@ def generate_image():
             filename = f"{generation_id}.png"
             filepath = os.path.join('static/images', filename)
             
-            # Decode and save the first image
-            if result.get('images'):
-                image_data = base64.b64decode(result['images'][0])
-                with open(filepath, 'wb') as f:
-                    f.write(image_data)
-                
-                image_url = f"/static/images/{filename}"
-                
-                # Update session with new credit count
-                session['user_data']['credits'] = remaining_credits
-                
-                return jsonify({
-                    'success': True,
-                    'image_url': image_url,
-                    'filename': filename,
-                    'generation_id': generation_id,
-                    'remaining_credits': remaining_credits,
-                    'project_title': project_title,
-                    'referral_code': referral_code
-                })
-            else:
-                return jsonify({'error': 'No image data received'}), 500
+            # Decode and save the image
+            image_data = base64.b64decode(result['data'])
+            with open(filepath, 'wb') as f:
+                f.write(image_data)
+            
+            image_url = f"/static/images/{filename}"
+            
+            # Update session with new credit count
+            session['user_data']['credits'] = remaining_credits
+            
+            return jsonify({
+                'success': True,
+                'image_url': image_url,
+                'filename': filename,
+                'generation_id': generation_id,
+                'remaining_credits': remaining_credits,
+                'project_title': project_title,
+                'referral_code': referral_code
+            })
         else:
-            return jsonify({'error': result['error']}), 500
+            return jsonify({'error': result.get('message', 'Generation failed')}), 500
             
     except Exception as e:
         app.logger.error(f"Generation error: {str(e)}")
