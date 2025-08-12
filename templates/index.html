@@ -329,17 +329,17 @@
 
                 <!-- Upload Area -->
                 <div class="mb-6">
-                    <div id="upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
+                    <div id="ai-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
                         <input type="file" id="ai-image-input" class="hidden" accept="image/*">
                         <div id="upload-content">
                             <i data-feather="upload-cloud" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
                             <p class="text-gray-600 mb-2">Drop an image here or click to upload</p>
                             <p class="text-sm text-gray-400">Supports PNG, JPG, WEBP up to 10MB</p>
                         </div>
-                        <div id="uploaded-preview" class="hidden">
-                            <img id="preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
-                            <p id="preview-name" class="text-sm text-gray-600 mb-2"></p>
-                            <button id="change-image" class="text-purple-600 hover:text-purple-700 text-sm">
+                        <div id="ai-uploaded-preview" class="hidden">
+                            <img id="ai-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
+                            <p id="ai-preview-name" class="text-sm text-gray-600 mb-2"></p>
+                            <button id="ai-change-image" class="text-purple-600 hover:text-purple-700 text-sm">
                                 Change Image
                             </button>
                         </div>
@@ -776,7 +776,7 @@
         function initializeAITools() {
             const uploadArea = document.getElementById('ai-upload-area');
             const fileInput = document.getElementById('ai-image-input');
-            const uploadContent = document.getElementById('ai-upload-content');
+            const uploadContent = document.getElementById('upload-content');
             const uploadedPreview = document.getElementById('ai-uploaded-preview');
             const previewImage = document.getElementById('ai-preview-image');
             const previewName = document.getElementById('ai-preview-name');
@@ -784,7 +784,10 @@
             const aiToolsGrid = document.getElementById('ai-tools-grid');
             let uploadedFile = null;
 
-            if (!uploadArea || !fileInput) return;
+            if (!uploadArea || !fileInput) {
+                console.error('AI Tools upload elements not found');
+                return;
+            }
 
             // Upload area click handler
             uploadArea.addEventListener('click', () => {
@@ -873,6 +876,116 @@
                     showToast('Please upload an image first', 'error');
                     return;
                 }
+
+                // Show processing state
+                const processingDiv = document.getElementById('ai-processing');
+                const processingText = document.getElementById('processing-text');
+                const resultsDiv = document.getElementById('ai-results');
+                
+                if (processingDiv) {
+                    processingDiv.classList.remove('hidden');
+                    processingText.textContent = `Processing with ${tool.replace('-', ' ')}...`;
+                }
+                if (resultsDiv) {
+                    resultsDiv.classList.add('hidden');
+                }
+
+                try {
+                    const formData = new FormData();
+                    formData.append('image', file);
+                    
+                    // Add tool-specific parameters
+                    if (tool === 'upscale') {
+                        formData.append('scale', '2'); // Default 2x upscale
+                    } else if (tool === 'img2img') {
+                        const prompt = prompt('Enter transformation prompt:');
+                        if (!prompt) {
+                            if (processingDiv) processingDiv.classList.add('hidden');
+                            return;
+                        }
+                        formData.append('prompt', prompt);
+                        formData.append('strength', '0.7');
+                    }
+
+                    // Determine API endpoint
+                    let endpoint = '';
+                    switch (tool) {
+                        case 'remove-bg':
+                            endpoint = '/api/remove-bg';
+                            break;
+                        case 'upscale':
+                            endpoint = '/api/upscale';
+                            break;
+                        case 'img2img':
+                            endpoint = '/api/img2img';
+                            break;
+                        case 'face-restore':
+                            endpoint = '/api/face-restore';
+                            break;
+                        case 'convert-format':
+                            formData.append('format', 'PNG');
+                            endpoint = '/api/convert';
+                            break;
+                        default:
+                            throw new Error('Unknown tool: ' + tool);
+                    }
+
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+                    
+                    if (processingDiv) processingDiv.classList.add('hidden');
+
+                    if (response.ok && result.success) {
+                        // Show result
+                        showAIResult(result, tool);
+                        updateCreditsDisplay(result.remaining_credits);
+                        showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
+                    } else {
+                        throw new Error(result.error || 'Processing failed');
+                    }
+
+                } catch (error) {
+                    if (processingDiv) processingDiv.classList.add('hidden');
+                    console.error('AI tool error:', error);
+                    showToast(`Error: ${error.message}`, 'error');
+                }
+            }
+
+            function showAIResult(result, tool) {
+                const resultsDiv = document.getElementById('ai-results');
+                const resultsGrid = document.getElementById('ai-results-grid');
+                
+                if (!resultsDiv || !resultsGrid) return;
+
+                // Create result card
+                const resultCard = document.createElement('div');
+                resultCard.className = 'bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm';
+                resultCard.innerHTML = `
+                    <div class="aspect-square overflow-hidden">
+                        <img src="${result.image_url}" alt="${tool} result" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-4">
+                        <h5 class="font-medium text-gray-900 mb-2">${tool.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</h5>
+                        <div class="flex space-x-2">
+                            <a href="${result.image_url}" download="${result.filename}" 
+                               class="flex-1 bg-primary-600 text-white text-center py-2 px-3 rounded-lg hover:bg-primary-700 transition-colors text-sm">
+                                Download
+                            </a>
+                            <button onclick="openImageFullscreen('${result.image_url}')" 
+                                    class="flex-1 bg-gray-100 text-gray-700 text-center py-2 px-3 rounded-lg hover:bg-gray-200 transition-colors text-sm">
+                                View
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                resultsGrid.appendChild(resultCard);
+                resultsDiv.classList.remove('hidden');
+            }
                 
                 // Handle convert format differently
                 if (tool === 'convert-format') {
@@ -1139,6 +1252,7 @@
             initializeUserMenu();
             initializeExtraFeatures();
             fetchUserCredits();
+            feather.replace();
         });
 
         // Global functions
