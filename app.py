@@ -199,19 +199,9 @@ def require_auth(f):
             session.permanent = True
             return redirect(url_for('index'))
         
-        # No valid session, use demo user
-        session['user_data'] = {
-            'valid': True,
-            'user_id': 'demo_user',
-            'username': 'Demo User',
-            'email': 'demo@sukusuku.ai',
-            'credits': 50,
-            'plan': 'free',
-            'first_name': 'Demo',
-            'last_name': 'User',
-        }
-        session.permanent = True
-        return redirect(url_for('index'))
+        # No valid session, redirect to sukusuku.ai
+        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url  
+        return redirect(sukusuku_login_url)
     
     return decorated_function
 
@@ -240,22 +230,12 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Check existing session - if no valid session, use demo user
+    # Check existing session
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        # Set up demo user data instead of redirecting to auth
-        user_data = {
-            'valid': True,
-            'user_id': 'demo_user',
-            'username': 'Demo User',
-            'email': 'demo@sukusuku.ai',
-            'credits': 50,
-            'plan': 'free',
-            'first_name': 'Demo',
-            'last_name': 'User',
-        }
-        session['user_data'] = user_data
-        session.permanent = True
+        # No valid session - redirect to sukusuku.ai for authentication
+        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url
+        return redirect(sukusuku_login_url)
     
     # Get Penora projects
     penora_result = get_penora_projects()
@@ -401,17 +381,11 @@ def get_user_credits():
     if not user_data:
         return jsonify({'error': 'Authentication required'}), 401
     
-    credits_data = auth_service.get_user_credits(
-        user_data['user_id'],
-        session['auth_token']
-    )
-    
-    if credits_data['success']:
-        # Update session with fresh credit data
-        session['user_data']['credits'] = credits_data['credits']
-        return jsonify(credits_data)
-    else:
-        return jsonify(credits_data), 500
+    # Return credits directly from session (no external API call needed)
+    return jsonify({
+        'success': True,
+        'credits': user_data.get('credits', 50)
+    })
 
 @app.route('/api/penora/projects')
 def get_penora_projects_api():

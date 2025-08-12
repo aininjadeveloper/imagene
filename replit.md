@@ -48,13 +48,13 @@ Design Quality: User wants the application to match the design quality of their 
 - Improved success messages to show connected Penora project names
 - Added fallback sample projects for demonstration when API endpoints are unavailable
 
-## Simplified Authentication System (UPDATED August 2025)
-- **Removed complex JWT handling** - Eliminated JWT token decoding and complex validation logic
-- **Simplified sukusuku.ai integration** - Uses direct URL parameters (user_id, username, email, credits)
-- **Demo user fallback** - Automatically sets demo user when no sukusuku.ai parameters provided
+## Sukusuku.ai Authentication Integration (UPDATED August 2025)
+- **Direct parameter authentication** - Uses sukusuku.ai URL parameters (user_id, username, email, credits)
+- **Seamless integration** - Redirects to sukusuku.ai login when no valid session exists
 - **Session-based storage** - Stores user data in Flask session for persistent login
-- **No authentication barriers** - Users can access the app immediately without manual login
-- **Streamlined flow** - Direct parameter capture with automatic demo fallback
+- **Real user data only** - No demo users, only authentic sukusuku.ai user information
+- **Automatic redirects** - Users without valid session are sent to sukusuku.ai for authentication
+- **Clean parameter capture** - Direct authentication via sukusuku.ai redirect parameters
 
 ## Integration with Sukusuku.ai (Updated August 2025)
 - **Updated API configuration** - Now uses localhost:5000/api for cross-platform functionality
