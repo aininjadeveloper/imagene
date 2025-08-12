@@ -6,6 +6,9 @@ Handles credit management, transactions, and payment processing
 import logging
 import os
 import requests
+import razorpay
+import hashlib
+import hmac
 from datetime import datetime
 from sqlalchemy import text
 
@@ -13,6 +16,13 @@ class CreditService:
     def __init__(self):
         self.razorpay_key_id = os.environ.get('RAZORPAY_KEY_ID')
         self.razorpay_key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
+        
+        # Initialize Razorpay client
+        if self.razorpay_key_id and self.razorpay_key_secret:
+            self.razorpay_client = razorpay.Client(auth=(self.razorpay_key_id, self.razorpay_key_secret))
+        else:
+            self.razorpay_client = None
+            logging.warning("Razorpay credentials not found")
         
     def get_user_credits(self, user_id):
         """Get current user credit balance"""
@@ -197,6 +207,9 @@ class CreditService:
             if not package:
                 return {'success': False, 'error': 'Invalid package'}
             
+            if not self.razorpay_client:
+                return {'success': False, 'error': 'Razorpay not configured'}
+            
             # Convert to paise (Razorpay uses paise)
             amount_paise = int(package['price'] * 100)
             
@@ -211,14 +224,15 @@ class CreditService:
                 }
             }
             
-            # In production, this would make actual Razorpay API call
-            # For demo, return mock order data
+            # Create actual Razorpay order
+            order_response = self.razorpay_client.order.create(order_data)
+            
             return {
                 'success': True,
-                'order_id': f"order_{int(datetime.utcnow().timestamp())}",
-                'amount': amount_paise,
-                'currency': 'INR',
-                'key': self.razorpay_key_id or 'demo_key',
+                'order_id': order_response['id'],
+                'amount': order_response['amount'],
+                'currency': order_response['currency'],
+                'key': self.razorpay_key_id,
                 'package': package
             }
             
@@ -229,11 +243,25 @@ class CreditService:
     def verify_payment_and_add_credits(self, payment_data):
         """Verify Razorpay payment and add credits to user account"""
         try:
-            # In production, verify payment signature with Razorpay
-            # For demo, simulate successful verification
+            if not self.razorpay_client:
+                return {'success': False, 'error': 'Razorpay not configured'}
             
+            # Extract payment details
+            payment_id = payment_data.get('payment_id')
+            order_id = payment_data.get('order_id')
+            signature = payment_data.get('signature')
             user_id = payment_data.get('user_id')
             package_id = payment_data.get('package_id')
+            
+            # Verify payment signature
+            generated_signature = hmac.new(
+                self.razorpay_key_secret.encode(),
+                f"{order_id}|{payment_id}".encode(),
+                hashlib.sha256
+            ).hexdigest()
+            
+            if generated_signature != signature:
+                return {'success': False, 'error': 'Payment verification failed'}
             
             packages = self.get_credit_packages()['packages']
             package = next((p for p in packages if p['id'] == package_id), None)
@@ -251,11 +279,13 @@ class CreditService:
             )
             
             if result['success']:
-                # Log the payment transaction with price
+                # Log the payment transaction with price and payment details
                 from app import db
                 from models import CreditTransaction
                 transaction = CreditTransaction.query.get(result['transaction_id'])
                 transaction.price = package['price']
+                transaction.order_id = order_id
+                transaction.payment_id = payment_id
                 db.session.commit()
             
             return result

@@ -20,4 +20,5 @@ dependencies = [
     "beautifulsoup4>=4.13.4",
     "pillow>=11.3.0",
     "gradio-client>=1.11.1",
+    "razorpay>=1.4.2",
 ]
