@@ -464,34 +464,43 @@
             <!-- Convert Options -->
             <div id="convert-options" class="hidden mb-6">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="format-option bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-format="png">
-                        <div class="text-center">
-                            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                <i data-feather="image" class="w-6 h-6 text-green-600"></i>
+                    <div class="format-option bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-format="png">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="image" class="w-5 h-5 text-green-600"></i>
                             </div>
-                            <h4 class="font-semibold text-gray-900 mb-1">PNG</h4>
-                            <p class="text-xs text-gray-500">Best for images with transparency</p>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">PNG</h4>
+                                <p class="text-xs text-gray-500">Free</p>
+                            </div>
                         </div>
+                        <p class="text-sm text-gray-600">Best for images with transparency</p>
                     </div>
 
-                    <div class="format-option bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-format="jpg">
-                        <div class="text-center">
-                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                <i data-feather="camera" class="w-6 h-6 text-orange-600"></i>
+                    <div class="format-option bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-format="jpg">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="camera" class="w-5 h-5 text-orange-600"></i>
                             </div>
-                            <h4 class="font-semibold text-gray-900 mb-1">JPG</h4>
-                            <p class="text-xs text-gray-500">Smaller file size for photos</p>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">JPG</h4>
+                                <p class="text-xs text-gray-500">Free</p>
+                            </div>
                         </div>
+                        <p class="text-sm text-gray-600">Smaller file size for photos</p>
                     </div>
 
-                    <div class="format-option bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-format="webp">
-                        <div class="text-center">
-                            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                <i data-feather="zap" class="w-6 h-6 text-purple-600"></i>
+                    <div class="format-option bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-format="webp">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="zap" class="w-5 h-5 text-purple-600"></i>
                             </div>
-                            <h4 class="font-semibold text-gray-900 mb-1">WEBP</h4>
-                            <p class="text-xs text-gray-500">Modern format, best compression</p>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">WEBP</h4>
+                                <p class="text-xs text-gray-500">Free</p>
+                            </div>
                         </div>
+                        <p class="text-sm text-gray-600">Modern format, best compression</p>
                     </div>
                 </div>
             </div>
@@ -992,37 +1001,38 @@
                     toast.parentNode.removeChild(toast);
                 }
             }, 5000);
+        }
 
-            // Example prompts
-            const exampleBtn = document.getElementById('example-prompts-btn');
-            if (exampleBtn) {
-                exampleBtn.addEventListener('click', showExamplePrompts);
-            }
+        // Example prompts
+        const exampleBtn = document.getElementById('example-prompts-btn');
+        if (exampleBtn) {
+            exampleBtn.addEventListener('click', showExamplePrompts);
+        }
 
-            // Load Penora projects and handle selection
-            loadPenoraProjects();
-            
-            const penoraProjectSelect = document.getElementById('penora-project');
-            if (penoraProjectSelect) {
-                penoraProjectSelect.addEventListener('change', function() {
-                    const selectedOption = this.options[this.selectedIndex];
-                    if (selectedOption.value && selectedOption.dataset.title) {
-                        // Auto-populate prompt with project title
-                        const promptInput = document.getElementById('prompt');
-                        const charCount = document.getElementById('char-count');
-                        const projectTitle = selectedOption.dataset.title;
-                        
-                        if (promptInput) {
-                            promptInput.value = projectTitle;
-                            if (charCount) {
-                                charCount.textContent = projectTitle.length;
-                            }
-                            const code = selectedOption.dataset.code;
-                            showToast(`Selected: ${projectTitle} (${code})`, 'success');
+        // Load Penora projects and handle selection
+        loadPenoraProjects();
+        
+        const penoraProjectSelect = document.getElementById('penora-project');
+        if (penoraProjectSelect) {
+            penoraProjectSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                if (selectedOption.value && selectedOption.dataset.title) {
+                    // Auto-populate prompt with project title
+                    const promptInput = document.getElementById('prompt');
+                    const charCount = document.getElementById('char-count');
+                    const projectTitle = selectedOption.dataset.title;
+                    
+                    if (promptInput) {
+                        promptInput.value = projectTitle;
+                        if (charCount) {
+                            charCount.textContent = projectTitle.length;
                         }
+                        const code = selectedOption.dataset.code;
+                        showToast(`Selected: ${projectTitle} (${code})`, 'success');
                     }
-                });
-            }
+                }
+            });
+        }
         }
 
         function showExamplePrompts() {
