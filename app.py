@@ -199,9 +199,19 @@ def require_auth(f):
             session.permanent = True
             return redirect(url_for('index'))
         
-        # No valid session, redirect to sukusuku.ai
-        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url  
-        return redirect(sukusuku_login_url)
+        # For development/testing - set demo user data
+        session['user_data'] = {
+            'valid': True,
+            'user_id': 'demo_user',
+            'username': 'Demo User',
+            'email': 'demo@sukusuku.ai',
+            'credits': 50,
+            'plan': 'free',
+            'first_name': 'Demo',
+            'last_name': 'User',
+        }
+        session.permanent = True
+        return redirect(url_for('index'))
     
     return decorated_function
 
@@ -230,12 +240,22 @@ def index():
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Check existing session
+    # Check existing session - for testing, use demo data if no sukusuku.ai params
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        # No valid session - redirect to sukusuku.ai for authentication
-        sukusuku_login_url = "https://sukusuku.ai/login?redirect_to=" + request.url
-        return redirect(sukusuku_login_url)
+        # For development/testing - set demo user data
+        user_data = {
+            'valid': True,
+            'user_id': 'demo_user',
+            'username': 'Demo User',
+            'email': 'demo@sukusuku.ai',
+            'credits': 50,
+            'plan': 'free',
+            'first_name': 'Demo',
+            'last_name': 'User',
+        }
+        session['user_data'] = user_data
+        session.permanent = True
     
     # Get Penora projects
     penora_result = get_penora_projects()
@@ -243,6 +263,7 @@ def index():
     
     return render_template('index.html', 
                          user=user_data, 
+                         authenticated=True,
                          projects=projects)
 
 @app.route('/generate', methods=['POST'])
