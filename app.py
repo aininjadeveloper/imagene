@@ -1,6 +1,5 @@
 import uuid
 import os
-import base64
 import logging
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for
@@ -28,14 +27,12 @@ from spaces.storage import save_output_static
 from spaces.validators import dims, sha256_bytes
 import time
 
-# Import HF Spaces service
-from services.hf_spaces import hf_service
-
 image_service = ImageService()
 auth_service = AuthService()
-# Import unified image provider
-from services.image_provider import run_image_task
-from services.io import to_png_bytes, save_static, b64_data_url, convert_format_bytes
+# Import new router services
+from services.router import do_img2img, do_inpaint, do_remove_bg, do_upscale
+from services.io import to_png_bytes, save_static, b64_data_url
+from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -430,14 +427,19 @@ def generate_image():
         # Add style to prompt if specified
         enhanced_prompt = enhance_prompt_with_style(prompt, style, creative_type)
         
-        # Generate image using unified provider
-        result = run_image_task(
-            task="text2img",
+        # Generate image
+        result = image_service.generate_images(
             prompt=enhanced_prompt,
-            size=f"{width}x{height}"
+            negative_prompt=negative_prompt,
+            width=width,
+            height=height,
+            steps=steps,
+            guidance_scale=guidance_scale,
+            seed=int(seed) if seed else None,
+            num_images=1
         )
         
-        if result['ok']:
+        if 'error' not in result:
             # Deduct 2 credits after successful generation
             credit_deduction = auth_service.deduct_credits(
                 user_data['user_id'],
@@ -460,27 +462,30 @@ def generate_image():
             filename = f"{generation_id}.png"
             filepath = os.path.join('static/images', filename)
             
-            # Decode and save the image
-            image_data = base64.b64decode(result['data'])
-            with open(filepath, 'wb') as f:
-                f.write(image_data)
-            
-            image_url = f"/static/images/{filename}"
-            
-            # Update session with new credit count
-            session['user_data']['credits'] = remaining_credits
-            
-            return jsonify({
-                'success': True,
-                'image_url': image_url,
-                'filename': filename,
-                'generation_id': generation_id,
-                'remaining_credits': remaining_credits,
-                'project_title': project_title,
-                'referral_code': referral_code
-            })
+            # Decode and save the first image
+            if result.get('images'):
+                image_data = base64.b64decode(result['images'][0])
+                with open(filepath, 'wb') as f:
+                    f.write(image_data)
+                
+                image_url = f"/static/images/{filename}"
+                
+                # Update session with new credit count
+                session['user_data']['credits'] = remaining_credits
+                
+                return jsonify({
+                    'success': True,
+                    'image_url': image_url,
+                    'filename': filename,
+                    'generation_id': generation_id,
+                    'remaining_credits': remaining_credits,
+                    'project_title': project_title,
+                    'referral_code': referral_code
+                })
+            else:
+                return jsonify({'error': 'No image data received'}), 500
         else:
-            return jsonify({'error': result.get('message', 'Generation failed')}), 500
+            return jsonify({'error': result['error']}), 500
             
     except Exception as e:
         app.logger.error(f"Generation error: {str(e)}")
@@ -687,135 +692,194 @@ def tools():
                          user=user_data)
 
 # New AI Processing Routes
-# Unified Image Task API - All AI tools route through this endpoint
-@app.route('/api/image-task', methods=['POST'])
+@app.route('/api/img2img', methods=['POST'])
 @require_auth
-def api_image_task():
-    """Unified endpoint for all image AI tasks"""
+def api_img2img():
+    """Image-to-image transformation using HuggingFace Spaces"""
+    start_time = time.time()
+    
     try:
-        # Get task type
-        tool = None
-        if request.form:
-            tool = request.form.get('tool')
-        elif request.is_json and request.json:
-            tool = request.json.get('tool')
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
         
-        if not tool:
-            return jsonify({
-                'ok': False,
-                'code': 'MISSING_TOOL',
-                'message': 'Tool parameter is required',
-                'hint': 'Specify tool: text2img, transform, remove-bg, upscale, or face-restore'
-            }), 400
+        image_file = request.files['image']
+        prompt = request.form.get('prompt', '')
+        strength = float(request.form.get('strength', 0.7))
         
-        if tool not in ['text2img', 'transform', 'remove-bg', 'upscale', 'face-restore']:
-            return jsonify({
-                'ok': False,
-                'code': 'INVALID_TOOL',
-                'message': f'Unknown tool: {tool}',
-                'hint': 'Use text2img, transform, remove-bg, upscale, or face-restore'
-            }), 400
+        if not prompt:
+            return jsonify({'error': 'Prompt is required'}), 400
         
-        # Extract parameters
-        prompt = None
-        size = None
-        strength = None
-        scale = None
+        if not (0.1 <= strength <= 0.9):
+            return jsonify({'error': 'Strength must be between 0.1 and 0.9'}), 400
         
-        if request.form:
-            prompt = request.form.get('prompt')
-            size = request.form.get('size')
-            strength = request.form.get('strength', type=float)
-            scale = request.form.get('scale', type=int)
-        elif request.is_json and request.json:
-            prompt = request.json.get('prompt')
-            size = request.json.get('size')
-            strength = request.json.get('strength')
-            scale = request.json.get('scale')
-        
-        # Extract files
-        image_bytes = None
-        mask_bytes = None
-        
-        if 'image' in request.files:
-            image_bytes = request.files['image'].read()
-        if 'mask' in request.files:
-            mask_bytes = request.files['mask'].read()
-        
-        # Check credits before processing
+        # Check credits
         user_data = session.get('user_data', {})
-        current_credits = user_data.get('credits', 0)
+        credits_needed = 2  # Standard cost for img2img
         
-        # Credit costs
-        credit_costs = {
-            'text2img': 2,
-            'transform': 4,
-            'remove-bg': 2,
-            'upscale': 3,
-            'face-restore': 3
-        }
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
-        required_credits = credit_costs.get(tool, 2)
+        # Convert to PNG bytes
+        img_bytes = to_png_bytes(image_file)
         
-        if current_credits < required_credits:
-            return jsonify({
-                'ok': False,
-                'code': 'INSUFFICIENT_CREDITS',
-                'message': f'Insufficient credits. Need {required_credits} credits.',
-                'hint': f'You have {current_credits} credits, need {required_credits}'
-            }), 402
+        # Get original dimensions for metadata
+        orig_w, orig_h = dims(img_bytes)
+        input_hash = sha256_bytes(img_bytes)
         
-        # Call unified image provider with proper type casting
-        from typing import cast, Literal
-        task_type = cast(Literal["text2img", "transform", "remove-bg", "upscale", "face-restore"], tool)
+        # Perform img2img transformation using dual-provider system
+        result_bytes, provider_info = do_img2img(img_bytes, prompt, strength)
         
-        result = run_image_task(
-            task=task_type,
-            prompt=prompt,
-            size=size,
-            image_bytes=image_bytes,
-            mask_bytes=mask_bytes,
-            strength=strength,
-            scale=scale
-        )
+        # Validate transformation occurred
+        assert_changed(img_bytes, result_bytes)
         
-        # Handle result
-        if result['ok']:
-            # Success - deduct credits
-            user_data['credits'] = current_credits - required_credits
-            session['user_data'] = user_data
-            session.modified = True
-            
-            # Add credit info to response
-            result['credits_left'] = user_data['credits']
-            result['remaining_credits'] = user_data['credits']  # Backward compatibility
-            result['credits_used'] = required_credits
-            result['success'] = True  # Backward compatibility
-            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"  # Backward compatibility
-            
-            return jsonify(result)
-        else:
-            # Error - don't deduct credits
-            status_code = 400
-            if result['code'] in ['TIMEOUT', 'NETWORK_ERROR']:
-                status_code = 504
-            elif result['code'] in ['EDITS_NOT_SUPPORTED']:
-                status_code = 501
-            elif result['code'] in ['FILE_TOO_LARGE']:
-                status_code = 413
-            
-            return jsonify(result), status_code
-            
-    except Exception as e:
-        logging.error(f"Image task API error: {e}")
+        # Save result
+        output_url = save_static(result_bytes)
+        
+        # Get output metadata
+        new_w, new_h = dims(result_bytes)
+        output_hash = sha256_bytes(result_bytes)
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Deduct credits
+        session['user_data']['credits'] -= credits_needed
+        
         return jsonify({
-            'ok': False,
-            'code': 'INTERNAL_ERROR',
-            'message': 'An unexpected error occurred',
-            'hint': 'Try again or contact support'
+            'success': True,
+            'output_url': output_url,
+            'image_url': output_url,  # Keep backward compatibility
+            'filename': output_url.split('/')[-1],
+            'credits_used': credits_needed,
+            'remaining_credits': session['user_data']['credits'],
+            'meta': {
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
+                'orig_w': orig_w,
+                'orig_h': orig_h,
+                'new_w': new_w,
+                'new_h': new_h,
+                'input_sha256': input_hash,
+                'output_sha256': output_hash,
+                'duration_ms': duration_ms
+            }
+        })
+        
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 422
+    except Exception as e:
+        logging.error(f"Img2img API error: {e}")
+        if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
+            return jsonify({
+                'error': 'Space is currently unavailable. Please try again in a moment.',
+                'space_id': os.environ.get('SPACE_IMG2IMG'),
+                'detail': str(e)
+            }), 503
+        return jsonify({
+            'error': f'Image transformation failed: {str(e)[:300]}'
         }), 500
 
-# Legacy individual endpoints - redirect to unified endpoint for backward compatibility
+@app.route('/api/inpaint', methods=['POST'])
+@require_auth
+def api_inpaint():
+    """Inpaint image using mask with HuggingFace Spaces"""
+    start_time = time.time()
+    
+    try:
+        if 'image' not in request.files or 'mask' not in request.files:
+            return jsonify({'error': 'Both image and mask files required'}), 400
+        
+        image_file = request.files['image']
+        mask_file = request.files['mask']
+        prompt = request.form.get('prompt', '')
+        
+        if not prompt:
+            return jsonify({'error': 'Prompt is required'}), 400
+        
+        # Check credits
+        user_data = session.get('user_data', {})
+        credits_needed = 3  # Higher cost for inpainting
+        
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        
+        # Convert to PNG bytes
+        img_bytes = to_png_bytes(image_file)
+        mask_bytes = to_png_bytes(mask_file)
+        
+        # Get original dimensions for metadata
+        orig_w, orig_h = dims(img_bytes)
+        input_hash = sha256_bytes(img_bytes)
+        
+        # Perform inpainting using dual-provider system
+        result_bytes, provider_info = do_inpaint(img_bytes, mask_bytes, prompt)
+        
+        # Validate mask was respected
+        assert_mask_respected(img_bytes, result_bytes, mask_bytes)
+        
+        # Save result
+        output_url = save_static(result_bytes)
+        
+        # Get output metadata
+        new_w, new_h = dims(result_bytes)
+        output_hash = sha256_bytes(result_bytes)
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Deduct credits
+        session['user_data']['credits'] -= credits_needed
+        
+        return jsonify({
+            'success': True,
+            'output_url': output_url,
+            'image_url': output_url,  # Keep backward compatibility
+            'filename': output_url.split('/')[-1],
+            'credits_used': credits_needed,
+            'remaining_credits': session['user_data']['credits'],
+            'meta': {
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
+                'orig_w': orig_w,
+                'orig_h': orig_h,
+                'new_w': new_w,
+                'new_h': new_h,
+                'input_sha256': input_hash,
+                'output_sha256': output_hash,
+                'duration_ms': duration_ms
+            }
+        })
+        
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 422
+    except Exception as e:
+        logging.error(f"Inpaint API error: {e}")
+        
+        # Handle HF API specific errors with user-friendly messages
+        error_msg = str(e)
+        if 'loading' in error_msg or 'unavailable' in error_msg:
+            return jsonify({
+                'error': 'The AI inpainting service is currently starting up. Please try again in a moment.',
+                'retry': True
+            }), 503
+        elif 'Authentication failed' in error_msg:
+            return jsonify({
+                'error': 'Authentication issue with AI service. Please contact support.',
+                'retry': False
+            }), 401
+        elif 'Rate limit' in error_msg:
+            return jsonify({
+                'error': 'AI inpainting service is busy. Please try again in a moment.',
+                'retry': True
+            }), 429
+        elif 'timeout' in error_msg.lower():
+            return jsonify({
+                'error': 'The inpainting request timed out. Please try again.',
+                'retry': True
+            }), 504
+        else:
+            return jsonify({
+                'error': 'Inpainting failed. Please try again or contact support.',
+                'retry': True
+            }), 500
 
 @app.route('/api/outpaint', methods=['POST'])
 @require_auth
@@ -967,104 +1031,126 @@ def api_unblur():
 @app.route('/api/face-restore', methods=['POST'])
 @require_auth
 def api_face_restore():
-    """Restore faces using HF Spaces"""
+    """Restore faces in image using HuggingFace Spaces"""
+    start_time = time.time()
+    
     try:
-        # Check for image file
         if 'image' not in request.files:
-            return jsonify({
-                "ok": False,
-                "code": "MISSING_FILE",
-                "message": "image is required (png/jpg/jpeg/webp), max 15 MB."
-            }), 400
+            return jsonify({'error': 'No image file provided'}), 400
         
-        file = request.files['image']
-        if file.filename == '':
-            return jsonify({
-                "ok": False,
-                "code": "EMPTY_FILE",
-                "message": "image is required (png/jpg/jpeg/webp), max 15 MB."
-            }), 400
+        image_file = request.files['image']
         
-        # Read image bytes
-        image_bytes = file.read()
+        # Check credits
+        user_data = session.get('user_data', {})
+        credits_needed = 2
         
-        # Call HF Spaces service
-        result = hf_service.face_restore(image_bytes)
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
-        if result["ok"]:
-            # Deduct credits on success
-            user_data = session.get('user_data')
-            credit_deduction = auth_service.deduct_credits(
-                user_data['user_id'],
-                session['auth_token'],
-                amount=1
-            )
-            
-            # Update session credits
-            if credit_deduction['success']:
-                session['user_data']['credits'] = credit_deduction['remaining_credits']
-            else:
-                session['user_data']['credits'] = max(0, user_data.get('credits', 0) - 1)
-            
-            return jsonify(result)
-        else:
-            # Return error without deducting credits
-            if result["code"] == "SERVICE_BUSY":
-                return jsonify(result), 503
-            elif result["code"] == "UNAUTHORIZED":
-                return jsonify(result), 401
-            else:
-                return jsonify(result), 400
-                
-    except Exception as e:
-        logging.error(f"Face restore API error: {e}")
+        # Convert to PNG bytes
+        img_bytes = image_file.read()
+        
+        # Get metadata
+        orig_w, orig_h = dims(img_bytes)
+        input_hash = sha256_bytes(img_bytes)
+        
+        # Restore faces using Spaces
+        result_bytes = spaces_adapters.face_restore(img_bytes)
+        
+        # Save result
+        filename, output_url = save_output_static(result_bytes, 'face_restored')
+        
+        # Get output metadata
+        new_w, new_h = dims(result_bytes)
+        output_hash = sha256_bytes(result_bytes)
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Check if faces were actually processed
+        message = "Face restoration completed"
+        if input_hash == output_hash:
+            message = "No faces detected or image unchanged"
+        
+        # Deduct credits
+        session['user_data']['credits'] -= credits_needed
+        
         return jsonify({
-            "ok": False,
-            "code": "PROCESSING_ERROR",
-            "message": "Face restoration failed. Please try again."
+            'success': True,
+            'output_url': output_url,
+            'image_url': output_url,  # Keep backward compatibility
+            'filename': filename,
+            'credits_used': credits_needed,
+            'remaining_credits': session['user_data']['credits'],
+            'message': message,
+            'meta': {
+                'space_id': os.environ.get('SPACE_FACE', 'akhaliq/GFPGAN'),
+                'orig_w': orig_w,
+                'orig_h': orig_h,
+                'new_w': new_w,
+                'new_h': new_h,
+                'input_sha256': input_hash,
+                'output_sha256': output_hash,
+                'duration_ms': duration_ms
+            }
+        })
+        
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 422
+    except Exception as e:
+        logging.error(f"Face restoration API error: {e}")
+        if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
+            return jsonify({
+                'error': 'Space is currently unavailable. Please try again in a moment.',
+                'space_id': os.environ.get('SPACE_FACE'),
+                'detail': str(e)
+            }), 503
+        return jsonify({
+            'error': f'Face restoration failed: {str(e)[:300]}'
         }), 500
 
 @app.route('/api/health', methods=['GET'])
 def api_health():
-    """Check DeepInfra configuration and health"""
-    from datetime import datetime
-    
+    """Check HuggingFace Spaces configuration"""
     status = {
         'status': 'ok',
         'timestamp': datetime.utcnow().isoformat(),
-        'provider_mode': 'deepinfra_only',
-        'deepinfra': {}
+        'provider_mode': os.environ.get('PROVIDER_MODE', 'spaces'),
+        'spaces': {}
     }
     
-    # Check DeepInfra configuration
-    deepinfra_config = {
-        'token_configured': bool(os.getenv('DEEPINFRA_TOKEN')),
-        'sdxl_turbo_id': os.getenv('SDXL_TURBO_ID', 'stabilityai/sdxl-turbo'),
-        'transform_mode': os.getenv('TRANSFORM_MODE', 'turbo'),
-        'rmbg_endpoint': os.getenv('RMBG_ENDPOINT'),
-        'esrgan_endpoint': os.getenv('ESRGAN_ENDPOINT'),
-        'gfpgan_endpoint': os.getenv('GFPGAN_ENDPOINT'),
-        'sdxl_img2img_endpoint': os.getenv('SDXL_IMG2IMG_ENDPOINT', 'stability-ai/sdxl')
+    # Check configured Spaces
+    spaces_config = {
+        'remove_bg': os.environ.get('SPACE_REMOVE_BG', 'not-lain/background-removal'),
+        'inpaint': os.environ.get('SPACE_INPAINT', 'not-lain/flux-inpainting'),
+        'enhance': os.environ.get('SPACE_ENHANCE', 'finegrain/finegrain-image-enhancer'),
+        'img2img': os.environ.get('SPACE_IMG2IMG', 'akhaliq/stable-diffusion-img2img'),
+        'text2img': os.environ.get('SPACE_TEXT2IMG', 'black-forest-labs/FLUX.1-schnell'),
+        'unblur': os.environ.get('SPACE_UNBLUR', 'sczhou/Real-ESRGAN'),
+        'face': os.environ.get('SPACE_FACE', 'akhaliq/GFPGAN')
     }
     
-    status['deepinfra'] = deepinfra_config
+    for task, space_id in spaces_config.items():
+        if space_id:
+            status['spaces'][task] = {
+                'space_id': space_id,
+                'status': 'configured'
+            }
+        else:
+            status['spaces'][task] = {
+                'status': 'not_configured'
+            }
     
-    # Check for missing configuration
-    missing = []
-    if not deepinfra_config['token_configured']:
-        missing.append('DEEPINFRA_TOKEN')
-    if not deepinfra_config['rmbg_endpoint']:
-        missing.append('RMBG_ENDPOINT')
-    if not deepinfra_config['esrgan_endpoint']:
-        missing.append('ESRGAN_ENDPOINT')
-    if not deepinfra_config['gfpgan_endpoint']:
-        missing.append('GFPGAN_ENDPOINT')
+    # Check if we still have any old HF endpoint references
+    old_endpoints = {
+        'HF_BG_ENDPOINT': os.environ.get('HF_BG_ENDPOINT'),
+        'HF_UPSCALE_ENDPOINT': os.environ.get('HF_UPSCALE_ENDPOINT'), 
+        'HF_FACE_ENDPOINT': os.environ.get('HF_FACE_ENDPOINT')
+    }
     
-    if missing:
-        status['missing_configuration'] = {
-            'message': 'Some endpoints not configured',
-            'missing': missing,
-            'hint': 'Run python scripts/setup_keys.py to configure'
+    configured_old = {k: v for k, v in old_endpoints.items() if v}
+    if configured_old:
+        status['deprecated_endpoints'] = {
+            'message': 'Old HF endpoint configuration detected - these are no longer used',
+            'endpoints': configured_old
         }
     
     return jsonify(status)
@@ -1072,222 +1158,206 @@ def api_health():
 @app.route('/api/remove-bg', methods=['POST'])
 @require_auth
 def api_remove_background():
-    """Remove background using HF Spaces"""
+    """Remove background from image using HuggingFace Spaces"""
+    start_time = time.time()
+    
     try:
-        # Check for image file
         if 'image' not in request.files:
-            return jsonify({
-                "ok": False,
-                "code": "MISSING_FILE",
-                "message": "image is required (png/jpg/jpeg/webp), max 15 MB."
-            }), 400
+            return jsonify({'error': 'No image file provided'}), 400
         
-        file = request.files['image']
-        if file.filename == '':
-            return jsonify({
-                "ok": False,
-                "code": "EMPTY_FILE", 
-                "message": "image is required (png/jpg/jpeg/webp), max 15 MB."
-            }), 400
+        image_file = request.files['image']
         
-        # Read image bytes
-        image_bytes = file.read()
+        # Check credits
+        user_data = session.get('user_data', {})
+        credits_needed = 1
         
-        # Call HF Spaces service
-        result = hf_service.remove_bg(image_bytes)
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credit.'}), 402
         
-        if result["ok"]:
-            # Deduct credits on success
-            user_data = session.get('user_data')
-            credit_deduction = auth_service.deduct_credits(
-                user_data['user_id'],
-                session['auth_token'],
-                amount=1
-            )
-            
-            # Update session credits
-            if credit_deduction['success']:
-                session['user_data']['credits'] = credit_deduction['remaining_credits']
-            else:
-                session['user_data']['credits'] = max(0, user_data.get('credits', 0) - 1)
-            
-            return jsonify(result)
-        else:
-            # Return error without deducting credits
-            if result["code"] == "SERVICE_BUSY":
-                return jsonify(result), 503
-            elif result["code"] == "UNAUTHORIZED":
-                return jsonify(result), 401
-            else:
-                return jsonify(result), 400
-                
-    except Exception as e:
-        logging.error(f"Remove BG API error: {e}")
+        # Convert to PNG bytes
+        img_bytes = to_png_bytes(image_file)
+        
+        # Get original dimensions for metadata
+        orig_w, orig_h = dims(img_bytes)
+        input_hash = sha256_bytes(img_bytes)
+        
+        # Remove background using dual-provider system
+        result_bytes, provider_info = do_remove_bg(img_bytes)
+        
+        # Validate transparency
+        if not png_has_transparency(result_bytes):
+            return jsonify({'error': 'Background removal failed - no transparency detected'}), 422
+        
+        # Save result
+        output_url = save_static(result_bytes)
+        
+        # Get output metadata
+        new_w, new_h = dims(result_bytes)
+        output_hash = sha256_bytes(result_bytes)
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Deduct credits
+        session['user_data']['credits'] -= credits_needed
+        
         return jsonify({
-            "ok": False,
-            "code": "PROCESSING_ERROR",
-            "message": "Background removal failed. Please try again."
-        }), 500
+            'success': True,
+            'output_url': output_url,
+            'image_url': output_url,  # Keep backward compatibility
+            'filename': output_url.split('/')[-1],
+            'credits_used': credits_needed,
+            'remaining_credits': session['user_data']['credits'],
+            'meta': {
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
+                'orig_w': orig_w,
+                'orig_h': orig_h,
+                'new_w': new_w,
+                'new_h': new_h,
+                'input_sha256': input_hash,
+                'output_sha256': output_hash,
+                'duration_ms': duration_ms
+            }
+        })
+        
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 422
+    except Exception as e:
+        logging.error(f"Background removal API error: {e}")
+        
+        # Handle HF API specific errors with user-friendly messages
+        error_msg = str(e)
+        if 'loading' in error_msg or 'unavailable' in error_msg:
+            return jsonify({
+                'error': 'The AI service is currently starting up. Please try again in a moment.',
+                'retry': True
+            }), 503
+        elif 'Authentication failed' in error_msg:
+            return jsonify({
+                'error': 'Authentication issue with AI service. Please contact support.',
+                'retry': False
+            }), 401
+        elif 'Rate limit' in error_msg:
+            return jsonify({
+                'error': 'AI service is busy. Please try again in a moment.',
+                'retry': True
+            }), 429
+        elif 'timeout' in error_msg.lower():
+            return jsonify({
+                'error': 'The request timed out. Please try again.',
+                'retry': True
+            }), 504
+        else:
+            return jsonify({
+                'error': 'Background removal failed. Please try again or contact support.',
+                'retry': True
+            }), 500
 
 @app.route('/api/upscale', methods=['POST'])
 @require_auth
 def api_upscale():
-    """Legacy upscale endpoint - redirects to unified API"""
+    """AI-powered image upscaling/enhancement using HuggingFace Spaces"""
+    start_time = time.time()
+    
     try:
         if 'image' not in request.files:
-            return jsonify({'ok': False, 'message': 'No image provided'}), 400
+            return jsonify({'error': 'No image file provided'}), 400
         
         image_file = request.files['image']
-        scale = request.form.get('scale', type=int) or 4
+        scale = request.form.get('scale', type=int)
         
-        if scale not in [2, 4]:
-            return jsonify({'ok': False, 'message': 'Scale must be 2 or 4'}), 400
+        if scale and scale not in [2, 4]:
+            return jsonify({'error': 'Scale must be 2 or 4'}), 400
         
         # Check credits
         user_data = session.get('user_data', {})
-        current_credits = user_data.get('credits', 0)
-        required_credits = 3 if scale == 2 else 4  # 2x costs 3, 4x costs 4
+        credits_needed = 2 if scale == 2 else 3 if scale == 4 else 2
         
-        if current_credits < required_credits:
-            return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
+        if user_data.get('credits', 0) < credits_needed:
+            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
-        # Call unified image provider
-        image_bytes = image_file.read()
-        result = run_image_task(
-            task="upscale",
-            image_bytes=image_bytes,
-            scale=scale
-        )
+        # Convert to PNG bytes
+        img_bytes = to_png_bytes(image_file)
         
-        if result['ok']:
-            # Success - deduct credits
-            user_data['credits'] = current_credits - required_credits
-            session['user_data'] = user_data
-            session.modified = True
-            
-            # Add backward compatibility fields
-            result['success'] = True
-            result['credits_left'] = user_data['credits']
-            result['remaining_credits'] = user_data['credits']
-            result['credits_used'] = required_credits
-            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"
-            
-        return jsonify(result)
-            
-    except Exception as e:
-        logging.error(f"Upscale API error: {e}")
-        return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500
-
-@app.route('/api/transform', methods=['POST'])
-@require_auth
-def api_transform():
-    """Enhance image using HF Spaces"""
-    try:
-        # Check for image file
-        if 'image' not in request.files:
-            return jsonify({
-                "ok": False,
-                "code": "MISSING_FILE",
-                "message": "image is required (png/jpg/jpeg/webp), max 15 MB."
-            }), 400
+        # Get original dimensions for validation
+        orig_w, orig_h = dims(img_bytes)
+        input_hash = sha256_bytes(img_bytes)
         
-        file = request.files['image']
-        if file.filename == '':
-            return jsonify({
-                "ok": False,
-                "code": "EMPTY_FILE",
-                "message": "image is required (png/jpg/jpeg/webp), max 15 MB."
-            }), 400
+        # Enhance/upscale image using dual-provider system
+        result_bytes, provider_info = do_upscale(img_bytes, scale or 2)
         
-        # Read image bytes
-        image_bytes = file.read()
-        
-        # Call HF Spaces service for enhancement
-        result = hf_service.enhance(image_bytes)
-        
-        if result["ok"]:
-            # Deduct credits on success
-            user_data = session.get('user_data')
-            credit_deduction = auth_service.deduct_credits(
-                user_data['user_id'],
-                session['auth_token'],
-                amount=1
-            )
-            
-            # Update session credits
-            if credit_deduction['success']:
-                session['user_data']['credits'] = credit_deduction['remaining_credits']
-            else:
-                session['user_data']['credits'] = max(0, user_data.get('credits', 0) - 1)
-            
-            return jsonify(result)
+        # Validate result
+        if scale:
+            new_w, new_h = dims(result_bytes)
+            assert_size_increased(orig_w, orig_h, new_w, new_h)
         else:
-            # Return error without deducting credits
-            if result["code"] == "SERVICE_BUSY":
-                return jsonify(result), 503
-            elif result["code"] == "UNAUTHORIZED":
-                return jsonify(result), 401
-            else:
-                return jsonify(result), 400
-                
-    except Exception as e:
-        logging.error(f"Transform API error: {e}")
+            assert_changed(img_bytes, result_bytes)
+        
+        # Save result
+        output_url = save_static(result_bytes)
+        
+        # Get output metadata
+        new_w, new_h = dims(result_bytes)
+        output_hash = sha256_bytes(result_bytes)
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        # Deduct credits
+        session['user_data']['credits'] -= credits_needed
+        
         return jsonify({
-            "ok": False,
-            "code": "PROCESSING_ERROR",
-            "message": "Image enhancement failed. Please try again."
-        }), 500
-
-# Removed duplicate face-enhance route - face-restore handles this functionality
-
-@app.route('/api/text2img', methods=['POST'])
-@require_auth
-def api_text2img():
-    """Legacy text2img endpoint - redirects to unified API"""
-    try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'ok': False, 'message': 'JSON data required'}), 400
+            'success': True,
+            'output_url': output_url,
+            'image_url': output_url,  # Keep backward compatibility
+            'filename': output_url.split('/')[-1],
+            'credits_used': credits_needed,
+            'remaining_credits': session['user_data']['credits'],
+            'meta': {
+                'provider_primary': 'deepinfra',
+                'provider_used': provider_info['provider_used'],
+                'model_or_space': provider_info['model_or_space'],
+                'orig_w': orig_w,
+                'orig_h': orig_h,
+                'new_w': new_w,
+                'new_h': new_h,
+                'input_sha256': input_hash,
+                'output_sha256': output_hash,
+                'duration_ms': duration_ms,
+                'scale_factor': scale
+            }
+        })
         
-        prompt = data.get('prompt', '')
-        size = data.get('size', '1024x1024')
-        
-        if not prompt:
-            return jsonify({'ok': False, 'message': 'Prompt is required'}), 400
-        
-        # Check credits
-        user_data = session.get('user_data', {})
-        current_credits = user_data.get('credits', 0)
-        required_credits = 2  # Text2img costs 2 credits
-        
-        if current_credits < required_credits:
-            return jsonify({'ok': False, 'message': f'Insufficient credits. Need {required_credits} credits.'}), 402
-        
-        # Call unified image provider
-        result = run_image_task(
-            task="text2img",
-            prompt=prompt,
-            size=size
-        )
-        
-        if result['ok']:
-            # Success - deduct credits
-            user_data['credits'] = current_credits - required_credits
-            session['user_data'] = user_data
-            session.modified = True
-            
-            # Add backward compatibility fields
-            result['success'] = True
-            result['credits_left'] = user_data['credits']
-            result['remaining_credits'] = user_data['credits']
-            result['credits_used'] = required_credits
-            result['image_url'] = f"data:{result['mime']};base64,{result['data']}"
-            
-        return jsonify(result)
-            
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 422
     except Exception as e:
-        logging.error(f"Text2img API error: {e}")
-        return jsonify({'ok': False, 'success': False, 'message': str(e)}), 500
+        logging.error(f"Enhancement API error: {e}")
+        
+        # Handle HF API specific errors with user-friendly messages
+        error_msg = str(e)
+        if 'loading' in error_msg or 'unavailable' in error_msg:
+            return jsonify({
+                'error': 'The AI enhancement service is currently starting up. Please try again in a moment.',
+                'retry': True
+            }), 503
+        elif 'Authentication failed' in error_msg:
+            return jsonify({
+                'error': 'Authentication issue with AI service. Please contact support.',
+                'retry': False
+            }), 401
+        elif 'Rate limit' in error_msg:
+            return jsonify({
+                'error': 'AI enhancement service is busy. Please try again in a moment.',
+                'retry': True
+            }), 429
+        elif 'timeout' in error_msg.lower():
+            return jsonify({
+                'error': 'The enhancement request timed out. Please try again.',
+                'retry': True
+            }), 504
+        else:
+            return jsonify({
+                'error': 'Image enhancement failed. Please try again or contact support.',
+                'retry': True
+            }), 500
 
 @app.route('/api/convert', methods=['POST'])
 @require_auth
@@ -1384,18 +1454,6 @@ def status():
 @app.route('/health')
 def health():
     return jsonify({'status': 'healthy', 'service': 'ImageGene'})
-
-@app.route('/hf-status')
-def hf_status():
-    """Get status of HF Spaces"""
-    try:
-        status = hf_service.get_status()
-        return jsonify(status)
-    except Exception as e:
-        logging.error(f"HF status error: {e}")
-        return jsonify({
-            "error": "Unable to get HF Spaces status"
-        }), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

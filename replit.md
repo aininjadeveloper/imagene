@@ -9,27 +9,7 @@ Design Quality: User wants the application to match the design quality of their 
 
 # Recent Changes (August 2025)
 
-## HuggingFace Spaces Integration (LATEST - August 2025)
-- **✅ 3 HF Spaces Integration** - Background removal, image enhancement, and face restoration via Gradio Client
-- **✅ Production Spaces** - not-lain/background-removal, finegrain/finegrain-image-enhancer, sczhou/CodeFormer
-- **✅ Robust Error Handling** - Comprehensive error handling with specific API failure messages and proper HTTP codes
-- **✅ Credit Integration** - Seamless credit deduction on success, no deduction on failures
-- **✅ File Validation** - 15MB limit, proper format validation (PNG/JPG/JPEG/WEBP)
-- **✅ Auto-Retry Logic** - Automatic retry on transient errors with proper cleanup
-- **✅ Status Endpoint** - /hf-status endpoint for monitoring all HF Spaces availability
-- **✅ Production Ready** - All spaces tested and working with proper API endpoint detection
-
-## Previous DeepInfra-Only Architecture Migration (August 2025)
-- **✅ Complete DeepInfra Migration** - All 4 AI tools now use DeepInfra-only with open-source models for better reliability
-- **✅ Unified Provider Architecture** - Single DeepInfraClient for all image generation and processing tasks
-- **✅ Enhanced Error Handling** - Comprehensive error handling with setup guidance and configuration hints
-- **✅ Setup Wizard** - Added scripts/setup_keys.py for streamlined environment configuration
-- **✅ Environment Template** - Updated .env.template with new DeepInfra-only configuration structure
-- **✅ Model Selection** - Maintains SDXL Turbo for Transform tool with configurable transform modes
-- **✅ Credit System Update** - Updated credit costs for new provider architecture
-- **✅ Status Endpoint** - Updated /status endpoint to show DeepInfra configuration and missing dependencies
-
-## Integrated AI Tools in Generated Images (August 2025)
+## Integrated AI Tools in Generated Images (LATEST - August 2025)
 - **✅ AI Tools Integration** - Added comprehensive AI editing tools directly in generated image display cards
 - **✅ Seamless Workflow** - Users can now immediately edit generated images without navigation
 - **✅ Complete Tool Suite** - Remove background, upscale (2x/4x), transform (img2img), and inpaint options
@@ -103,31 +83,29 @@ Design Quality: User wants the application to match the design quality of their 
 
 ## Backend Architecture
 - **Framework**: Flask with shared authentication system matching Penora
-- **DeepInfra-Only Design**: Unified provider architecture using only DeepInfra for all AI operations:
-  - `services/deepinfra_client.py` - Single client for all image generation and processing
-  - Background removal via DeepInfra RMBG endpoints
-  - AI upscaling via DeepInfra Real-ESRGAN endpoints
-  - Face restoration via DeepInfra GFPGAN endpoints
-  - Image transformation via DeepInfra SDXL endpoints
-- **Setup Management**: Configuration wizard and environment templates for easy deployment
+- **Modular Design**: Clean service separation with specialized modules:
+  - `bg_remove.py` - Background removal via HuggingFace endpoints
+  - `paint.py` - Image painting (img2img, inpaint, outpaint) via DeepInfra
+  - `face_restore.py` - Face enhancement via HuggingFace GFPGAN
+  - `upscale.py` - AI upscaling via HuggingFace Real-ESRGAN/SwinIR
+  - `fileio.py` - Centralized file validation, conversion, and metadata
+- **Provider Abstraction**: Clean wrapper layer for AI services (DeepInfra, HuggingFace)
 - **Authentication**: JWT token validation, session management, and sukusuku.ai API integration
 - **Credit System**: Real-time credit checking, deduction, and balance synchronization
 - **Security**: Protected routes, token validation, and proper session handling
 - **File Handling**: Static file serving for generated images with secure download endpoints
-- **Error Handling**: Comprehensive error handling with configuration guidance
+- **Testing**: Comprehensive smoke test suite validating all functionality with real images
 
 ## API Integration Strategy
-- **Hybrid Architecture**: DeepInfra for text2img generation + Open source APIs for specialized editing
-- **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium via OpenAI-compatible endpoints
-- **Background Removal**: HuggingFace Space not-lain/background-removal for professional background removal
-- **Image Enhancement**: HuggingFace Space finegrain/finegrain-image-enhancer for quality enhancement  
-- **Face Restoration**: HuggingFace Space sczhou/CodeFormer for face restoration and enhancement
-- **AI Upscaling**: Software scaling with PIL (Real-ESRGAN integration planned)
-- **Graceful Degradation**: All tools work without API keys using creative text2img alternatives
-- **Request Management**: RESTful endpoints with multipart/form-data support and comprehensive validation
-- **Parameter Control**: Support for advanced generation parameters and processing options
-- **Configuration Management**: Environment-based API key configuration with setup wizard
-- **Error Handling**: Comprehensive error handling with API-specific failure messages and fallbacks
+- **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium API using OpenAI-compatible endpoints for superior text-to-image conversion
+- **Background Removal**: HuggingFace BiRefNet/MODNet endpoints with proper alpha channel handling and transparency validation
+- **AI Upscaling**: HuggingFace Inference Endpoints for Real-ESRGAN (2x/4x super-resolution) and SwinIR (alternative model)
+- **Face Enhancement**: GFPGAN integration for face restoration and artifact reduction in portraits
+- **Image Painting**: DeepInfra SD3.5 for img2img transformation, inpainting with masks, and outpainting with canvas expansion
+- **Request Management**: RESTful endpoints with multipart/form-data support, comprehensive validation, and proper error handling
+- **Parameter Control**: Support for advanced generation parameters (guidance scale, steps, negative prompts, seeds) and processing options
+- **Provider Abstraction**: Clean wrapper layer allowing easy switching between AI service providers
+- **Health Monitoring**: Real-time endpoint status checking and provider availability validation
 
 ## Data Flow Design
 - **Stateless Operations**: Each generation request is independent with parameters passed via JSON
