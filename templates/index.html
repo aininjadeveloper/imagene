@@ -423,89 +423,81 @@
             </div>
         </div>
 
-        <!-- AI Image Tools Section -->
-        <div class="ai-tools-section bg-white rounded-2xl shadow-lg p-8 mb-8">
+        <!-- Image Format Converter -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-8">
             <div class="flex items-center justify-center mb-6">
-                <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-700 rounded-lg flex items-center justify-center mr-3">
-                    <i data-feather="tool" class="w-5 h-5 text-white"></i>
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center mr-3">
+                    <i data-feather="refresh-cw" class="w-5 h-5 text-white"></i>
                 </div>
-                <h3 class="text-2xl font-bold text-gray-900">AI Image Tools</h3>
+                <h3 class="text-2xl font-bold text-gray-900">Image Format Converter</h3>
             </div>
-            <p class="text-gray-600 text-center mb-8">Transform and enhance your images with powerful AI tools</p>
+            <p class="text-gray-600 text-center mb-8">Convert your images between different formats (PNG, JPG, WEBP)</p>
 
             <!-- Upload Area -->
-            <div id="upload-area" class="border-2 border-dashed border-gray-300 rounded-xl p-8 mb-6 cursor-pointer hover:border-purple-400 hover:bg-purple-50 transition-all duration-200">
-                <div id="upload-content" class="text-center">
-                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i data-feather="upload" class="w-8 h-8 text-purple-600"></i>
+            <div id="convert-upload-area" class="border-2 border-dashed border-gray-300 rounded-xl p-8 mb-6 cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all duration-200">
+                <div id="convert-upload-content" class="text-center">
+                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="upload" class="w-8 h-8 text-blue-600"></i>
                     </div>
-                    <h4 class="text-lg font-semibold text-gray-900 mb-2">Upload an image to edit with AI</h4>
+                    <h4 class="text-lg font-semibold text-gray-900 mb-2">Upload an image to convert</h4>
                     <p class="text-gray-600 mb-4">Drag and drop or click to upload PNG, JPG, or WEBP (max 10MB)</p>
-                    <button type="button" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                    <button type="button" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
                         Choose File
                     </button>
                 </div>
                 
                 <!-- Preview Section (Hidden by default) -->
-                <div id="uploaded-preview" class="hidden">
+                <div id="convert-uploaded-preview" class="hidden">
                     <div class="flex items-center justify-center space-x-4">
-                        <img id="preview-image" src="" alt="Preview" class="w-24 h-24 object-cover rounded-lg border">
+                        <img id="convert-preview-image" src="" alt="Preview" class="w-24 h-24 object-cover rounded-lg border">
                         <div class="flex-1">
-                            <p id="preview-name" class="font-medium text-gray-900"></p>
-                            <p class="text-sm text-gray-500">Ready for AI processing</p>
+                            <p id="convert-preview-name" class="font-medium text-gray-900"></p>
+                            <p class="text-sm text-gray-500">Ready for format conversion</p>
                         </div>
-                        <button id="change-image" type="button" class="text-purple-600 hover:text-purple-700 text-sm font-medium">
+                        <button id="convert-change-image" type="button" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
                             Change Image
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- AI Tools Grid -->
-            <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 opacity-50 pointer-events-none">
-                <!-- Remove Background -->
-                <div class="ai-tool-card bg-green-50 border border-green-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-tool="remove-bg">
-                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-3">
-                        <i data-feather="scissors" class="w-6 h-6 text-green-600"></i>
+            <!-- Convert Options -->
+            <div id="convert-options" class="hidden mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="format-option bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-format="png">
+                        <div class="text-center">
+                            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i data-feather="image" class="w-6 h-6 text-green-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-1">PNG</h4>
+                            <p class="text-xs text-gray-500">Best for images with transparency</p>
+                        </div>
                     </div>
-                    <h4 class="font-semibold text-gray-900 mb-1">Remove BG</h4>
-                    <p class="text-sm text-gray-600 mb-2">2 credits</p>
-                    <p class="text-xs text-gray-500">Automatically remove background with AI precision</p>
-                </div>
 
-                <!-- AI Upscale -->
-                <div class="ai-tool-card bg-blue-50 border border-blue-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-tool="upscale">
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-3">
-                        <i data-feather="zoom-in" class="w-6 h-6 text-blue-600"></i>
+                    <div class="format-option bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-format="jpg">
+                        <div class="text-center">
+                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i data-feather="camera" class="w-6 h-6 text-orange-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-1">JPG</h4>
+                            <p class="text-xs text-gray-500">Smaller file size for photos</p>
+                        </div>
                     </div>
-                    <h4 class="font-semibold text-gray-900 mb-1">AI Upscale</h4>
-                    <p class="text-sm text-gray-600 mb-2">2 credits</p>
-                    <p class="text-xs text-gray-500">Enhance resolution 2x/4x with Real-ESRGAN</p>
-                </div>
 
-                <!-- Transform -->
-                <div class="ai-tool-card bg-pink-50 border border-pink-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-tool="transform">
-                    <div class="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center mb-3">
-                        <i data-feather="shuffle" class="w-6 h-6 text-pink-600"></i>
+                    <div class="format-option bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-format="webp">
+                        <div class="text-center">
+                            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-3">
+                                <i data-feather="zap" class="w-6 h-6 text-purple-600"></i>
+                            </div>
+                            <h4 class="font-semibold text-gray-900 mb-1">WEBP</h4>
+                            <p class="text-xs text-gray-500">Modern format, best compression</p>
+                        </div>
                     </div>
-                    <h4 class="font-semibold text-gray-900 mb-1">Transform</h4>
-                    <p class="text-sm text-gray-600 mb-2">3 credits</p>
-                    <p class="text-xs text-gray-500">Reimagine your image with AI transformation</p>
-                </div>
-
-                <!-- Face Restore -->
-                <div class="ai-tool-card bg-yellow-50 border border-yellow-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-all duration-200" data-tool="face-restore">
-                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mb-3">
-                        <i data-feather="smile" class="w-6 h-6 text-yellow-600"></i>
-                    </div>
-                    <h4 class="font-semibold text-gray-900 mb-1">Face Restore</h4>
-                    <p class="text-sm text-gray-600 mb-2">3 credits</p>
-                    <p class="text-xs text-gray-500">Enhance face quality with GFPGAN</p>
                 </div>
             </div>
 
             <!-- Hidden file input -->
-            <input type="file" id="ai-image-input" accept="image/*" class="hidden">
+            <input type="file" id="convert-image-input" accept="image/*" class="hidden">
         </div>
 
         <!-- Results Section -->
@@ -614,69 +606,70 @@
                 generationForm.addEventListener('submit', handleGeneration);
             }
 
-            // Initialize AI Tools
-            initializeAITools();
+
         }
 
-        function initializeAITools() {
-            const uploadArea = document.getElementById('upload-area');
-            const fileInput = document.getElementById('ai-image-input');
-            const uploadContent = document.getElementById('upload-content');
-            const uploadedPreview = document.getElementById('uploaded-preview');
-            const previewImage = document.getElementById('preview-image');
-            const previewName = document.getElementById('preview-name');
-            const changeImageBtn = document.getElementById('change-image');
-            const aiToolsGrid = document.getElementById('ai-tools-grid');
-            let uploadedFile = null;
+
+
+        function initializeConverter() {
+            const convertUploadArea = document.getElementById('convert-upload-area');
+            const convertFileInput = document.getElementById('convert-image-input');
+            const convertUploadContent = document.getElementById('convert-upload-content');
+            const convertUploadedPreview = document.getElementById('convert-uploaded-preview');
+            const convertPreviewImage = document.getElementById('convert-preview-image');
+            const convertPreviewName = document.getElementById('convert-preview-name');
+            const convertChangeImageBtn = document.getElementById('convert-change-image');
+            const convertOptions = document.getElementById('convert-options');
+            let convertUploadedFile = null;
 
             // Upload area click handler
-            uploadArea.addEventListener('click', () => {
-                if (!uploadedPreview.classList.contains('hidden')) return;
-                fileInput.click();
+            convertUploadArea.addEventListener('click', () => {
+                if (!convertUploadedPreview.classList.contains('hidden')) return;
+                convertFileInput.click();
             });
 
             // Drag and drop handlers
-            uploadArea.addEventListener('dragover', (e) => {
+            convertUploadArea.addEventListener('dragover', (e) => {
                 e.preventDefault();
-                uploadArea.classList.add('border-purple-400', 'bg-purple-50');
+                convertUploadArea.classList.add('border-blue-400', 'bg-blue-50');
             });
 
-            uploadArea.addEventListener('dragleave', (e) => {
+            convertUploadArea.addEventListener('dragleave', (e) => {
                 e.preventDefault();
-                uploadArea.classList.remove('border-purple-400', 'bg-purple-50');
+                convertUploadArea.classList.remove('border-blue-400', 'bg-blue-50');
             });
 
-            uploadArea.addEventListener('drop', (e) => {
+            convertUploadArea.addEventListener('drop', (e) => {
                 e.preventDefault();
-                uploadArea.classList.remove('border-purple-400', 'bg-purple-50');
+                convertUploadArea.classList.remove('border-blue-400', 'bg-blue-50');
                 const files = e.dataTransfer.files;
                 if (files.length > 0) {
-                    handleFileSelect(files[0]);
+                    handleConvertFileSelect(files[0]);
                 }
             });
 
             // File input change handler
-            fileInput.addEventListener('change', (e) => {
+            convertFileInput.addEventListener('change', (e) => {
                 if (e.target.files.length > 0) {
-                    handleFileSelect(e.target.files[0]);
+                    handleConvertFileSelect(e.target.files[0]);
                 }
             });
 
             // Change image button
-            changeImageBtn.addEventListener('click', () => {
-                fileInput.click();
+            convertChangeImageBtn.addEventListener('click', () => {
+                convertFileInput.click();
             });
 
-            // AI tool cards click handlers
+            // Format option clicks
             document.addEventListener('click', (e) => {
-                const toolCard = e.target.closest('.ai-tool-card');
-                if (toolCard && !toolCard.parentElement.classList.contains('pointer-events-none')) {
-                    const tool = toolCard.dataset.tool;
-                    handleAIToolClick(tool);
+                const formatOption = e.target.closest('.format-option');
+                if (formatOption && convertUploadedFile) {
+                    const format = formatOption.dataset.format;
+                    convertImageToFormat(format);
                 }
             });
 
-            function handleFileSelect(file) {
+            function handleConvertFileSelect(file) {
                 if (!file.type.startsWith('image/')) {
                     showToast('Please select an image file', 'error');
                     return;
@@ -687,115 +680,33 @@
                     return;
                 }
                 
-                uploadedFile = file;
+                convertUploadedFile = file;
                 
                 // Create preview
                 const reader = new FileReader();
                 reader.onload = (e) => {
-                    previewImage.src = e.target.result;
-                    previewName.textContent = file.name;
+                    convertPreviewImage.src = e.target.result;
+                    convertPreviewName.textContent = file.name;
                     
                     // Show preview, hide upload content
-                    uploadContent.classList.add('hidden');
-                    uploadedPreview.classList.remove('hidden');
-                    
-                    // Enable AI tools
-                    aiToolsGrid.classList.remove('opacity-50', 'pointer-events-none');
+                    convertUploadContent.classList.add('hidden');
+                    convertUploadedPreview.classList.remove('hidden');
+                    convertOptions.classList.remove('hidden');
                 };
                 reader.readAsDataURL(file);
             }
 
-            async function handleAIToolClick(tool) {
-                if (!uploadedFile) {
-                    showToast('Please upload an image first', 'error');
-                    return;
-                }
-                
-                // Check credits based on tool
-                const creditsNeeded = {
-                    'remove-bg': 2,
-                    'upscale': 2,
-                    'transform': 3,
-                    'face-restore': 3
-                };
-                
-                const currentCredits = parseInt(document.getElementById('credits-count').textContent) || 0;
-                if (currentCredits < creditsNeeded[tool]) {
-                    showToast(`Not enough credits. Need ${creditsNeeded[tool]} credits for this tool.`, 'error');
-                    return;
-                }
-                
-                if (tool === 'transform') {
-                    showTransformModal();
-                    return;
-                }
-                
-                await processWithAI(tool);
-            }
+            async function convertImageToFormat(targetFormat) {
+                if (!convertUploadedFile) return;
 
-            function showTransformModal() {
-                const modal = document.createElement('div');
-                modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-                modal.innerHTML = `
-                    <div class="bg-white rounded-xl p-6 max-w-md mx-4">
-                        <h3 class="text-lg font-bold mb-4">Transform Image</h3>
-                        <textarea id="transform-prompt" placeholder="Describe how you want to transform this image..." 
-                                class="w-full border rounded-lg p-3 mb-4" rows="3"></textarea>
-                        <div class="flex space-x-3">
-                            <button onclick="this.closest('.fixed').remove()" 
-                                    class="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50">Cancel</button>
-                            <button onclick="processTransform()" 
-                                    class="flex-1 px-4 py-2 bg-pink-600 text-white rounded-lg hover:bg-pink-700">Transform</button>
-                        </div>
-                    </div>
-                `;
-                document.body.appendChild(modal);
-                
-                window.processTransform = async () => {
-                    const prompt = document.getElementById('transform-prompt').value.trim();
-                    if (!prompt) {
-                        showToast('Please enter a transformation prompt', 'error');
-                        return;
-                    }
-                    modal.remove();
-                    await processWithAI('transform', prompt);
-                };
-            }
-
-            async function processWithAI(tool, prompt = null) {
                 const formData = new FormData();
-                formData.append('image', uploadedFile);
-                
-                let endpoint = '';
-                let successMessage = '';
-                
-                switch (tool) {
-                    case 'remove-bg':
-                        endpoint = '/api/remove-bg';
-                        successMessage = 'Background removed successfully!';
-                        break;
-                    case 'upscale':
-                        endpoint = '/api/upscale';
-                        formData.append('scale', '2');
-                        formData.append('provider', 'realesrgan');
-                        successMessage = 'Image upscaled successfully!';
-                        break;
-                    case 'transform':
-                        endpoint = '/api/img2img';
-                        formData.append('prompt', prompt);
-                        formData.append('strength', '0.7');
-                        successMessage = 'Image transformed successfully!';
-                        break;
-                    case 'face-restore':
-                        endpoint = '/api/face-restore';
-                        successMessage = 'Face restored successfully!';
-                        break;
-                }
-                
+                formData.append('image', convertUploadedFile);
+                formData.append('format', targetFormat);
+
                 try {
-                    showToast('Processing with AI...', 'info');
+                    showToast('Converting image format...', 'info');
                     
-                    const response = await fetch(endpoint, {
+                    const response = await fetch('/api/convert-format', {
                         method: 'POST',
                         body: formData
                     });
@@ -803,126 +714,21 @@
                     const result = await response.json();
                     
                     if (response.ok) {
-                        showToast(successMessage, 'success');
+                        showToast(`Image converted to ${targetFormat.toUpperCase()} successfully!`, 'success');
                         
-                        // Update credits display
-                        const creditsElement = document.getElementById('credits-count');
-                        const currentCredits = parseInt(creditsElement.textContent) || 0;
-                        const creditsUsed = result.credits_used || 2;
-                        creditsElement.textContent = Math.max(0, currentCredits - creditsUsed);
-                        
-                        // Show result image
-                        showProcessedImage(result.image_url, result.filename);
+                        // Create download link
+                        const downloadLink = document.createElement('a');
+                        downloadLink.href = result.image_url;
+                        downloadLink.download = result.filename;
+                        downloadLink.click();
                         
                     } else {
-                        showToast(result.error || 'Processing failed', 'error');
+                        showToast(result.error || 'Conversion failed', 'error');
                     }
                 } catch (error) {
                     showToast('Network error. Please try again.', 'error');
                 }
             }
-
-            function showProcessedImage(imageUrl, filename) {
-                // Create result section if it doesn't exist
-                let resultSection = document.getElementById('ai-results-section');
-                if (!resultSection) {
-                    resultSection = document.createElement('div');
-                    resultSection.id = 'ai-results-section';
-                    resultSection.className = 'bg-white rounded-2xl shadow-lg p-6 mt-8';
-                    resultSection.innerHTML = `
-                        <h3 class="text-xl font-bold text-gray-900 mb-4">Processed Results</h3>
-                        <div id="processed-images" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                    `;
-                    document.querySelector('.ai-tools-section').appendChild(resultSection);
-                }
-                
-                // Add new processed image
-                const processedImages = document.getElementById('processed-images');
-                const imageCard = document.createElement('div');
-                imageCard.className = 'bg-gray-50 rounded-xl p-4';
-                imageCard.innerHTML = `
-                    <img src="${imageUrl}" alt="Processed" class="w-full h-48 object-cover rounded-lg mb-3">
-                    <div class="flex space-x-2">
-                        <a href="${imageUrl}" download="${filename}" 
-                           class="flex-1 bg-green-600 text-white px-3 py-2 rounded-lg text-center hover:bg-green-700 text-sm">
-                            Download
-                        </a>
-                        <button onclick="this.closest('.bg-gray-50').remove()" 
-                                class="px-3 py-2 border rounded-lg hover:bg-gray-100 text-sm">
-                            Remove
-                        </button>
-                    </div>
-                `;
-                processedImages.appendChild(imageCard);
-                
-                // Scroll to results
-                resultSection.scrollIntoView({ behavior: 'smooth' });
-            }
-                }
-            });
-
-            function handleFileSelect(file) {
-                // Validate file
-                if (!file.type.startsWith('image/')) {
-                    showToast('Please select an image file', 'error');
-                    return;
-                }
-
-                if (file.size > 10 * 1024 * 1024) { // 10MB limit
-                    showToast('File size must be under 10MB', 'error');
-                    return;
-                }
-
-                uploadedFile = file;
-
-                // Show preview
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    previewImage.src = e.target.result;
-                    previewName.textContent = file.name;
-                    uploadContent.classList.add('hidden');
-                    uploadedPreview.classList.remove('hidden');
-                    
-                    // Enable AI tools
-                    aiToolsGrid.classList.remove('opacity-50', 'pointer-events-none');
-                };
-                reader.readAsDataURL(file);
-            }
-
-            async function handleAIToolClick(tool) {
-                if (!uploadedFile) {
-                    showToast('Please upload an image first', 'error');
-                    return;
-                }
-
-                // Check credits
-                const currentCredits = getCurrentCredits();
-                const creditsNeeded = getCreditsNeeded(tool);
-                
-                if (currentCredits < creditsNeeded) {
-                    showToast(`Not enough credits. Need ${creditsNeeded} credits for ${tool.replace('-', ' ')}`, 'error');
-                    return;
-                }
-
-                // Show processing state
-                showProcessing(tool);
-
-                try {
-                    let result;
-                    
-                    switch (tool) {
-                        case 'remove-bg':
-                            result = await processRemoveBackground(uploadedFile);
-                            break;
-                        case 'upscale':
-                            const scale = await showScaleModal();
-                            if (!scale) return;
-                            result = await processUpscale(uploadedFile, scale);
-                            break;
-                        case 'img2img':
-                            const prompt = await showPromptModal('Transform Image', 'Describe how you want to transform this image:');
-                            if (!prompt) return;
-                            result = await processImg2Img(uploadedFile, prompt);
                             break;
                         case 'face-restore':
                             result = await processFaceRestore(uploadedFile);
