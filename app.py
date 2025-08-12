@@ -296,8 +296,23 @@ def generate_image():
         # Ensure user exists in database before proceeding
         user_id = user_data.get('user_id', 'demo_user')
         if user_id:
-            from auth_service import create_user_if_not_exists
-            create_user_if_not_exists(user_data)
+            try:
+                from models import User
+                user = User.query.filter_by(id=user_id).first()
+                if not user:
+                    user = User(
+                        id=user_id,
+                        first_name=user_data.get('first_name', ''),
+                        last_name=user_data.get('last_name', ''),
+                        email=user_data.get('email', ''),
+                        credits=user_data.get('credits', 100)
+                    )
+                    db.session.add(user)
+                    db.session.commit()
+                    logging.info(f"Created user: {user_id}")
+            except Exception as e:
+                logging.error(f"Error creating user: {e}")
+                db.session.rollback()
         
         # Check if user has sufficient credits (2 credits per generation)
         if user_data.get('credits', 0) < 2:
