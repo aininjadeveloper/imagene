@@ -10,14 +10,14 @@ Design Quality: User wants the application to match the design quality of their 
 # Recent Changes (August 2025)
 
 ## Open Source APIs Integration (LATEST - August 2025)
-- **✅ Remove.bg API Integration** - Professional background removal using Remove.bg API with fallback
+- **✅ Gradio Background Removal** - Free unlimited background removal using not-lain/background-removal model
 - **✅ HuggingFace GFPGAN** - Real face restoration using Tencent's GFPGAN model via HuggingFace Spaces
 - **✅ HuggingFace Img2Img** - Actual image transformation using Stable Diffusion img2img via HuggingFace Inference API
 - **✅ Graceful Fallbacks** - All tools fallback to text2img generation when APIs unavailable
 - **✅ Smart Error Handling** - Comprehensive error handling with specific API failure messages
 - **✅ Setup Script** - Added scripts/setup_opensource_apis.py for easy API configuration
-- **✅ Environment Template** - Updated .env.template with new optional API keys
-- **✅ Production Ready** - Robust architecture supporting both free and paid API tiers
+- **✅ Auto-Installation** - gradio-client automatically installed for background removal
+- **✅ Production Ready** - Robust architecture with free unlimited background removal
 
 ## Previous DeepInfra-Only Architecture Migration (August 2025)
 - **✅ Complete DeepInfra Migration** - All 4 AI tools now use DeepInfra-only with open-source models for better reliability
@@ -119,7 +119,7 @@ Design Quality: User wants the application to match the design quality of their 
 ## API Integration Strategy
 - **Hybrid Architecture**: DeepInfra for text2img generation + Open source APIs for specialized editing
 - **Image Generation**: DeepInfra Stable Diffusion 3.5 Medium via OpenAI-compatible endpoints
-- **Background Removal**: Remove.bg API for professional results with text2img fallback
+- **Background Removal**: Gradio not-lain/background-removal model for free unlimited usage with text2img fallback
 - **Face Enhancement**: HuggingFace GFPGAN Space for real face restoration with text2img fallback
 - **Image Transformation**: HuggingFace Stable Diffusion img2img API with text2img fallback
 - **AI Upscaling**: Software scaling with PIL (Real-ESRGAN integration planned)

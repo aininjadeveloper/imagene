@@ -25,54 +25,79 @@ class OpenSourceAPIError(Exception):
         super().__init__(message)
 
 class BackgroundRemovalAPI:
-    """Background removal using Remove.bg API"""
+    """Background removal using Gradio Client"""
     
     def __init__(self):
-        self.api_key = os.getenv('REMOVEBG_API_KEY')
-        self.base_url = "https://api.remove.bg/v1.0/removebg"
+        self.client = None
+        self._initialize_client()
+    
+    def _initialize_client(self):
+        """Initialize Gradio client"""
+        try:
+            from gradio_client import Client
+            self.client = Client("not-lain/background-removal")
+            logger.info("✅ Gradio background removal client initialized")
+        except Exception as e:
+            logger.warning(f"Failed to initialize Gradio client: {e}")
+            self.client = None
     
     def remove_background(self, image_bytes: bytes) -> bytes:
         """Remove background from image"""
         try:
-            if not self.api_key:
+            if not self.client:
                 raise OpenSourceAPIError(
-                    "MISSING_API_KEY",
-                    "Remove.bg API key not found",
-                    "Set REMOVEBG_API_KEY environment variable"
+                    "CLIENT_NOT_AVAILABLE",
+                    "Gradio client not initialized",
+                    "Check gradio-client installation"
                 )
             
-            files = {'image_file': ('image.png', BytesIO(image_bytes), 'image/png')}
-            data = {'size': 'auto'}
-            headers = {'X-Api-Key': self.api_key}
+            from gradio_client import handle_file
+            import tempfile
+            import os
             
-            response = requests.post(
-                self.base_url,
-                files=files,
-                data=data,
-                headers=headers,
-                timeout=30
-            )
+            # Save image to temporary file
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.png') as temp_file:
+                temp_file.write(image_bytes)
+                temp_path = temp_file.name
             
-            if response.status_code == 200:
-                return response.content
-            elif response.status_code == 402:
-                raise OpenSourceAPIError(
-                    "INSUFFICIENT_CREDITS",
-                    "Remove.bg API credits exhausted",
-                    "Check your Remove.bg account balance"
-                )
-            else:
-                raise OpenSourceAPIError(
-                    "API_ERROR",
-                    f"Remove.bg API error: {response.status_code}",
-                    "Check API key and image format"
+            try:
+                # Process with Gradio client
+                result = self.client.predict(
+                    image=handle_file(temp_path),
+                    api_name="/image"
                 )
                 
-        except requests.RequestException as e:
+                # Read result file
+                if isinstance(result, str) and os.path.exists(result):
+                    with open(result, 'rb') as f:
+                        result_bytes = f.read()
+                    # Clean up result file
+                    try:
+                        os.unlink(result)
+                    except:
+                        pass
+                    return result_bytes
+                else:
+                    raise OpenSourceAPIError(
+                        "NO_OUTPUT",
+                        "Gradio API returned no valid output",
+                        "Try a different image"
+                    )
+                    
+            finally:
+                # Clean up temp file
+                try:
+                    os.unlink(temp_path)
+                except:
+                    pass
+                
+        except OpenSourceAPIError:
+            raise
+        except Exception as e:
             raise OpenSourceAPIError(
-                "NETWORK_ERROR",
-                f"Network error: {str(e)}",
-                "Check internet connection"
+                "PROCESSING_ERROR",
+                f"Background removal failed: {str(e)}",
+                "Check image format and try again"
             )
 
 class GFPGANFaceRestoreAPI:
@@ -243,13 +268,13 @@ def test_apis():
     """Test all APIs for configuration"""
     results = {}
     
-    # Test Remove.bg
+    # Test Gradio Background Removal
     try:
         bg_api = get_background_removal_api()
-        if bg_api.api_key:
-            results['remove_bg'] = "✅ Configured"
+        if bg_api.client:
+            results['remove_bg'] = "✅ Gradio Client Ready"
         else:
-            results['remove_bg'] = "❌ Missing REMOVEBG_API_KEY"
+            results['remove_bg'] = "❌ Gradio Client Failed"
     except Exception as e:
         results['remove_bg'] = f"❌ Error: {e}"
     
