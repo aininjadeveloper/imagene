@@ -193,18 +193,54 @@ class ImageProvider:
             )
     
     def _transform(self, image_bytes: bytes, prompt: str, strength: float, size: str) -> Tuple[bytes, Dict[str, Any]]:
-        """Transform image - fallback to text2img since edits endpoint doesn't exist"""
-        # Since DeepInfra doesn't support edits, use text2img with transformation prompt
-        enhanced_prompt = f"transform this into: {prompt}, high quality, detailed"
-        result_bytes = self._text2img(enhanced_prompt, size)
-        return result_bytes, {"fallback_to_text2img": True}
+        """Transform image using HuggingFace img2img API"""
+        try:
+            from services.open_source_apis import get_img2img_api, OpenSourceAPIError
+            
+            img2img_api = get_img2img_api()
+            result_bytes = img2img_api.transform_image(image_bytes, prompt, strength)
+            return result_bytes, {"used_huggingface_img2img": True}
+            
+        except Exception as e:
+            # Handle both OpenSourceAPIError and other exceptions
+            if hasattr(e, 'message'):
+                logger.warning(f"HuggingFace img2img API failed: {e.message}, falling back to text2img")
+                error_msg = e.message
+            else:
+                logger.warning(f"HuggingFace img2img API failed: {str(e)}, falling back to text2img")
+                error_msg = str(e)
+            # Fallback to text2img with transformation prompt
+            enhanced_prompt = f"transform this into: {prompt}, high quality, detailed"
+            result_bytes = self._text2img(enhanced_prompt, size)
+            return result_bytes, {"fallback_to_text2img": True, "img2img_error": error_msg}
+        except Exception as e:
+            logger.error(f"Image transformation error: {e}")
+            # Fallback to text2img
+            enhanced_prompt = f"transform this into: {prompt}, high quality, detailed"
+            result_bytes = self._text2img(enhanced_prompt, size)
+            return result_bytes, {"fallback_to_text2img": True, "error": str(e)}
     
     def _remove_bg(self, image_bytes: bytes, mask_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
-        """Remove background - fallback to text2img since edits endpoint doesn't exist"""
-        # Since DeepInfra doesn't support edits, use text2img with transparent background prompt
-        bg_prompt = "subject on transparent background, white background, clean cutout, isolated object"
-        result_bytes = self._text2img(bg_prompt, "512x512")
-        return result_bytes, {"fallback_to_text2img": True}
+        """Remove background using Remove.bg API"""
+        try:
+            from services.open_source_apis import get_background_removal_api, OpenSourceAPIError
+            
+            bg_api = get_background_removal_api()
+            result_bytes = bg_api.remove_background(image_bytes)
+            return result_bytes, {"used_removebg_api": True}
+            
+        except OpenSourceAPIError as e:
+            logger.warning(f"Remove.bg API failed: {e.message}, falling back to text2img")
+            # Fallback to text2img with transparent background prompt
+            bg_prompt = "subject on transparent background, white background, clean cutout, isolated object"
+            result_bytes = self._text2img(bg_prompt, "512x512")
+            return result_bytes, {"fallback_to_text2img": True, "removebg_error": e.message}
+        except Exception as e:
+            logger.error(f"Background removal error: {e}")
+            # Fallback to text2img
+            bg_prompt = "subject on transparent background, white background, clean cutout, isolated object"
+            result_bytes = self._text2img(bg_prompt, "512x512")
+            return result_bytes, {"fallback_to_text2img": True, "error": str(e)}
     
     def _software_upscale(self, image_bytes: bytes, scale: int) -> bytes:
         """Software upscaling fallback using PIL"""
@@ -264,11 +300,26 @@ class ImageProvider:
             )
     
     def _face_restore(self, image_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
-        """Face restoration - fallback to text2img since edits endpoint doesn't exist"""
-        # Since DeepInfra doesn't support edits, use text2img with face enhancement prompt
-        face_prompt = "high quality professional portrait, enhanced facial features, natural skin tone, detailed face"
-        result_bytes = self._text2img(face_prompt, "512x512")
-        return result_bytes, {"fallback_to_text2img": True}
+        """Face restoration using GFPGAN API"""
+        try:
+            from services.open_source_apis import get_face_restore_api, OpenSourceAPIError
+            
+            face_api = get_face_restore_api()
+            result_bytes = face_api.restore_faces(image_bytes)
+            return result_bytes, {"used_gfpgan_api": True}
+            
+        except OpenSourceAPIError as e:
+            logger.warning(f"GFPGAN API failed: {e.message}, falling back to text2img")
+            # Fallback to text2img with face enhancement prompt
+            face_prompt = "high quality professional portrait, enhanced facial features, natural skin tone, detailed face"
+            result_bytes = self._text2img(face_prompt, "512x512")
+            return result_bytes, {"fallback_to_text2img": True, "gfpgan_error": e.message}
+        except Exception as e:
+            logger.error(f"Face restoration error: {e}")
+            # Fallback to text2img
+            face_prompt = "high quality professional portrait, enhanced facial features, natural skin tone, detailed face"
+            result_bytes = self._text2img(face_prompt, "512x512")
+            return result_bytes, {"fallback_to_text2img": True, "error": str(e)}
 
 def run_image_task(
     task: Literal["text2img", "transform", "remove-bg", "upscale", "face-restore"],
