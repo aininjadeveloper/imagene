@@ -681,6 +681,16 @@ def api_manual_auth():
     else:
         return jsonify({'error': 'Username and email are required'}), 400
 
+# Tools page route
+@app.route('/tools')
+@require_auth
+def tools():
+    """AI Tools page"""
+    user_data = session.get('user_data', {})
+    return render_template('tools.html', 
+                         authenticated=True,
+                         user=user_data)
+
 # New AI Processing Routes
 @app.route('/api/img2img', methods=['POST'])
 @require_auth
@@ -905,7 +915,7 @@ def api_outpaint():
         
         # For outpainting, we'll use the inpainting space with an expanded canvas
         # This is a simplified approach - full outpainting would need custom logic
-        result_bytes = spaces_adapters.enhance(img_bytes, scale=2)
+        result_bytes = spaces_adapters.enhance(img_bytes, mode="auto", scale=2)
         
         # Save result  
         filename, output_url = save_output_static(result_bytes, 'outpaint')
@@ -1363,32 +1373,18 @@ def api_convert():
         if target_format not in ['PNG', 'JPG', 'WEBP']:
             return jsonify({'error': 'Format must be PNG, JPG, or WEBP'}), 400
         
-        # Convert format using PIL
-        from PIL import Image
-        import io
-        img_bytes = image_file.read()
+        result = processing_service.convert_format(image_file, target_format)
         
-        # Open and convert image
-        img = Image.open(io.BytesIO(img_bytes))
-        if img.mode == 'RGBA' and target_format == 'JPG':
-            # Convert RGBA to RGB for JPG
-            background = Image.new('RGB', img.size, (255, 255, 255))
-            background.paste(img, mask=img.split()[-1] if img.mode == 'RGBA' else None)
-            img = background
-        
-        # Save to bytes
-        output_buffer = io.BytesIO()
-        img.save(output_buffer, format=target_format, quality=95)
-        result_bytes = output_buffer.getvalue()
-        filename, output_url = save_output_static(result_bytes, f'convert_{target_format.lower()}')
-        
-        return jsonify({
-            'success': True,
-            'image_url': output_url,
-            'filename': filename,
-            'credits_used': 0,  # Free operation
-            'remaining_credits': session['user_data']['credits']
-        })
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'image_url': result['url'],
+                'filename': result['filename'],
+                'credits_used': 0,  # Free operation
+                'remaining_credits': session['user_data']['credits']
+            })
+        else:
+            return jsonify(result), 500
             
     except Exception as e:
         logging.error(f"Convert API error: {e}")
