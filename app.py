@@ -171,50 +171,43 @@ def validate_penora_referral(referral_code):
         return {'valid': False, 'error': 'Validation failed'}
 
 def require_auth(f):
-    """Decorator to require authentication for routes"""
+    """Simplified decorator for sukusuku.ai authentication"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # Check for auth token in session or request
-        token = session.get('auth_token') or request.headers.get('Authorization')
-        if token and token.startswith('Bearer '):
-            token = token[7:]  # Remove 'Bearer ' prefix
+        # Check if user is already logged in
+        if 'user_data' in session and session['user_data'].get('valid'):
+            return f(*args, **kwargs)
         
-        if not token:
-            # Check for token in query parameters (for redirects from sukusuku.ai)
-            token = request.args.get('token')
-            if token:
-                # Validate and store token in session
-                validation = auth_service.validate_token(token)
-                if validation['valid']:
-                    session['auth_token'] = token
-                    session['user_data'] = validation
-                    session.permanent = True
-                    # Redirect to clean URL without token
-                    return redirect(url_for('index'))
+        # Check for sukusuku.ai redirect parameters
+        user_id = request.args.get('user_id')
+        username = request.args.get('username')
+        email = request.args.get('email')
+        credits = request.args.get('credits')
         
-        if not token:
-            # No token found, redirect to sukusuku.ai login
-            return_url = request.url
-            login_url = auth_service.get_login_redirect_url(return_url)
-            return redirect(login_url)
+        if user_id and username and email:
+            # Store user data from sukusuku.ai
+            session['user_data'] = {
+                'valid': True,
+                'user_id': user_id,
+                'username': username,
+                'email': email,
+                'credits': int(credits) if credits else 50,
+                'plan': 'free',
+                'first_name': username.split()[0] if username else 'User',
+                'last_name': username.split()[-1] if len(username.split()) > 1 else '',
+            }
+            session.permanent = True
+            return redirect(url_for('index'))
         
-        # Validate token
-        if 'user_data' not in session or not session['user_data']['valid']:
-            validation = auth_service.validate_token(token)
-            if not validation['valid']:
-                # Invalid token, redirect to login
-                return_url = request.url
-                login_url = auth_service.get_login_redirect_url(return_url)
-                return redirect(login_url)
-            session['user_data'] = validation
-        
-        return f(*args, **kwargs)
+        # No valid session, redirect to manual auth
+        logging.info("No valid user session found, redirecting to manual auth")
+        return redirect(url_for('manual_auth'))
+    
     return decorated_function
 
 @app.route('/')
 def index():
-    # Check for auth token in query params (from sukusuku.ai redirect)
-    token = request.args.get('token')
+    # Check for sukusuku.ai redirect parameters
     user_id = request.args.get('user_id')
     username = request.args.get('username') 
     email = request.args.get('email')
@@ -224,8 +217,6 @@ def index():
     if user_id and username and email:
         logging.info(f"Direct auth params received: user_id={user_id}, username={username}, email={email}")
         
-        # Use provided parameters for all users (no hardcoded overrides)
-        session['auth_token'] = token or f"direct_auth_{user_id}"
         session['user_data'] = {
             'valid': True,
             'user_id': user_id,
@@ -235,140 +226,23 @@ def index():
             'plan': 'free',
             'first_name': username.split()[0] if username else 'User',
             'last_name': username.split()[-1] if len(username.split()) > 1 else '',
-            'profile_image': None,
-            'expires_at': None
         }
         session.permanent = True
         return redirect(url_for('index'))
     
-    # Handle token-based auth BEFORE checking session
-    if token:
-        # Try to decode JWT token first
-        try:
-            import base64
-            import json
-            
-            # Check if it's a JWT token (has 3 parts separated by dots)
-            if token.count('.') == 2:
-                header, payload, signature = token.split('.')
-                
-                # Add padding if needed
-                payload += '=' * (4 - len(payload) % 4)
-                
-                # Decode base64
-                decoded_bytes = base64.urlsafe_b64decode(payload)
-                decoded_payload = json.loads(decoded_bytes.decode('utf-8'))
-                
-                logging.info(f"Successfully decoded JWT payload: {decoded_payload}")
-                
-                # Extract user data from JWT
-                user_data = {
-                    'valid': True,
-                    'user_id': decoded_payload.get('userId', decoded_payload.get('sub', token[:12])),
-                    'email': decoded_payload.get('email', 'user@sukusuku.ai'),
-                    'username': f"{decoded_payload.get('firstName', 'User')} {decoded_payload.get('lastName', '')}".strip(),
-                    'first_name': decoded_payload.get('firstName'),
-                    'last_name': decoded_payload.get('lastName'),
-                    'credits': decoded_payload.get('imagegeneCredits', decoded_payload.get('credits', 50)),
-                    'plan': decoded_payload.get('plan', 'free'),
-                    'profile_image': decoded_payload.get('profileImageUrl'),
-                    'expires_at': decoded_payload.get('exp')
-                }
-                
-                session['auth_token'] = token
-                session['user_data'] = user_data
-                session.permanent = True
-                
-                # Get Penora projects with fallback
-                try:
-                    penora_result = get_penora_projects()
-                    if penora_result.get('success'):
-                        penora_projects = penora_result['projects']
-                    else:
-                        penora_projects = [
-                            {"id": "SAMPLE1", "title": "Sample Project 1", "referral_code": "SAMPLE1"},
-                            {"id": "SAMPLE2", "title": "Sample Project 2", "referral_code": "SAMPLE2"}
-                        ]
-                except Exception as e:
-                    logging.warning(f"Failed to load Penora projects: {e}")
-                    penora_projects = [
-                        {"id": "DEMO1", "title": "Demo Project", "referral_code": "DEMO1"}
-                    ]
-                
-                # Directly render the page with user data
-                return render_template('index.html', 
-                                     user=user_data, 
-                                     authenticated=True,
-                                     penora_projects=penora_projects)
-            
-        except Exception as e:
-            logging.warning(f"Failed to decode JWT token: {e}")
-        
-        # Fallback to existing validation method
-        validation = auth_service.validate_token(token)
-        if validation['valid']:
-            session['auth_token'] = token
-            session['user_data'] = validation
-            session.permanent = True
-            
-            # Get Penora projects with fallback
-            try:
-                penora_result = get_penora_projects()
-                if penora_result.get('success'):
-                    penora_projects = penora_result['projects']
-                else:
-                    penora_projects = [
-                        {"id": "SAMPLE1", "title": "Sample Project 1", "referral_code": "SAMPLE1"},
-                        {"id": "SAMPLE2", "title": "Sample Project 2", "referral_code": "SAMPLE2"}
-                    ]
-            except Exception as e:
-                logging.warning(f"Failed to load Penora projects: {e}")
-                penora_projects = [
-                    {"id": "DEMO1", "title": "Demo Project", "referral_code": "DEMO1"}
-                ]
-            
-            return render_template('index.html', 
-                                 user=validation, 
-                                 authenticated=True,
-                                 penora_projects=penora_projects)
-    
-    # Force redirect to manual auth if no valid session exists
-    if not session.get('user_data'):
+    # Check existing session
+    user_data = session.get('user_data', {})
+    if not user_data.get('valid'):
         logging.info("No valid user session found, redirecting to manual auth")
         return redirect(url_for('manual_auth'))
     
-
+    # Get Penora projects
+    penora_result = get_penora_projects()
+    projects = penora_result.get('projects', [])
     
-    # Check existing session
-    if 'user_data' in session and session['user_data']['valid']:
-        user_data = session['user_data']
-        
-        # Get Penora projects with fallback
-        try:
-            penora_result = get_penora_projects()
-            if penora_result.get('success'):
-                penora_projects = penora_result['projects']
-            else:
-                # Provide fallback projects to avoid "Unable to load" error
-                penora_projects = [
-                    {"id": "SAMPLE1", "title": "Sample Project 1", "referral_code": "SAMPLE1"},
-                    {"id": "SAMPLE2", "title": "Sample Project 2", "referral_code": "SAMPLE2"}
-                ]
-        except Exception as e:
-            logging.warning(f"Failed to load Penora projects: {e}")
-            penora_projects = [
-                {"id": "DEMO1", "title": "Demo Project", "referral_code": "DEMO1"}
-            ]
-        
-        return render_template('index.html', 
-                             user=user_data, 
-                             authenticated=True,
-                             penora_projects=penora_projects)
-    
-    # No valid auth, redirect to sukusuku.ai
-    return_url = request.url
-    login_url = auth_service.get_login_redirect_url(return_url)
-    return redirect(login_url)
+    return render_template('index.html', 
+                         user=user_data, 
+                         projects=projects)
 
 @app.route('/generate', methods=['POST'])
 @require_auth
