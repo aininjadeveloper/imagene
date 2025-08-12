@@ -63,3 +63,51 @@ def save_static(png_bytes: bytes) -> str:
 def png_to_base64(png_bytes: bytes) -> str:
     """Convert PNG bytes to base64 string (without data URL prefix)"""
     return base64.b64encode(png_bytes).decode('utf-8')
+
+def convert_format_bytes(image_bytes: bytes, target_format: str) -> bytes:
+    """Convert image bytes to target format"""
+    # Open with PIL
+    image = Image.open(BytesIO(image_bytes))
+    
+    # Handle format-specific conversions
+    if target_format.upper() == 'JPG' or target_format.upper() == 'JPEG':
+        # Convert to RGB for JPEG (no alpha channel)
+        if image.mode in ('RGBA', 'LA', 'P'):
+            # Create white background for transparent images
+            background = Image.new('RGB', image.size, (255, 255, 255))
+            if image.mode == 'P':
+                image = image.convert('RGBA')
+            background.paste(image, mask=image.split()[-1] if image.mode == 'RGBA' else None)
+            image = background
+        elif image.mode != 'RGB':
+            image = image.convert('RGB')
+        target_format = 'JPEG'  # PIL uses 'JPEG' not 'JPG'
+    elif target_format.upper() == 'PNG':
+        # Keep alpha channel for PNG
+        if image.mode == 'P':
+            image = image.convert('RGBA')
+        elif image.mode not in ('RGB', 'RGBA'):
+            image = image.convert('RGBA')
+    elif target_format.upper() == 'WEBP':
+        # WEBP supports both RGB and RGBA
+        if image.mode == 'P':
+            image = image.convert('RGBA')
+    
+    # Save to buffer
+    output_buffer = BytesIO()
+    image.save(output_buffer, format=target_format.upper())
+    return output_buffer.getvalue()
+
+def get_image_dimensions(image_bytes: bytes) -> tuple:
+    """Get image dimensions from bytes"""
+    image = Image.open(BytesIO(image_bytes))
+    return image.size  # (width, height)
+
+def validate_image_format(image_bytes: bytes) -> bool:
+    """Validate if bytes represent a valid image"""
+    try:
+        image = Image.open(BytesIO(image_bytes))
+        image.verify()
+        return True
+    except Exception:
+        return False

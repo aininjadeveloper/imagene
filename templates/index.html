@@ -351,7 +351,7 @@
                 </div>
 
                 <!-- AI Tools Grid -->
-                <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 opacity-50 pointer-events-none">
+                <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 opacity-50 pointer-events-none">
                     <!-- Remove Background -->
                     <div class="ai-tool-card bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="remove-bg">
                         <div class="flex items-center mb-3">
@@ -406,6 +406,20 @@
                             </div>
                         </div>
                         <p class="text-sm text-gray-600">Enhance faces and fix artifacts with GFPGAN</p>
+                    </div>
+
+                    <!-- Format Converter -->
+                    <div class="ai-tool-card bg-gradient-to-br from-gray-50 to-slate-50 border border-gray-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all md:col-span-2 lg:col-span-1" data-tool="convert">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="image" class="w-5 h-5 text-gray-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Convert Format</h4>
+                                <p class="text-xs text-gray-500">Free</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Convert between PNG, JPG, and WEBP formats</p>
                     </div>
                 </div>
 
@@ -629,13 +643,14 @@
                     return;
                 }
 
-                // Check credits
-                const currentCredits = getCurrentCredits();
+                // Check credits (skip for free operations)
                 const creditsNeeded = getCreditsNeeded(tool);
-                
-                if (currentCredits < creditsNeeded) {
-                    showToast(`Not enough credits. Need ${creditsNeeded} credits for ${tool.replace('-', ' ')}`, 'error');
-                    return;
+                if (creditsNeeded > 0) {
+                    const currentCredits = getCurrentCredits();
+                    if (currentCredits < creditsNeeded) {
+                        showToast(`Not enough credits. Need ${creditsNeeded} credits for ${tool.replace('-', ' ')}`, 'error');
+                        return;
+                    }
                 }
 
                 // Show processing state
@@ -661,11 +676,18 @@
                         case 'face-restore':
                             result = await processFaceRestore(uploadedFile);
                             break;
+                        case 'convert':
+                            const format = await showFormatModal();
+                            if (!format) return;
+                            result = await processConvert(uploadedFile, format);
+                            break;
                     }
 
                     if (result.success) {
                         addAIResult(result, tool);
-                        updateCreditsDisplay(result.remaining_credits);
+                        if (result.remaining_credits !== undefined) {
+                            updateCreditsDisplay(result.remaining_credits);
+                        }
                         showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
                     } else {
                         throw new Error(result.error || 'Processing failed');
@@ -684,7 +706,8 @@
                     'remove-bg': 2,
                     'upscale': 3,
                     'img2img': 4,
-                    'face-restore': 3
+                    'face-restore': 3,
+                    'convert': 0  // Free operation
                 };
                 return credits[tool] || 2;
             }
@@ -745,6 +768,19 @@
                 formData.append('image', file);
 
                 const response = await fetch('/api/face-restore', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                return await response.json();
+            }
+
+            async function processConvert(file, format) {
+                const formData = new FormData();
+                formData.append('image', file);
+                formData.append('format', format);
+
+                const response = await fetch('/api/convert', {
                     method: 'POST',
                     body: formData
                 });
@@ -883,6 +919,63 @@
                     };
                 });
             }
+
+            async function showFormatModal() {
+                return new Promise((resolve) => {
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                    modal.innerHTML = `
+                        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+                            <h3 class="text-lg font-semibold mb-3">Choose Output Format</h3>
+                            <p class="text-gray-600 mb-4">Select the format for your converted image:</p>
+                            <div class="space-y-3 mb-4">
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="format" value="PNG" class="mr-3" checked>
+                                    <div>
+                                        <div class="font-medium">PNG</div>
+                                        <div class="text-sm text-gray-500">Best for images with transparency</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="format" value="JPG" class="mr-3">
+                                    <div>
+                                        <div class="font-medium">JPG</div>
+                                        <div class="text-sm text-gray-500">Smaller file size, good for photos</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
+                                    <input type="radio" name="format" value="WEBP" class="mr-3">
+                                    <div>
+                                        <div class="font-medium">WEBP</div>
+                                        <div class="text-sm text-gray-500">Modern format, excellent compression</div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="flex space-x-3">
+                                <button id="format-cancel" class="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors">
+                                    Cancel
+                                </button>
+                                <button id="format-confirm" class="flex-1 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                                    Convert
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    document.body.appendChild(modal);
+
+                    document.getElementById('format-cancel').onclick = () => {
+                        document.body.removeChild(modal);
+                        resolve(null);
+                    };
+
+                    document.getElementById('format-confirm').onclick = () => {
+                        const selectedFormat = modal.querySelector('input[name="format"]:checked').value;
+                        document.body.removeChild(modal);
+                        resolve(selectedFormat);
+                    };
+                });
+            }
         }
 
         function downloadAIResult(url, filename) {
@@ -893,11 +986,23 @@
         }
 
         function getCurrentCredits() {
-            // Get from session or user data
-            return parseInt(document.querySelector('[data-credits]')?.dataset.credits) || 0;
+            // Get from credits display in header
+            const creditsElement = document.querySelector('.credits-display span');
+            if (creditsElement) {
+                return parseInt(creditsElement.textContent) || 0;
+            }
+            // Fallback to data attribute
+            return parseInt(document.querySelector('[data-credits]')?.dataset.credits) || 50;
         }
 
         function updateCreditsDisplay(newCredits) {
+            // Update header credits display
+            const creditsElement = document.querySelector('.credits-display span');
+            if (creditsElement) {
+                creditsElement.textContent = newCredits;
+            }
+            
+            // Update any data attributes
             const creditsElements = document.querySelectorAll('[data-credits]');
             creditsElements.forEach(el => {
                 el.textContent = newCredits;
