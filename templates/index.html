@@ -738,49 +738,113 @@
                     showToast('Network error. Please try again.', 'error');
                 }
             }
-                            break;
-                        case 'face-restore':
-                            result = await processFaceRestore(uploadedFile);
-                            break;
-                    }
+        }
 
-                    if (result.success) {
-                        addAIResult(result, tool);
-                        updateCreditsDisplay(result.remaining_credits);
-                        showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
-                    } else {
-                        throw new Error(result.error || 'Processing failed');
-                    }
-
-                } catch (error) {
-                    console.error('AI tool error:', error);
-                    showToast(error.message || `Failed to ${tool.replace('-', ' ')}`, 'error');
-                } finally {
-                    hideProcessing();
+        function showToast(message, type = 'info') {
+            // Simple toast implementation
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            toast.className = `fixed top-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
                 }
-            }
+            }, 5000);
+        }
 
-            function getCreditsNeeded(tool) {
-                const credits = {
-                    'remove-bg': 2,
-                    'upscale': 3,
-                    'img2img': 4,
-                    'face-restore': 3
-                };
-                return credits[tool] || 2;
+        function showExamplePrompts() {
+            const examples = [
+                "A majestic dragon soaring through storm clouds, digital art style",
+                "Futuristic cityscape at night with neon lights and flying cars",
+                "Ancient wizard casting a spell in a mystical forest",
+                "Space explorer discovering an alien planet with twin moons",
+                "Steampunk airship floating above Victorian London"
+            ];
+            
+            const randomExample = examples[Math.floor(Math.random() * examples.length)];
+            const promptInput = document.getElementById('prompt');
+            const charCount = document.getElementById('char-count');
+            
+            if (promptInput) {
+                promptInput.value = randomExample;
             }
+            if (charCount) {
+                charCount.textContent = randomExample.length;
+            }
+        }
 
-            function showProcessing(tool) {
-                const processing = document.getElementById('ai-processing');
-                const processingText = document.getElementById('processing-text');
-                processingText.textContent = `Processing ${tool.replace('-', ' ')}...`;
-                processing.classList.remove('hidden');
+        // User menu functionality
+        function initializeUserMenu() {
+            const userMenuBtn = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenuBtn && userDropdown) {
+                userMenuBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+                
+                userDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
             }
+        }
 
-            function hideProcessing() {
-                const processing = document.getElementById('ai-processing');
-                processing.classList.add('hidden');
+        async function fetchUserCredits() {
+            try {
+                const response = await fetch('/api/user/credits');
+                if (response.ok) {
+                    const data = await response.json();
+                    const creditsElement = document.getElementById('credits-count');
+                    if (creditsElement) {
+                        creditsElement.textContent = data.credits || 0;
+                    }
+                }
+            } catch (error) {
+                console.log('Could not fetch user credits');
             }
+        }
+
+        // Example prompts
+        const exampleBtn = document.getElementById('example-prompts-btn');
+        if (exampleBtn) {
+            exampleBtn.addEventListener('click', showExamplePrompts);
+        }
+
+        // Load Penora projects and handle selection
+        loadPenoraProjects();
+        
+        const penoraProjectSelect = document.getElementById('penora-project');
+        if (penoraProjectSelect) {
+            penoraProjectSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                if (selectedOption.value && selectedOption.dataset.title) {
+                    // Auto-populate prompt with project title
+                    const promptInput = document.getElementById('prompt');
+                    const charCount = document.getElementById('char-count');
+                    const projectTitle = selectedOption.dataset.title;
+                    
+                    if (promptInput) {
+                        promptInput.value = projectTitle;
+                        if (charCount) {
+                            charCount.textContent = projectTitle.length;
+                        }
+                        const code = selectedOption.dataset.code;
+                        showToast(`Selected: ${projectTitle} (${code})`, 'success');
+                    }
+                }
+            });
+        }
 
             async function processRemoveBackground(file) {
                 const formData = new FormData();
