@@ -976,6 +976,56 @@
                     };
                 });
             }
+
+        function useGeneratedImageInTool(tool, imageUrl) {
+            // Navigate to AI Tools section
+            const aiToolsSection = document.querySelector('section:has(#ai-tools-grid)');
+            if (aiToolsSection) {
+                aiToolsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            // Auto-populate the image in the upload area
+            populateAIToolsWithGeneratedImage(imageUrl, 'generated_image.png');
+            
+            // Show success message
+            showToast(`Image loaded in AI Tools section. Click "${tool.replace('-', ' ')}" to process.`, 'success');
+        }
+
+        function populateAIToolsWithGeneratedImage(imageUrl, filename) {
+            // Fetch the image and create a file object
+            fetch(imageUrl)
+                .then(response => response.blob())
+                .then(blob => {
+                    // Create file object
+                    const file = new File([blob], filename, { type: blob.type });
+                    
+                    // Update the upload area
+                    const uploadArea = document.getElementById('ai-upload-area');
+                    const preview = document.getElementById('ai-image-preview');
+                    const placeholderText = document.getElementById('ai-upload-placeholder');
+                    const gridSection = document.getElementById('ai-tools-grid');
+                    
+                    if (uploadArea && preview) {
+                        // Show preview
+                        preview.src = imageUrl;
+                        preview.classList.remove('hidden');
+                        placeholderText.classList.add('hidden');
+                        
+                        // Enable AI tools grid
+                        gridSection.classList.remove('opacity-50', 'pointer-events-none');
+                        
+                        // Store the file for AI tools to use
+                        uploadArea.dataset.hasFile = 'true';
+                        window.uploadedAIFile = file;
+                        
+                        // Update UI state
+                        uploadArea.classList.add('has-image');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading generated image into AI tools:', error);
+                });
+        }
         }
 
         function downloadAIResult(url, filename) {
@@ -1156,11 +1206,52 @@
                             Generate Another
                         </button>
                     </div>
+                    
+                    <!-- Direct AI Tools Section -->
+                    <div class="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-lg p-4 mt-4">
+                        <h4 class="text-sm font-semibold text-gray-800 mb-3 flex items-center">
+                            <i data-feather="zap" class="w-4 h-4 mr-1 text-purple-600"></i>
+                            Edit with AI Tools
+                        </h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <button onclick="useGeneratedImageInTool('remove-bg', '${result.image_url}')" 
+                                    class="bg-green-100 hover:bg-green-200 text-green-800 text-xs py-2 px-3 rounded-lg transition-colors border border-green-300 flex items-center justify-center space-x-1">
+                                <i data-feather="scissors" class="w-3 h-3"></i>
+                                <span>Remove BG</span>
+                            </button>
+                            <button onclick="useGeneratedImageInTool('upscale', '${result.image_url}')" 
+                                    class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs py-2 px-3 rounded-lg transition-colors border border-blue-300 flex items-center justify-center space-x-1">
+                                <i data-feather="maximize" class="w-3 h-3"></i>
+                                <span>Upscale</span>
+                            </button>
+                            <button onclick="useGeneratedImageInTool('img2img', '${result.image_url}')" 
+                                    class="bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs py-2 px-3 rounded-lg transition-colors border border-purple-300 flex items-center justify-center space-x-1">
+                                <i data-feather="edit-3" class="w-3 h-3"></i>
+                                <span>Transform</span>
+                            </button>
+                            <button onclick="useGeneratedImageInTool('face-restore', '${result.image_url}')" 
+                                    class="bg-orange-100 hover:bg-orange-200 text-orange-800 text-xs py-2 px-3 rounded-lg transition-colors border border-orange-300 flex items-center justify-center space-x-1">
+                                <i data-feather="user" class="w-3 h-3"></i>
+                                <span>Face Fix</span>
+                            </button>
+                            <button onclick="useGeneratedImageInTool('convert', '${result.image_url}')" 
+                                    class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs py-2 px-3 rounded-lg transition-colors border border-gray-300 flex items-center justify-center space-x-1">
+                                <i data-feather="image" class="w-3 h-3"></i>
+                                <span>Convert</span>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-2 text-center">Click any tool above to instantly edit this generated image</p>
+                    </div>
                 </div>
             `;
             
             const resultsSection = document.getElementById('results-section');
             resultsSection.classList.remove('hidden');
+            
+            // Auto-populate AI tools section with the generated image
+            setTimeout(() => {
+                populateAIToolsWithGeneratedImage(result.image_url, result.filename);
+            }, 500);
             
             // Auto-scroll to the generated image
             setTimeout(() => {
