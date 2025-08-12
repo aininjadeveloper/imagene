@@ -462,10 +462,19 @@
     <script>
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
-            feather.replace();
+            // Initialize all components
             initializeApp();
+            initializeAITools();
+            initializeExtraFeatures();
             initializeUserMenu();
             fetchUserCredits();
+            
+            // Replace feather icons after DOM is ready
+            setTimeout(() => {
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
+            }, 100);
         });
 
         function initializeApp() {
@@ -898,12 +907,12 @@
                     if (tool === 'upscale') {
                         formData.append('scale', '2'); // Default 2x upscale
                     } else if (tool === 'img2img') {
-                        const prompt = prompt('Enter transformation prompt:');
-                        if (!prompt) {
+                        const transformPrompt = window.prompt('Enter transformation prompt:');
+                        if (!transformPrompt) {
                             if (processingDiv) processingDiv.classList.add('hidden');
                             return;
                         }
-                        formData.append('prompt', prompt);
+                        formData.append('prompt', transformPrompt);
                         formData.append('strength', '0.7');
                     }
 
@@ -1246,14 +1255,7 @@
             }
         }
 
-        // Initialize AI tools when page loads
-        window.addEventListener('DOMContentLoaded', function() {
-            initializeAITools();
-            initializeUserMenu();
-            initializeExtraFeatures();
-            fetchUserCredits();
-            feather.replace();
-        });
+
 
         // Global functions
         function getCreditsNeeded(tool) {
