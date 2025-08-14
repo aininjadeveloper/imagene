@@ -136,6 +136,25 @@
             </div>
         </div>
 
+        <!-- Penora Projects Section -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-900">Penora Projects</h2>
+                <a href="https://penora-writer-developeraim.replit.app" target="_blank" class="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors">
+                    <i data-feather="external-link" class="w-4 h-4 mr-2"></i>
+                    Open Penora Workspace
+                </a>
+            </div>
+            
+            <!-- Projects Grid -->
+            <div id="penora-projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="text-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto mb-4"></div>
+                    <p class="text-gray-500">Loading Penora projects...</p>
+                </div>
+            </div>
+        </div>
+
         <!-- Images Grid -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <h2 class="text-xl font-bold text-gray-900 mb-6">Your Creations</h2>
@@ -169,11 +188,83 @@
     <div id="toast-container" class="fixed top-4 right-4 space-y-2 z-50"></div>
 
     <script>
+        // Load Penora projects
+        async function loadPenoraProjects() {
+            try {
+                const response = await fetch('/api/penora/projects');
+                const result = await response.json();
+                
+                const grid = document.getElementById('penora-projects-grid');
+                
+                if (result.success && result.projects && result.projects.length > 0) {
+                    grid.innerHTML = result.projects.map(project => `
+                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-lg p-6 hover:shadow-md transition-all cursor-pointer" 
+                             onclick="selectPenoraProject('${project.id || project.referral_code}', '${project.title || project.name}')">
+                            <div class="flex items-center mb-4">
+                                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i data-feather="book-open" class="w-5 h-5 text-green-600"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-gray-900">${project.title || project.name || 'Untitled Project'}</h3>
+                                    <p class="text-sm text-gray-600">ID: ${project.id || project.referral_code}</p>
+                                </div>
+                            </div>
+                            <p class="text-sm text-gray-700 mb-4">${project.description || 'Creative writing project'}</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-green-600 bg-green-100 px-2 py-1 rounded-full">Active Project</span>
+                                <button class="text-green-600 hover:text-green-700 text-sm font-medium">
+                                    Use for Generation →
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    grid.innerHTML = `
+                        <div class="col-span-full text-center py-8">
+                            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i data-feather="book-open" class="w-8 h-8 text-gray-400"></i>
+                            </div>
+                            <p class="text-gray-500 mb-4">No Penora projects found</p>
+                            <a href="https://penora-writer-developeraim.replit.app" target="_blank" 
+                               class="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors">
+                                <i data-feather="plus" class="w-4 h-4 mr-2"></i>
+                                Create Your First Project
+                            </a>
+                        </div>
+                    `;
+                }
+                
+                feather.replace();
+                
+            } catch (error) {
+                console.error('Error loading Penora projects:', error);
+                document.getElementById('penora-projects-grid').innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <p class="text-red-500 mb-4">Failed to load Penora projects</p>
+                        <button onclick="loadPenoraProjects()" class="px-4 py-2 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-700">
+                            Retry
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Select Penora project for generation
+        function selectPenoraProject(projectId, projectTitle) {
+            sessionStorage.setItem('selectedPenoraProject', JSON.stringify({
+                id: projectId,
+                title: projectTitle
+            }));
+            
+            window.location.href = `/?project=${projectId}&title=${encodeURIComponent(projectTitle)}`;
+        }
+
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
             initializeUserMenu();
             fetchUserCredits();
+            loadPenoraProjects();
             loadWorkspace();
         });
 

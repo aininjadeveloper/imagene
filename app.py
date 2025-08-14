@@ -286,7 +286,7 @@ def index():
 
 @app.route('/generate')
 def generate_page():
-    user_data = get_user_data()
+    user_data = session.get('user_data')
     if not user_data:
         return redirect(url_for('test_auth'))
     
@@ -302,7 +302,7 @@ def generate_page():
 
 @app.route('/workspace')
 def workspace():
-    user_data = get_user_data()
+    user_data = session.get('user_data')
     if not user_data:
         return redirect(url_for('test_auth'))
     
@@ -1836,6 +1836,10 @@ def get_storage_stats():
     except Exception as e:
         logging.error(f"Error getting storage stats: {str(e)}")
         return jsonify({'error': 'Failed to get storage stats'}), 500
+
+
+
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
