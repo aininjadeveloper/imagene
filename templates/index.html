@@ -353,80 +353,6 @@
                     </button>
                 </div>
             </form>
-
-            <!-- Author Photo Overlay Composer -->
-            <div class="bg-white rounded-2xl shadow-lg p-8 mt-8 border-2 border-dashed border-gray-200">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i data-feather="layers" class="w-8 h-8 text-white"></i>
-                    </div>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Author Photo Overlay</h3>
-                    <p class="text-gray-600">Add your author photo to generated images for book covers and promotional materials</p>
-                </div>
-                
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <!-- Upload Section -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-3">Upload Author Photo</label>
-                        <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-primary-400 transition-colors">
-                            <input type="file" id="author-photo-input" accept="image/*" class="hidden">
-                            <div id="photo-upload-area" class="cursor-pointer" onclick="document.getElementById('author-photo-input').click()">
-                                <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                    <i data-feather="upload" class="w-6 h-6 text-gray-600"></i>
-                                </div>
-                                <p class="text-sm font-medium text-gray-900">Click to upload photo</p>
-                                <p class="text-xs text-gray-500 mt-1">PNG, JPG up to 10MB</p>
-                            </div>
-                        </div>
-                        
-                        <!-- Overlay Controls -->
-                        <div class="mt-6 space-y-4" id="overlay-controls" style="display: none;">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
-                                <select id="overlay-position" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                    <option value="bottom-right">Bottom Right</option>
-                                    <option value="bottom-left">Bottom Left</option>
-                                    <option value="top-right">Top Right</option>
-                                    <option value="top-left">Top Left</option>
-                                    <option value="center">Center</option>
-                                </select>
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Size</label>
-                                <input type="range" id="overlay-size" min="0.1" max="0.5" step="0.05" value="0.25" class="w-full">
-                                <div class="flex justify-between text-xs text-gray-500 mt-1">
-                                    <span>Small</span>
-                                    <span>Large</span>
-                                </div>
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Opacity</label>
-                                <input type="range" id="overlay-opacity" min="0.3" max="1" step="0.1" value="0.9" class="w-full">
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Preview Canvas -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-3">Preview</label>
-                        <div class="bg-gray-100 rounded-xl p-4 min-h-[300px] flex items-center justify-center">
-                            <canvas id="overlay-preview-canvas" width="400" height="300" class="max-w-full h-auto rounded-lg shadow-md" style="display: none;"></canvas>
-                            <div id="preview-placeholder" class="text-center">
-                                <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                    <i data-feather="image" class="w-8 h-8 text-gray-400"></i>
-                                </div>
-                                <p class="text-gray-500">Generate an image to see preview</p>
-                            </div>
-                        </div>
-                        
-                        <button id="apply-overlay-btn" class="w-full mt-4 bg-purple-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors" style="display: none;">
-                            Apply Overlay to Generated Image
-                        </button>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Image to Image Form -->
@@ -501,80 +427,6 @@
                     </button>
                 </div>
             </form>
-
-            <!-- Author Photo Overlay Composer for Image-to-Image -->
-            <div class="bg-white rounded-2xl shadow-lg p-8 mt-8 border-2 border-dashed border-gray-200">
-                <div class="text-center mb-6">
-                    <div class="w-16 h-16 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i data-feather="layers" class="w-8 h-8 text-white"></i>
-                    </div>
-                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Author Photo Overlay</h3>
-                    <p class="text-gray-600">Add your author photo to transformed images for personalized artwork</p>
-                </div>
-                
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <!-- Upload Section -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-3">Upload Author Photo</label>
-                        <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-teal-400 transition-colors">
-                            <input type="file" id="author-photo-input-img2img" accept="image/*" class="hidden">
-                            <div id="photo-upload-area-img2img" class="cursor-pointer" onclick="document.getElementById('author-photo-input-img2img').click()">
-                                <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                    <i data-feather="upload" class="w-6 h-6 text-gray-600"></i>
-                                </div>
-                                <p class="text-sm font-medium text-gray-900">Click to upload photo</p>
-                                <p class="text-xs text-gray-500 mt-1">PNG, JPG up to 10MB</p>
-                            </div>
-                        </div>
-                        
-                        <!-- Overlay Controls -->
-                        <div class="mt-6 space-y-4" id="overlay-controls-img2img" style="display: none;">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
-                                <select id="overlay-position-img2img" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
-                                    <option value="bottom-right">Bottom Right</option>
-                                    <option value="bottom-left">Bottom Left</option>
-                                    <option value="top-right">Top Right</option>
-                                    <option value="top-left">Top Left</option>
-                                    <option value="center">Center</option>
-                                </select>
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Size</label>
-                                <input type="range" id="overlay-size-img2img" min="0.1" max="0.5" step="0.05" value="0.25" class="w-full">
-                                <div class="flex justify-between text-xs text-gray-500 mt-1">
-                                    <span>Small</span>
-                                    <span>Large</span>
-                                </div>
-                            </div>
-                            
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Opacity</label>
-                                <input type="range" id="overlay-opacity-img2img" min="0.3" max="1" step="0.1" value="0.9" class="w-full">
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Preview Canvas -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-3">Preview</label>
-                        <div class="bg-gray-100 rounded-xl p-4 min-h-[300px] flex items-center justify-center">
-                            <canvas id="overlay-preview-canvas-img2img" width="400" height="300" class="max-w-full h-auto rounded-lg shadow-md" style="display: none;"></canvas>
-                            <div id="preview-placeholder-img2img" class="text-center">
-                                <div class="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center mx-auto mb-3">
-                                    <i data-feather="image" class="w-8 h-8 text-gray-400"></i>
-                                </div>
-                                <p class="text-gray-500">Transform an image to see preview</p>
-                            </div>
-                        </div>
-                        
-                        <button id="apply-overlay-btn-img2img" class="w-full mt-4 bg-teal-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-teal-700 transition-colors" style="display: none;">
-                            Apply Overlay to Transformed Image
-                        </button>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- AI Tools Section -->
@@ -686,7 +538,136 @@
             </div>
         </div>
 
+        <!-- Canvas Composer Section -->
+        <div id="canvas-composer-section" class="mt-8 hidden">
+            <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-gray-900 flex items-center">
+                        <i data-feather="layers" class="w-5 h-5 mr-2 text-blue-600"></i>
+                        Photo Overlay Composer
+                    </h3>
+                    <div class="text-sm text-gray-500">
+                        Add your author photo to generated images
+                    </div>
+                </div>
 
+                <!-- Author Photo Upload -->
+                <div class="mb-6">
+                    <h4 class="font-semibold text-gray-900 mb-3">Step 1: Upload Author Photo</h4>
+                    <div id="author-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-blue-400 transition-colors cursor-pointer">
+                        <input type="file" id="author-image-input" class="hidden" accept="image/*">
+                        <div id="author-upload-content">
+                            <i data-feather="user" class="w-10 h-10 text-gray-400 mx-auto mb-3"></i>
+                            <p class="text-gray-600 mb-2">Upload your author photo</p>
+                            <p class="text-sm text-gray-400">PNG, JPG up to 10MB</p>
+                        </div>
+                        <div id="author-uploaded-preview" class="hidden">
+                            <img id="author-preview-image" class="max-w-full max-h-32 mx-auto rounded-lg mb-3">
+                            <p id="author-preview-name" class="text-sm text-gray-600 mb-2"></p>
+                            <div class="flex justify-center space-x-3">
+                                <button id="author-remove-bg" class="px-3 py-1 bg-green-100 text-green-700 text-sm rounded-lg hover:bg-green-200 transition-colors">
+                                    <i data-feather="scissors" class="w-3 h-3 mr-1"></i>
+                                    Remove Background
+                                </button>
+                                <button id="author-change-image" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors">
+                                    Change Photo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Composition Controls -->
+                <div id="composition-controls" class="mb-6 hidden">
+                    <h4 class="font-semibold text-gray-900 mb-3">Step 2: Customize Overlay</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Size Control -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Size (%)</label>
+                            <input type="range" id="size-slider" min="10" max="40" value="20" class="w-full">
+                            <div class="text-xs text-gray-500 mt-1">Current: <span id="size-value">20</span>%</div>
+                        </div>
+
+                        <!-- Position Control -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
+                            <select id="position-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <option value="bottom-right">Bottom Right</option>
+                                <option value="bottom-left">Bottom Left</option>
+                                <option value="bottom-center">Bottom Center</option>
+                            </select>
+                        </div>
+
+                        <!-- Padding Control -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Padding (%)</label>
+                            <input type="range" id="padding-slider" min="1" max="8" value="3" class="w-full">
+                            <div class="text-xs text-gray-500 mt-1">Current: <span id="padding-value">3</span>%</div>
+                        </div>
+
+                        <!-- Border Radius -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Border Radius</label>
+                            <input type="range" id="border-radius-slider" min="0" max="50" value="12" class="w-full">
+                            <div class="text-xs text-gray-500 mt-1">Current: <span id="border-radius-value">12</span>px</div>
+                        </div>
+
+                        <!-- Opacity -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Opacity</label>
+                            <input type="range" id="opacity-slider" min="0.3" max="1" step="0.1" value="1" class="w-full">
+                            <div class="text-xs text-gray-500 mt-1">Current: <span id="opacity-value">100</span>%</div>
+                        </div>
+
+                        <!-- Style Options -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Style</label>
+                            <div class="flex space-x-2">
+                                <button id="circular-toggle" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors">
+                                    <i data-feather="circle" class="w-3 h-3 mr-1"></i>
+                                    Circular
+                                </button>
+                                <button id="border-toggle" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors">
+                                    <i data-feather="square" class="w-3 h-3 mr-1"></i>
+                                    Border
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Area -->
+                <div id="canvas-area" class="mb-6 hidden">
+                    <h4 class="font-semibold text-gray-900 mb-3">Step 3: Preview & Export</h4>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <div class="text-center mb-4">
+                            <p class="text-sm text-gray-600 mb-2">Drag the author photo to reposition</p>
+                        </div>
+                        <div class="flex justify-center">
+                            <canvas id="composition-canvas" class="max-w-full h-auto border border-gray-300 rounded-lg shadow-sm cursor-default"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Options -->
+                <div id="export-options" class="hidden">
+                    <div class="flex justify-center space-x-4">
+                        <button id="download-png" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                            <i data-feather="download" class="w-4 h-4 mr-2"></i>
+                            Download PNG
+                        </button>
+                        <button id="download-jpg" class="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                            <i data-feather="download" class="w-4 h-4 mr-2"></i>
+                            Download JPG
+                        </button>
+                        <button id="reset-composition" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                            <i data-feather="refresh-cw" class="w-4 h-4 mr-2"></i>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
 
 
@@ -694,98 +675,8 @@
         <div id="results-section" class="hidden">
             <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
                 <h3 class="text-lg sm:text-xl font-bold text-gray-900 mb-4 text-center">Your Generated Image</h3>
-                
-                <!-- Generated Images Gallery -->
-                <div id="gallery-section" class="mb-6">
-                    <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                        <!-- Generated images will appear here -->
-                    </div>
-                </div>
-
-                <!-- Author Photo Overlay Section - Appears after image generation -->
-                <div id="author-overlay-section" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-6 mt-6">
-                    <div class="flex items-center justify-between mb-6">
-                        <h4 class="text-lg font-bold text-gray-900 flex items-center">
-                            <i data-feather="layers" class="w-5 h-5 mr-2 text-amber-600"></i>
-                            Add Your Author Photo
-                        </h4>
-                        <div class="text-sm text-gray-500">
-                            Overlay your photo on the generated image
-                        </div>
-                    </div>
-
-                    <!-- Author Photo Upload -->
-                    <div class="mb-6">
-                        <div id="author-upload-area" class="border-2 border-dashed border-amber-300 rounded-lg p-6 text-center hover:border-amber-400 transition-colors cursor-pointer">
-                            <input type="file" id="author-image-input" class="hidden" accept="image/*">
-                            <div id="author-upload-content">
-                                <i data-feather="user" class="w-10 h-10 text-amber-400 mx-auto mb-3"></i>
-                                <p class="text-gray-600 mb-2">Upload your author photo</p>
-                                <p class="text-sm text-gray-400">PNG, JPG up to 10MB</p>
-                            </div>
-                            <div id="author-uploaded-preview" class="hidden">
-                                <img id="author-preview-image" class="max-w-full max-h-32 mx-auto rounded-lg mb-3">
-                                <p id="author-preview-name" class="text-sm text-gray-600 mb-2"></p>
-                                <div class="flex justify-center space-x-3">
-                                    <button id="author-remove-bg" class="px-3 py-1 bg-green-100 text-green-700 text-sm rounded-lg hover:bg-green-200 transition-colors">
-                                        <i data-feather="scissors" class="w-3 h-3 mr-1"></i>
-                                        Remove Background
-                                    </button>
-                                    <button id="author-change-image" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors">
-                                        Change Photo
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Transform Controls -->
-                    <div id="transform-controls" class="hidden mb-6">
-                        <h5 class="font-semibold text-gray-900 mb-3">Customize Photo Position & Style</h5>
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <!-- Position Control -->
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
-                                <select id="position-select" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500">
-                                    <option value="bottom-right">Bottom Right</option>
-                                    <option value="bottom-left">Bottom Left</option>
-                                    <option value="top-right">Top Right</option>
-                                    <option value="top-left">Top Left</option>
-                                    <option value="center">Center</option>
-                                </select>
-                            </div>
-
-                            <!-- Size Control -->
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Size (%)</label>
-                                <input type="range" id="size-slider" min="10" max="40" value="20" class="w-full">
-                                <div class="text-xs text-gray-500 mt-1">Current: <span id="size-value">20</span>%</div>
-                            </div>
-
-                            <!-- Opacity -->
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Opacity</label>
-                                <input type="range" id="opacity-slider" min="0.3" max="1" step="0.1" value="1" class="w-full">
-                                <div class="text-xs text-gray-500 mt-1">Current: <span id="opacity-value">100</span>%</div>
-                            </div>
-
-                            <!-- Apply Button -->
-                            <div class="flex items-end">
-                                <button id="apply-overlay-btn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
-                                    <i data-feather="download" class="w-4 h-4 mr-2"></i>
-                                    Apply & Download
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Canvas Preview -->
-                    <div id="canvas-preview-area" class="hidden">
-                        <h5 class="font-semibold text-gray-900 mb-3">Live Preview</h5>
-                        <div class="bg-gray-50 rounded-lg p-4 text-center">
-                            <canvas id="composition-canvas" class="max-w-full h-auto border border-gray-300 rounded-lg shadow-sm"></canvas>
-                        </div>
-                    </div>
+                <div id="image-container" class="text-center">
+                    <!-- Generated image will appear here -->
                 </div>
             </div>
         </div>
@@ -800,19 +691,13 @@
         </div>
     </main>
 
-    <!-- Scripts -->
-    <script src="/static/js/app.js"></script>
+    <!-- Canvas Composer Script -->
     <script src="/static/js/canvas-composer.js"></script>
     
     <script>
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
-            
-            // Initialize main app
-            window.app = new ImageGeneApp();
-            window.app.init();
-            
             initializeApp();
             initializeUserMenu();
             fetchUserCredits();
@@ -890,8 +775,8 @@
                 });
             }
 
-            // Form submission  
-            const generationForm = document.getElementById('generate-form');
+            // Form submission
+            const generationForm = document.getElementById('generation-form');
             if (generationForm) {
                 generationForm.addEventListener('submit', handleGeneration);
             }
@@ -1830,62 +1715,49 @@
         }
 
         function showGeneratedImage(result) {
-            // Use the app's display method if available
-            if (window.app && window.app.displayImages) {
-                let images;
-                if (result.images) {
-                    images = result.images;
-                } else if (result.image_url) {
-                    images = [{
-                        url: result.image_url,
-                        id: Date.now(),
-                        prompt: result.prompt || 'Generated image',
-                        params: { creative_type: 'poster' }
-                    }];
-                }
-                
-                if (images) {
-                    window.app.displayImages(images);
-                    return;
-                }
-            }
+            const container = document.getElementById('image-container');
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex justify-center">
+                        <img src="${result.image_url}" alt="Generated Image" 
+                             class="max-w-xs max-h-80 sm:max-w-sm sm:max-h-96 w-auto h-auto object-contain rounded-lg shadow-lg cursor-pointer hover:shadow-xl transition-shadow"
+                             onclick="openImageFullscreen('${result.image_url}')">
+                    </div>
+                    <div class="text-center text-xs text-gray-500 mb-3">
+                        Tap to view full size
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-center items-center space-y-2 sm:space-y-0 sm:space-x-3">
+                        <a href="${result.image_url}" download="${result.filename}" 
+                           class="bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto text-center">
+                            <i data-feather="download" class="w-4 h-4 mr-1 inline"></i>
+                            Download
+                        </a>
+                        <button onclick="loadBaseImageForComposition('${result.image_url}')" 
+                                class="bg-orange-500 hover:bg-orange-600 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto">
+                            <i data-feather="layers" class="w-4 h-4 mr-1 inline"></i>
+                            Add Author Photo
+                        </button>
+                        <button onclick="generateAnother()" 
+                                class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 text-sm rounded-lg transition-colors w-full sm:w-auto">
+                            <i data-feather="refresh-cw" class="w-4 h-4 mr-1 inline"></i>
+                            Generate Another
+                        </button>
+                    </div>
+                </div>
+            `;
             
-            // Fallback - show results manually
             const resultsSection = document.getElementById('results-section');
             resultsSection.classList.remove('hidden');
             
-            // Show author overlay section
-            const overlaySection = document.getElementById('author-overlay-section');
-            overlaySection.classList.remove('hidden');
+            // Auto-scroll to the generated image
+            setTimeout(() => {
+                resultsSection.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }, 100);
             
             feather.replace();
-        }
-        
-        // Helper function for opening images fullscreen
-        function openImageFullscreen(imageUrl) {
-            const overlay = document.createElement('div');
-            overlay.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 cursor-pointer';
-            overlay.onclick = () => document.body.removeChild(overlay);
-            
-            const img = document.createElement('img');
-            img.src = imageUrl;
-            img.className = 'max-w-full max-h-full object-contain';
-            img.onclick = (e) => e.stopPropagation();
-            
-            overlay.appendChild(img);
-            document.body.appendChild(overlay);
-        }
-        
-        // Helper function to load image for author overlay
-        function loadImageForAuthorOverlay(imageUrl) {
-            if (window.canvasComposer) {
-                window.canvasComposer.loadGeneratedImage(imageUrl);
-                
-                const overlaySection = document.getElementById('author-overlay-section');
-                if (overlaySection) {
-                    overlaySection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }
         }
 
         function generateAnother() {
@@ -2186,12 +2058,6 @@
                     authorUploadContent.classList.add('hidden');
                     authorUploadedPreview.classList.remove('hidden');
                     compositionControls.classList.remove('hidden');
-                    
-                    // Integrate with canvas composer system
-                    if (window.canvasComposer) {
-                        window.canvasComposer.setAuthorPhoto(e.target.result);
-                        showToast('Author photo ready for overlay', 'success');
-                    }
                 };
                 reader.readAsDataURL(file);
                 
@@ -2201,29 +2067,6 @@
                     canvasArea.classList.remove('hidden');
                     exportOptions.classList.remove('hidden');
                 }
-                
-                // Also notify canvas composer directly
-                if (window.canvasComposer) {
-                    const reader2 = new FileReader();
-                    reader2.onload = (e) => {
-                        window.canvasComposer.setAuthorPhoto(e.target.result);
-                        
-                        // Show success message for author photo upload
-                        showToast('Author photo uploaded and ready for overlay!', 'success');
-                        
-                        // Show transform controls and canvas preview
-                        const transformControls = document.getElementById('transform-controls');
-                        const canvasPreview = document.getElementById('canvas-preview-area');
-                        if (transformControls) transformControls.classList.remove('hidden');
-                        if (canvasPreview) canvasPreview.classList.remove('hidden');
-                        
-                        // Update canvas preview if we have a generated image
-                        if (window.canvasComposer && window.canvasComposer.generatedImage) {
-                            window.canvasComposer.updatePreview('');
-                        }
-                    };
-                    reader2.readAsDataURL(file);
-                }
             }
             
             // Function to setup composer controls
@@ -2232,43 +2075,6 @@
                 const sizeSlider = document.getElementById('size-slider');
                 const sizeValue = document.getElementById('size-value');
                 sizeSlider.addEventListener('input', (e) => {
-                    sizeValue.textContent = e.target.value;
-                    if (window.canvasComposer) {
-                        window.canvasComposer.overlaySize = parseFloat(e.target.value) / 100;
-                        window.canvasComposer.updatePreview('');
-                    }
-                });
-
-                // Position selector
-                const positionSelect = document.getElementById('position-select');
-                positionSelect.addEventListener('change', (e) => {
-                    if (window.canvasComposer) {
-                        window.canvasComposer.overlayPosition = e.target.value;
-                        window.canvasComposer.updatePreview('');
-                    }
-                });
-
-                // Opacity slider
-                const opacitySlider = document.getElementById('opacity-slider');
-                const opacityValue = document.getElementById('opacity-value');
-                opacitySlider.addEventListener('input', (e) => {
-                    const opacityPercent = Math.round(parseFloat(e.target.value) * 100);
-                    opacityValue.textContent = opacityPercent;
-                    if (window.canvasComposer) {
-                        window.canvasComposer.overlayOpacity = parseFloat(e.target.value);
-                        window.canvasComposer.updatePreview('');
-                    }
-                });
-
-                // Apply overlay button
-                const applyBtn = document.getElementById('apply-overlay-btn');
-                if (applyBtn) {
-                    applyBtn.addEventListener('click', () => {
-                        if (window.canvasComposer) {
-                            window.canvasComposer.applyOverlay('');
-                        }
-                    });
-                }
                     const value = e.target.value;
                     sizeValue.textContent = value;
                     if (composer) {
@@ -2408,37 +2214,5 @@
             }
         }
     </script>
-    <script src="{{ url_for('static', filename='js/canvas-composer.js') }}"></script>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-gray-200 mt-16">
-        <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row justify-between items-center">
-                <div class="flex items-center mb-4 sm:mb-0">
-                    <!-- ImageGene Logo -->
-                    <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
-                        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
-                        </svg>
-                    </div>
-                    <span class="text-lg font-bold text-gray-900">
-                        <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
-                    </span>
-                </div>
-                <div class="text-sm text-gray-600 flex items-center">
-                    Powered by 
-                    <!-- sukusuku.ai Logo -->
-                    <div class="ml-2 flex items-center">
-                        <div class="w-5 h-5 bg-red-600 rounded flex items-center justify-center mr-1">
-                            <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                            </svg>
-                        </div>
-                        <span class="text-red-600 font-semibold">sukusuku.ai</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </footer>
 </body>
 </html>

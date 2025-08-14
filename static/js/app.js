@@ -322,7 +322,7 @@ class ImageGeneApp {
         const formData = new FormData(e.target);
         const data = {
             prompt: formData.get('prompt'),
-            creative_type: document.querySelector('input[name="creative-type"]:checked')?.value || 'poster',
+            creative_type: document.querySelector('input[name="creative-type"]:checked')?.value || 'movie-poster',
             mode: this.currentMode,
             negative_prompt: formData.get('negative_prompt') || '',
             guidance_scale: parseFloat(formData.get('guidance_scale')) || 7,
@@ -432,25 +432,6 @@ class ImageGeneApp {
         images.forEach((image, index) => {
             const imageCard = this.createImageCard(image, index);
             galleryGrid.appendChild(imageCard);
-            
-            // Trigger canvas composer integration for latest image
-            if (index === images.length - 1) {
-                setTimeout(() => {
-                    document.dispatchEvent(new CustomEvent('imageGenerated', {
-                        detail: {
-                            image_url: image.url,
-                            image_id: image.id
-                        }
-                    }));
-                    
-                    // Show author overlay section after image generation
-                    const overlaySection = document.getElementById('author-overlay-section');
-                    if (overlaySection) {
-                        overlaySection.classList.remove('hidden');
-                        overlaySection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                }, 100);
-            }
         });
 
         // Scroll to gallery

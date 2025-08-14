@@ -42,8 +42,7 @@ class AuthService:
                     headers = {
                         'Authorization': f'Bearer {token}',
                         'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'User-Agent': 'ImageGene/1.0'
+                        'Accept': 'application/json'
                     }
                     
                     # Try multiple endpoint patterns to get user data
@@ -61,21 +60,16 @@ class AuthService:
                                     user_data = response.json()
                                     logging.info(f"Successfully got JSON user data from {endpoint}")
                                     
-                                    # Extract proper user details matching sukusuku.ai format exactly
-                                    user_id = user_data.get('id', user_data.get('user_id', user_data.get('sub', user_data.get('userId', token[:12]))))
-                                    email = user_data.get('email', user_data.get('mail', user_data.get('emailAddress')))
-                                    username = user_data.get('username', user_data.get('name', user_data.get('display_name', user_data.get('displayName', user_data.get('first_name', 'User')))))
-                                    
                                     return {
                                         'valid': True,
-                                        'user_id': user_id,
-                                        'email': email,
-                                        'username': username,
-                                        'first_name': user_data.get('first_name', user_data.get('firstName', username.split(' ')[0] if username else 'User')),
-                                        'last_name': user_data.get('last_name', user_data.get('lastName', username.split(' ')[-1] if ' ' in username else '')),
+                                        'user_id': user_data.get('id', user_data.get('user_id', token[:12])),
+                                        'email': user_data.get('email', 'user@sukusuku.ai'),
+                                        'username': user_data.get('username', user_data.get('name', user_data.get('first_name', 'User'))),
+                                        'first_name': user_data.get('first_name'),
+                                        'last_name': user_data.get('last_name'),
                                         'credits': user_data.get('imagegene_credits', user_data.get('credits', 50)),
-                                        'plan': user_data.get('plan', user_data.get('subscriptionPlan', 'free')),
-                                        'profile_image': user_data.get('profile_image', user_data.get('avatar', user_data.get('picture', user_data.get('profilePicture')))),
+                                        'plan': user_data.get('plan', 'free'),
+                                        'profile_image': user_data.get('profile_image'),
                                         'expires_at': None
                                     }
                                 else:
