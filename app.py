@@ -50,7 +50,7 @@ image_service = ImageService()
 auth_service = AuthService()
 # Import new router services
 from services.router import do_img2img, do_inpaint, do_upscale
-from services.rembg_bg_removal import remove_background_with_fallback
+from services.u2net_bg_removal import remove_background_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 from credit_service import credit_service
