@@ -136,199 +136,16 @@
         <!-- Welcome Section -->
         <div class="text-center mb-12">
             <h2 class="text-4xl font-bold text-gray-900 mb-4">
-                Welcome to ImageGene
+                Create Amazing Images with AI
             </h2>
             <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-                AI-powered image generation for writers and creators
+                Generate stunning visuals for your projects using advanced AI technology. 
+                Perfect for posters, thumbnails, concept art, and creative storytelling.
             </p>
         </div>
 
-        <!-- Main Feature Boxes -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            <!-- My Workspace -->
-            <div class="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow cursor-pointer border border-gray-100" onclick="showMyWorkspace()">
-                <div class="text-center">
-                    <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
-                        <i data-feather="folder" class="w-8 h-8 text-white"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-2">My Workspace</h3>
-                    <p class="text-gray-600 mb-4">View and manage your past creations and generated artwork</p>
-                    <div class="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full inline-block">
-                        View Past Works
-                    </div>
-                </div>
-            </div>
-
-            <!-- Generate an Image -->
-            <div class="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow cursor-pointer border border-gray-100" onclick="showGenerateOptions()">
-                <div class="text-center">
-                    <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
-                        <i data-feather="image" class="w-8 h-8 text-white"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-2">Generate an Image</h3>
-                    <p class="text-gray-600 mb-4">Create stunning visuals from text or transform existing images</p>
-                    <div class="bg-purple-50 text-purple-700 text-sm px-3 py-1 rounded-full inline-block">
-                        Text-to-Image & Image-to-Image
-                    </div>
-                </div>
-            </div>
-
-            <!-- Image Tools -->
-            <div class="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow cursor-pointer border border-gray-100" onclick="showImageTools()">
-                <div class="text-center">
-                    <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center mx-auto mb-4">
-                        <i data-feather="tool" class="w-8 h-8 text-white"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-2">Image Tools</h3>
-                    <p class="text-gray-600 mb-4">Enhance, upscale, remove backgrounds, and transform your images</p>
-                    <div class="bg-green-50 text-green-700 text-sm px-3 py-1 rounded-full inline-block">
-                        AI Enhancement Suite
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="bg-gray-50 rounded-xl p-6 mb-12">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <a href="/account" class="flex items-center space-x-3 p-4 bg-white rounded-lg hover:bg-gray-50 transition-colors border border-gray-200">
-                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <i data-feather="user" class="w-5 h-5 text-blue-600"></i>
-                    </div>
-                    <div>
-                        <p class="font-medium text-gray-900">View Account Details</p>
-                        <p class="text-sm text-gray-600">Manage your profile and credits</p>
-                    </div>
-                </a>
-                <a href="https://penora-writer-developeraim.replit.app" target="_blank" class="flex items-center space-x-3 p-4 bg-white rounded-lg hover:bg-gray-50 transition-colors border border-gray-200">
-                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                        <i data-feather="external-link" class="w-5 h-5 text-purple-600"></i>
-                    </div>
-                    <div>
-                        <p class="font-medium text-gray-900">Try Penora</p>
-                        <p class="text-sm text-gray-600">Visit our writing platform</p>
-                    </div>
-                </a>
-            </div>
-        </div>
-
-        <!-- Hidden Sections -->
-        
-        <!-- My Workspace Section (Hidden by default) -->
-        <div id="workspace-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-2xl font-bold text-gray-900">My Workspace</h3>
-                <button onclick="showLandingPage()" class="text-gray-500 hover:text-gray-700">
-                    <i data-feather="x" class="w-6 h-6"></i>
-                </button>
-            </div>
-            <!-- User Filter -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Filter by User</label>
-                <select id="user-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                    <option value="all">All Users</option>
-                    <option value="current">My Images Only</option>
-                </select>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="workspace-gallery">
-                <div class="text-center py-12 col-span-full">
-                    <i data-feather="image" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
-                    <p class="text-gray-500">No images generated yet. Start creating to see your work here!</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Generate Options Section (Hidden by default) -->
-        <div id="generate-options-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-2xl font-bold text-gray-900">Generate an Image</h3>
-                <button onclick="showLandingPage()" class="text-gray-500 hover:text-gray-700">
-                    <i data-feather="x" class="w-6 h-6"></i>
-                </button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                <!-- Text-to-Image -->
-                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 hover:border-purple-300 transition-colors cursor-pointer" onclick="showTextToImage()">
-                    <div class="text-center">
-                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-                            <i data-feather="type" class="w-6 h-6 text-purple-600"></i>
-                        </div>
-                        <h4 class="text-lg font-semibold text-gray-900 mb-2">Text-to-Image</h4>
-                        <p class="text-gray-600 mb-4">Generate images from text descriptions with author photo overlay option</p>
-                        <div class="bg-purple-50 text-purple-700 text-sm px-3 py-1 rounded-full inline-block">
-                            Start Creating
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Image-to-Image -->
-                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 hover:border-orange-300 transition-colors cursor-pointer" onclick="showImageToImage()">
-                    <div class="text-center">
-                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-                            <i data-feather="image" class="w-6 h-6 text-orange-600"></i>
-                        </div>
-                        <h4 class="text-lg font-semibold text-gray-900 mb-2">Image-to-Image</h4>
-                        <p class="text-gray-600 mb-4">Transform existing images with AI and add author photos</p>
-                        <div class="bg-orange-50 text-orange-700 text-sm px-3 py-1 rounded-full inline-block">
-                            Upload & Transform
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Text-to-Image Generation Form (Hidden by default) -->
-        <div id="text-to-image-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-2xl font-bold text-gray-900">Text-to-Image Generation</h3>
-                <button onclick="showGenerateOptions()" class="text-gray-500 hover:text-gray-700">
-                    <i data-feather="arrow-left" class="w-6 h-6"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Image-to-Image Section (Hidden by default) -->
-        <div id="image-to-image-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-2xl font-bold text-gray-900">Image-to-Image Transformation</h3>
-                <button onclick="showGenerateOptions()" class="text-gray-500 hover:text-gray-700">
-                    <i data-feather="arrow-left" class="w-6 h-6"></i>
-                </button>
-            </div>
-            
-            <!-- Upload Area -->
-            <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-purple-400 transition-colors mb-6">
-                <input type="file" id="img2img-file-input" accept="image/*" class="hidden">
-                <i data-feather="upload" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
-                <h4 class="text-lg font-semibold text-gray-900 mb-2">Upload Base Image</h4>
-                <p class="text-gray-600 mb-4">Drop an image here or click to browse</p>
-                <button onclick="document.getElementById('img2img-file-input').click()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg transition-colors">
-                    Choose Image
-                </button>
-            </div>
-
-            <!-- Preview and Prompt -->
-            <div id="img2img-preview-section" class="hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div>
-                        <h4 class="text-lg font-semibold text-gray-900 mb-3">Original Image</h4>
-                        <img id="img2img-preview" class="w-full h-64 object-cover rounded-lg border border-gray-200">
-                    </div>
-                    <div>
-                        <h4 class="text-lg font-semibold text-gray-900 mb-3">Transformation Prompt</h4>
-                        <textarea id="img2img-prompt" rows="8" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 resize-none" placeholder="Describe how you want to transform this image..."></textarea>
-                        <button onclick="processImg2Img()" class="w-full mt-4 bg-purple-600 hover:bg-purple-700 text-white py-3 px-6 rounded-lg transition-colors">
-                            Transform Image
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Generation Form (Hidden by default) -->
-        <div class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
+        <!-- Generation Form -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-8">
             <form id="generation-form" class="space-y-6">
                 <!-- Prompt Input -->
                 <div>
@@ -497,7 +314,114 @@
             </form>
         </div>
 
+        <!-- AI Tools Section -->
+        <div id="ai-tools-section" class="mt-8">
+            <div class="bg-white rounded-2xl shadow-lg p-4 sm:p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-gray-900 flex items-center">
+                        <i data-feather="zap" class="w-5 h-5 mr-2 text-purple-600"></i>
+                        AI Image Tools
+                    </h3>
+                    <div class="text-sm text-gray-500">
+                        Upload an image to edit with AI
+                    </div>
+                </div>
 
+                <!-- Upload Area -->
+                <div class="mb-6">
+                    <div id="ai-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
+                        <input type="file" id="ai-image-input" class="hidden" accept="image/*">
+                        <div id="ai-upload-content">
+                            <i data-feather="upload-cloud" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-gray-600 mb-2">Drop an image here or click to upload</p>
+                            <p class="text-sm text-gray-400">Supports PNG, JPG, WEBP up to 20MB</p>
+                        </div>
+                        <div id="ai-uploaded-preview" class="hidden">
+                            <img id="ai-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
+                            <p id="ai-preview-name" class="text-sm text-gray-600 mb-2"></p>
+                            <button id="ai-change-image" class="text-purple-600 hover:text-purple-700 text-sm">
+                                Change Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Tools Grid -->
+                <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 opacity-50 pointer-events-none">
+                    <!-- Remove Background -->
+                    <div class="ai-tool-card bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="remove-bg">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="scissors" class="w-5 h-5 text-green-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Remove BG</h4>
+                                <p class="text-xs text-gray-500">2 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Automatically remove background with AI precision</p>
+                    </div>
+
+                    <!-- AI Upscale -->
+                    <div class="ai-tool-card bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="maximize" class="w-5 h-5 text-blue-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">AI Upscale</h4>
+                                <p class="text-xs text-gray-500">3 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Enhance resolution 2x/4x with Real-ESRGAN</p>
+                    </div>
+
+                    <!-- Image to Image -->
+                    <div class="ai-tool-card bg-gradient-to-br from-purple-50 to-violet-50 border border-purple-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="image" class="w-5 h-5 text-purple-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Image to Image</h4>
+                                <p class="text-xs text-gray-500">3 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Transform images with AI using text prompts</p>
+                    </div>
+
+                    <!-- Convert Format -->
+                    <div class="ai-tool-card bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="refresh-cw" class="w-5 h-5 text-gray-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Convert Format</h4>
+                                <p class="text-xs text-gray-500">Free</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Convert between PNG, JPG, and WEBP formats</p>
+                    </div>
+                </div>
+
+                <!-- Processing Status -->
+                <div id="ai-processing" class="hidden mt-6 text-center">
+                    <div class="inline-flex items-center px-4 py-2 bg-purple-50 rounded-lg">
+                        <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-purple-600 mr-2"></div>
+                        <span class="text-purple-700" id="processing-text">Processing...</span>
+                    </div>
+                </div>
+
+                <!-- Results Area -->
+                <div id="ai-results" class="hidden mt-6">
+                    <h4 class="font-semibold text-gray-900 mb-4">Processed Results</h4>
+                    <div id="ai-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Results will appear here -->
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Canvas Composer Section -->
         <div id="canvas-composer-section" class="mt-8 hidden">
@@ -652,36 +576,6 @@
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-gray-200 mt-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div class="flex flex-col md:flex-row justify-between items-center">
-                <!-- Left Side - ImageGene Branding -->
-                <div class="text-center md:text-left mb-4 md:mb-0">
-                    <div class="flex items-center justify-center md:justify-start mb-2">
-                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
-                            <i data-feather="image" class="w-5 h-5 text-white"></i>
-                        </div>
-                        <h3 class="text-xl font-bold">
-                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
-                        </h3>
-                    </div>
-                    <p class="text-gray-600 text-sm">AI-powered image generation for writers and creators</p>
-                </div>
-                
-                <!-- Right Side - Powered by sukusuku.ai -->
-                <div class="text-center md:text-right">
-                    <p class="text-gray-600 text-sm">
-                        Powered by 
-                        <a href="https://sukusuku.ai" target="_blank" class="text-red-500 hover:text-red-600 font-medium transition-colors">
-                            sukusuku.ai
-                        </a>
-                    </p>
-                </div>
-            </div>
-        </div>
-    </footer>
-
     <!-- Canvas Composer Script -->
     <script src="/static/js/canvas-composer.js"></script>
     
@@ -694,318 +588,6 @@
             fetchUserCredits();
             initializeCanvasComposer();
         });
-
-        // Navigation Functions for Penora-style Interface
-        function showLandingPage() {
-            // Hide all sections
-            document.getElementById('workspace-section').classList.add('hidden');
-            document.getElementById('generate-options-section').classList.add('hidden');
-            document.getElementById('text-to-image-section').classList.add('hidden');
-            document.getElementById('image-to-image-section').classList.add('hidden');
-            document.getElementById('results-section').classList.add('hidden');
-            
-            // Hide canvas composer section if it exists
-            const canvasSection = document.getElementById('canvas-composer-section');
-            if (canvasSection) {
-                canvasSection.classList.add('hidden');
-            }
-            
-            // Hide generation form if it exists
-            const generationForm = document.getElementById('generation-form');
-            if (generationForm && generationForm.parentElement) {
-                generationForm.parentElement.classList.add('hidden');
-            }
-            
-            // Show main feature boxes
-            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.remove('hidden');
-            document.querySelector('.bg-gray-50.rounded-xl').classList.remove('hidden');
-        }
-
-        function showMyWorkspace() {
-            // Hide landing page
-            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.add('hidden');
-            document.querySelector('.bg-gray-50.rounded-xl').classList.add('hidden');
-            
-            // Show workspace section
-            document.getElementById('workspace-section').classList.remove('hidden');
-            
-            // Load workspace content (future implementation)
-            loadWorkspaceImages();
-        }
-
-        function showGenerateOptions() {
-            // Hide landing page
-            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.add('hidden');
-            document.querySelector('.bg-gray-50.rounded-xl').classList.add('hidden');
-            
-            // Show generate options section
-            document.getElementById('generate-options-section').classList.remove('hidden');
-        }
-
-        function showTextToImage() {
-            // Hide generate options
-            document.getElementById('generate-options-section').classList.add('hidden');
-            
-            // Show text-to-image section
-            document.getElementById('text-to-image-section').classList.remove('hidden');
-            
-            // Show generation form
-            const generationForm = document.getElementById('generation-form');
-            if (generationForm && generationForm.parentElement) {
-                generationForm.parentElement.classList.remove('hidden');
-            }
-        }
-
-        function showImageToImage() {
-            // Hide generate options
-            document.getElementById('generate-options-section').classList.add('hidden');
-            
-            // Show image-to-image section with full functionality
-            document.getElementById('image-to-image-section').classList.remove('hidden');
-            
-            // Show generation form
-            const generationForm = document.getElementById('generation-form');
-            if (generationForm && generationForm.parentElement) {
-                generationForm.parentElement.classList.remove('hidden');
-            }
-            
-            initializeImg2Img();
-        }
-
-        function initializeImg2Img() {
-            const fileInput = document.getElementById('img2img-file-input');
-            const previewSection = document.getElementById('img2img-preview-section');
-            const previewImg = document.getElementById('img2img-preview');
-
-            fileInput.addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        previewImg.src = e.target.result;
-                        previewSection.classList.remove('hidden');
-                    };
-                    reader.readAsDataURL(file);
-                }
-            });
-        }
-
-        async function processImg2Img() {
-            const fileInput = document.getElementById('img2img-file-input');
-            const prompt = document.getElementById('img2img-prompt').value.trim();
-            
-            if (!fileInput.files[0] || !prompt) {
-                showToast('Please select an image and enter a transformation prompt', 'error');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('image', fileInput.files[0]);
-            formData.append('prompt', prompt);
-            formData.append('strength', '0.7');
-
-            try {
-                showToast('Transforming image...', 'info');
-                
-                const response = await fetch('/api/img2img', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                const result = await response.json();
-                
-                if (response.ok) {
-                    showGeneratedImage(result);
-                    updateCreditsDisplay(result.remaining_credits);
-                    showToast('Image transformation completed!', 'success');
-                } else {
-                    showToast(result.error || 'Transformation failed', 'error');
-                }
-            } catch (error) {
-                showToast('Network error. Please try again.', 'error');
-            }
-        }
-
-        function showImageTools() {
-            // Hide landing page
-            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.add('hidden');
-            document.querySelector('.bg-gray-50.rounded-xl').classList.add('hidden');
-            
-            // Show generate options section to access image tools from there
-            document.getElementById('generate-options-section').classList.remove('hidden');
-        }
-
-        function loadWorkspaceImages() {
-            const gallery = document.getElementById('workspace-gallery');
-            const userFilter = document.getElementById('user-filter');
-            
-            if (!gallery) return;
-            
-            gallery.innerHTML = '<div class="col-span-full text-center py-8"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto mb-2"></div><p class="text-gray-500">Loading images...</p></div>';
-            
-            // Fetch actual user images
-            fetch('/api/user-images')
-                .then(response => response.json())
-                .then(data => {
-                    gallery.innerHTML = '';
-                    
-                    if (data.images && data.images.length > 0) {
-                        data.images.forEach(image => {
-                            const imageCard = document.createElement('div');
-                            imageCard.className = 'bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer';
-                            imageCard.innerHTML = `
-                                <div class="aspect-square bg-gray-100">
-                                    <img src="${image.url}" alt="${image.prompt || 'Generated image'}" class="w-full h-full object-cover">
-                                </div>
-                                <div class="p-3">
-                                    <p class="text-sm text-gray-600 mb-2 line-clamp-2">${image.prompt || 'Generated image'}</p>
-                                    <div class="flex items-center justify-between text-xs text-gray-500">
-                                        <span>${new Date(image.created_at).toLocaleDateString()}</span>
-                                        <div class="flex space-x-2">
-                                            <button onclick="downloadImage('${image.url}')" class="text-blue-600 hover:text-blue-700">
-                                                <i data-feather="download" class="w-3 h-3"></i>
-                                            </button>
-                                            <button onclick="loadBaseImageForComposition('${image.url}')" class="text-green-600 hover:text-green-700">
-                                                <i data-feather="layers" class="w-3 h-3"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
-                            gallery.appendChild(imageCard);
-                        });
-                        
-                        // Re-initialize feather icons
-                        feather.replace();
-                    } else {
-                        gallery.innerHTML = `
-                            <div class="col-span-full text-center py-12">
-                                <i data-feather="image" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
-                                <h3 class="text-lg font-medium text-gray-900 mb-2">No images yet</h3>
-                                <p class="text-gray-500 mb-4">Start generating images to see them here</p>
-                                <button onclick="showGenerateOptions()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors">
-                                    Create Your First Image
-                                </button>
-                            </div>
-                        `;
-                        feather.replace();
-                    }
-                })
-                .catch(error => {
-                    console.error('Error loading images:', error);
-                    gallery.innerHTML = `
-                        <div class="col-span-full text-center py-12">
-                            <i data-feather="alert-circle" class="w-16 h-16 text-red-300 mx-auto mb-4"></i>
-                            <h3 class="text-lg font-medium text-gray-900 mb-2">Failed to load images</h3>
-                            <p class="text-gray-500 mb-4">Please try again later</p>
-                            <button onclick="loadWorkspaceImages()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
-                                Retry
-                            </button>
-                        </div>
-                    `;
-                    feather.replace();
-                });
-        }
-
-        function downloadImage(url) {
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'imagegene-' + Date.now() + '.png';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-            // Sample workspace data - replace with actual API call
-            const workspaceImages = [
-                {
-                    id: 1,
-                    url: '/static/sample1.jpg',
-                    prompt: 'A majestic dragon in the sky',
-                    userId: 'user123',
-                    userName: 'John Doe',
-                    timestamp: '2025-08-14T10:30:00Z',
-                    type: 'text-to-image'
-                },
-                {
-                    id: 2,
-                    url: '/static/sample2.jpg',
-                    prompt: 'Futuristic city landscape',
-                    userId: 'user456',
-                    userName: 'Jane Smith',
-                    timestamp: '2025-08-14T09:15:00Z',
-                    type: 'img2img'
-                }
-            ];
-
-            function renderWorkspace(images) {
-                if (images.length === 0) {
-                    gallery.innerHTML = `
-                        <div class="text-center py-12 col-span-full">
-                            <i data-feather="image" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
-                            <p class="text-gray-500">No images found for the selected filter.</p>
-                        </div>
-                    `;
-                    feather.replace();
-                    return;
-                }
-
-                gallery.innerHTML = images.map(img => `
-                    <div class="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
-                        <div class="aspect-square overflow-hidden bg-gray-100">
-                            <img src="${img.url}" alt="${img.prompt}" class="w-full h-full object-cover" onerror="this.src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"400\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"%23f3f4f6\"/><text x=\"200\" y=\"200\" text-anchor=\"middle\" dy=\"0.3em\" font-family=\"Arial\" font-size=\"14\" fill=\"%23777\">Generated Image</text></svg>'">
-                        </div>
-                        <div class="p-4">
-                            <p class="text-sm text-gray-900 font-medium mb-1 truncate">${img.prompt}</p>
-                            <p class="text-xs text-gray-500 mb-2">by ${img.userName}</p>
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs text-gray-400">${new Date(img.timestamp).toLocaleDateString()}</span>
-                                <span class="text-xs bg-${img.type === 'text-to-image' ? 'purple' : 'orange'}-100 text-${img.type === 'text-to-image' ? 'purple' : 'orange'}-700 px-2 py-1 rounded">${img.type}</span>
-                            </div>
-                        </div>
-                    </div>
-                `).join('');
-                feather.replace();
-            }
-
-            // Initial render
-            renderWorkspace(workspaceImages);
-
-            // Filter functionality
-            userFilter.addEventListener('change', function() {
-                const filterValue = this.value;
-                let filteredImages = workspaceImages;
-
-                if (filterValue === 'current') {
-                    // Filter to current user only - get from session/auth
-                    const currentUserId = 'user123'; // This should come from actual auth
-                    filteredImages = workspaceImages.filter(img => img.userId === currentUserId);
-                }
-
-                renderWorkspace(filteredImages);
-            });
-        }
-
-        // Global function to load base image for composition
-        function loadBaseImageForComposition(imageUrl) {
-            if (window.composer) {
-                showToast('Loading image into composer...', 'info');
-                window.composer.loadBaseImage(imageUrl).then(() => {
-                    showToast('Image loaded! Upload an author photo to overlay.', 'success');
-                    // Scroll to composer section
-                    document.getElementById('canvas-composer-section').scrollIntoView({ 
-                        behavior: 'smooth', 
-                        block: 'start' 
-                    });
-                }).catch(error => {
-                    console.error('Error loading base image:', error);
-                    showToast('Error loading image into composer', 'error');
-                });
-            } else {
-                showToast('Composer not ready. Please try again.', 'error');
-            }
-        }
-
-
 
         function initializeApp() {
             // Character counter
