@@ -1474,6 +1474,38 @@
             });
         }
 
+        // Function to load base image for composition
+        function loadBaseImageForComposition(imageUrl) {
+            // Show the composition section
+            const compositionSection = document.getElementById('composition-section');
+            if (compositionSection) {
+                compositionSection.classList.remove('hidden');
+                
+                // Initialize composer if not already done
+                if (!window.composer) {
+                    initializeCanvasComposer();
+                }
+                
+                // Load the base image
+                if (window.composer) {
+                    window.composer.loadBaseImage(imageUrl).then(() => {
+                        showToast('Base image loaded! Now upload an author photo to compose.', 'success');
+                        
+                        // Scroll to composition section
+                        setTimeout(() => {
+                            compositionSection.scrollIntoView({ 
+                                behavior: 'smooth', 
+                                block: 'start' 
+                            });
+                        }, 100);
+                    }).catch(error => {
+                        showToast('Failed to load base image', 'error');
+                        console.error('Error loading base image:', error);
+                    });
+                }
+            }
+        }
+
         function openImageFullscreen(imageUrl) {
             // Create fullscreen overlay
             const overlay = document.createElement('div');

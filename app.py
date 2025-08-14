@@ -279,10 +279,36 @@ def index():
     penora_result = get_penora_projects()
     projects = penora_result.get('projects', [])
     
-    return render_template('index.html', 
+    return render_template('landing.html', 
                          user=user_data, 
                          authenticated=True,
                          projects=projects)
+
+@app.route('/generate')
+def generate_page():
+    user_data = get_user_data()
+    if not user_data:
+        return redirect(url_for('test_auth'))
+    
+    generation_type = request.args.get('type', 'text-to-image')
+    penora_result = get_penora_projects()
+    projects = penora_result.get('projects', [])
+    
+    return render_template('index.html', 
+                         user=user_data, 
+                         authenticated=True,
+                         projects=projects,
+                         generation_type=generation_type)
+
+@app.route('/workspace')
+def workspace():
+    user_data = get_user_data()
+    if not user_data:
+        return redirect(url_for('test_auth'))
+    
+    return render_template('workspace.html', user=user_data)
+
+
 
 @app.route('/generate', methods=['POST'])
 @require_auth

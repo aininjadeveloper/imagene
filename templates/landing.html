@@ -1,201 +1,292 @@
-{% extends "base.html" %}
-
-{% block title %}ImageGene - AI Visual Storytelling{% endblock %}
-
-{% block content %}
-<!-- Hero Section -->
-<div class="bg-gradient-to-br from-primary-50 via-purple-50 to-blue-50 border border-primary-100 rounded-2xl p-8 mb-8">
-    <div class="max-w-4xl mx-auto text-center">
-        <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-            Unleash your <span class="text-primary-600">visual storytelling</span> with AI
-        </h1>
-        <p class="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
-            Create compelling movie posters, book covers, character designs, and storyboard scenes. 
-            Perfect for filmmakers, authors, and storytellers.
-        </p>
-        
-        <div class="flex flex-col sm:flex-row gap-4 justify-center mb-8">
-            <a href="{{ url_for('auth_page') }}" 
-               class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-8 rounded-xl flex items-center justify-center space-x-2 transition-all duration-200 shadow-lg hover:shadow-xl">
-                <span>Get Started Free</span>
-                <i data-feather="arrow-right" class="w-5 h-5"></i>
-            </a>
-            <a href="#features" 
-               class="bg-white hover:bg-gray-50 text-gray-900 font-semibold py-3 px-8 rounded-xl border border-gray-200 flex items-center justify-center space-x-2 transition-all duration-200">
-                <span>Learn More</span>
-                <i data-feather="chevron-down" class="w-5 h-5"></i>
-            </a>
-        </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
-            <div class="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-white/50">
-                <div class="text-3xl mb-3">🎬</div>
-                <div class="font-semibold text-gray-900 mb-2">Film Production</div>
-                <div class="text-sm text-gray-600">Movie posters, storyboards, concept art</div>
-            </div>
-            <div class="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-white/50">
-                <div class="text-3xl mb-3">📚</div>
-                <div class="font-semibold text-gray-900 mb-2">Publishing</div>
-                <div class="text-sm text-gray-600">Book covers, character illustrations</div>
-            </div>
-            <div class="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-white/50">
-                <div class="text-3xl mb-3">✍️</div>
-                <div class="font-semibold text-gray-900 mb-2">Creative Writing</div>
-                <div class="text-sm text-gray-600">Story scenes, world building visuals</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Features Section -->
-<div id="features" class="mb-12">
-    <div class="text-center mb-12">
-        <h2 class="text-3xl font-bold text-gray-900 mb-4">Everything you need for visual storytelling</h2>
-        <p class="text-lg text-gray-600 max-w-2xl mx-auto">
-            Professional-grade AI image generation with tools designed specifically for creative storytellers.
-        </p>
-    </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-xl font-semibold text-gray-900 flex items-center">
-                    <i data-feather="image" class="w-6 h-6 mr-3 text-blue-600"></i>
-                    Single Image Generator
-                </h3>
-                <span class="bg-blue-100 text-blue-800 text-sm px-3 py-1 rounded-full">1 credit</span>
-            </div>
-            <p class="text-gray-600 mb-6">Generate high-quality images from a single prompt. Perfect for book covers, movie posters, or character designs.</p>
-            <ul class="text-sm text-gray-600 space-y-2">
-                <li class="flex items-center"><i data-feather="check" class="w-4 h-4 mr-2 text-green-600"></i>High-resolution outputs</li>
-                <li class="flex items-center"><i data-feather="check" class="w-4 h-4 mr-2 text-green-600"></i>Multiple creative types</li>
-                <li class="flex items-center"><i data-feather="check" class="w-4 h-4 mr-2 text-green-600"></i>Professional quality</li>
-            </ul>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-xl font-semibold text-gray-900 flex items-center">
-                    <i data-feather="layers" class="w-6 h-6 mr-3 text-purple-600"></i>
-                    Story Collection
-                </h3>
-                <span class="bg-purple-100 text-purple-800 text-sm px-3 py-1 rounded-full">1 credit per scene</span>
-            </div>
-            <p class="text-gray-600 mb-6">Create multiple related scenes for your story, film, or book. Generate consistent character designs and settings.</p>
-            <ul class="text-sm text-gray-600 space-y-2">
-                <li class="flex items-center"><i data-feather="check" class="w-4 h-4 mr-2 text-green-600"></i>Consistent characters</li>
-                <li class="flex items-center"><i data-feather="check" class="w-4 h-4 mr-2 text-green-600"></i>Story context awareness</li>
-                <li class="flex items-center"><i data-feather="check" class="w-4 h-4 mr-2 text-green-600"></i>Scene organization</li>
-            </ul>
-        </div>
-    </div>
-</div>
-
-<!-- Creative Types -->
-<div class="mb-12">
-    <div class="text-center mb-8">
-        <h2 class="text-2xl font-bold text-gray-900 mb-4">Specialized for Creative Professionals</h2>
-        <p class="text-gray-600">Each format is optimized for its specific use case with professional dimensions and styling.</p>
-    </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center">
-            <div class="text-3xl mb-4">🎬</div>
-            <h3 class="font-semibold text-gray-900 mb-2">Movie Posters</h3>
-            <p class="text-sm text-gray-600 mb-3">2:3 Portrait format with cinematic styling</p>
-            <div class="text-xs text-gray-400">1024×1536px</div>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center">
-            <div class="text-3xl mb-4">📚</div>
-            <h3 class="font-semibold text-gray-900 mb-2">Book Covers</h3>
-            <p class="text-sm text-gray-600 mb-3">Publishing-ready covers with professional quality</p>
-            <div class="text-xs text-gray-400">1024×1536px</div>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center">
-            <div class="text-3xl mb-4">👤</div>
-            <h3 class="font-semibold text-gray-900 mb-2">Character Design</h3>
-            <p class="text-sm text-gray-600 mb-3">Detailed character sheets and illustrations</p>
-            <div class="text-xs text-gray-400">1024×1024px</div>
-        </div>
-        
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center">
-            <div class="text-3xl mb-4">🖼️</div>
-            <h3 class="font-semibold text-gray-900 mb-2">Scene Illustration</h3>
-            <p class="text-sm text-gray-600 mb-3">Cinematic scenes and story environments</p>
-            <div class="text-xs text-gray-400">1440×810px</div>
-        </div>
-    </div>
-</div>
-
-<!-- Pricing -->
-<div class="bg-gray-50 rounded-2xl p-8 mb-12">
-    <div class="text-center mb-8">
-        <h2 class="text-2xl font-bold text-gray-900 mb-4">Simple, Credit-Based Pricing</h2>
-        <p class="text-gray-600">Pay only for what you use. No subscriptions, no monthly fees.</p>
-    </div>
-    
-    <div class="max-w-4xl mx-auto">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="font-semibold text-gray-900 mb-1">Free Starter Credits</h3>
-                    <p class="text-gray-600">Get started with 100 free credits when you sign up</p>
-                </div>
-                <div class="text-right">
-                    <div class="text-2xl font-bold text-gray-900">100</div>
-                    <div class="text-sm text-gray-500">Credits</div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="text-center">
-            <p class="text-sm text-gray-500 mb-4">Each image generation costs 1 credit • Additional credit packages available after signup</p>
-            <a href="{{ url_for('auth_page') }}" 
-               class="inline-flex items-center space-x-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200">
-                <span>Start Creating Now</span>
-                <i data-feather="arrow-right" class="w-5 h-5"></i>
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- CTA Section -->
-<div class="text-center">
-    <h2 class="text-2xl font-bold text-gray-900 mb-4">Ready to bring your stories to life?</h2>
-    <p class="text-gray-600 mb-6">Join thousands of creators using AI to enhance their visual storytelling</p>
-    
-    <div class="flex flex-col sm:flex-row gap-4 justify-center">
-        <a href="{{ url_for('auth_page') }}" 
-           class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-8 rounded-xl flex items-center justify-center space-x-2 transition-all duration-200 shadow-lg hover:shadow-xl">
-            <span>Sign Up Free</span>
-            <i data-feather="arrow-right" class="w-5 h-5"></i>
-        </a>
-        <a href="#" id="help-btn"
-           class="bg-white hover:bg-gray-50 text-gray-900 font-semibold py-3 px-8 rounded-xl border border-gray-200 flex items-center justify-center space-x-2 transition-all duration-200">
-            <span>Learn More</span>
-            <i data-feather="help-circle" class="w-5 h-5"></i>
-        </a>
-    </div>
-</div>
-
-<script>
-// Initialize feather icons
-feather.replace();
-
-// Smooth scrolling for anchor links
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            target.scrollIntoView({
-                behavior: 'smooth',
-                block: 'start'
-            });
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to ImageGene</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         }
-    });
-});
-</script>
-{% endblock %}
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-pink-600 rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="image" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-900">ImageGene</h1>
+                    <span class="ml-2 text-sm text-gray-500">AI-Powered Image Generator</span>
+                </div>
+
+                <!-- User Info -->
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-600">Credits:</span>
+                        <span id="credits-count" class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm font-medium">{{ user.credits or 0 }}</span>
+                    </div>
+                    
+                    <!-- User Menu -->
+                    <div class="relative">
+                        <button id="user-menu" class="flex items-center space-x-2 text-gray-700 hover:text-gray-900 transition-colors">
+                            <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                                <i data-feather="user" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-sm font-medium">{{ user.username or 'User' }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                        
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                            <a href="/account" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Account Details</a>
+                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Visit sukusuku.ai</a>
+                            <div class="border-t border-gray-200"></div>
+                            <a href="/logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Welcome Section -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Welcome to ImageGene</h1>
+            <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                AI-powered image generation for writers and creators
+            </p>
+        </div>
+
+        <!-- Main Feature Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <!-- My Workspace -->
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/workspace'">
+                <div class="w-16 h-16 bg-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <i data-feather="folder" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3">My Workspace</h3>
+                <p class="text-gray-600 mb-6">View and manage your past creations and generated artwork</p>
+                <button class="text-blue-600 hover:text-blue-700 font-medium transition-colors">
+                    View Past Works
+                </button>
+            </div>
+
+            <!-- Generate an Image -->
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 text-center card-hover cursor-pointer" onclick="showGenerateOptions()">
+                <div class="w-16 h-16 bg-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <i data-feather="image" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3">Generate an Image</h3>
+                <p class="text-gray-600 mb-6">Create stunning visuals from text or transform existing images</p>
+                <button class="text-purple-600 hover:text-purple-700 font-medium transition-colors">
+                    Text-to-Image & Image-to-Image
+                </button>
+            </div>
+
+            <!-- Image Tools -->
+            <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/tools'">
+                <div class="w-16 h-16 bg-green-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <i data-feather="settings" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3">Image Tools</h3>
+                <p class="text-gray-600 mb-6">Enhance, upscale, remove backgrounds, and transform your images</p>
+                <button class="text-green-600 hover:text-green-700 font-medium transition-colors">
+                    AI Enhancement Suite
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mb-16">
+            <h2 class="text-2xl font-bold text-gray-900 mb-8 text-center">Quick Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                <!-- View Account Details -->
+                <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 flex items-center space-x-4 card-hover cursor-pointer" onclick="window.location.href='/account'">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="user" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-gray-900">View Account Details</h4>
+                        <p class="text-sm text-gray-600">Manage your profile and credits</p>
+                    </div>
+                    <i data-feather="arrow-right" class="w-5 h-5 text-gray-400"></i>
+                </div>
+
+                <!-- Try Penora -->
+                <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 flex items-center space-x-4 card-hover cursor-pointer" onclick="window.open('https://penora.ai', '_blank')">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="edit" class="w-6 h-6 text-purple-600"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-semibold text-gray-900">Try Penora</h4>
+                        <p class="text-sm text-gray-600">Visit our writing platform</p>
+                    </div>
+                    <i data-feather="external-link" class="w-5 h-5 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
+                <!-- Left Side - ImageGene Info -->
+                <div class="mb-6 md:mb-0">
+                    <div class="flex items-center mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-pink-600 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">ImageGene</h3>
+                    </div>
+                    <p class="text-gray-600 max-w-md">
+                        AI-powered image generation for writers and creators
+                    </p>
+                </div>
+
+                <!-- Right Side - Powered by -->
+                <div class="text-center md:text-right">
+                    <p class="text-gray-600">
+                        Powered by <a href="https://sukusuku.ai" target="_blank" class="text-red-500 hover:text-red-600 font-medium transition-colors">sukusuku.ai</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Generate Options Modal -->
+    <div id="generate-options-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-md mx-4 w-full">
+            <h3 class="text-xl font-bold text-gray-900 mb-6 text-center">Choose Generation Type</h3>
+            
+            <div class="space-y-4">
+                <!-- Text to Image -->
+                <button onclick="goToTextToImage()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl p-4 flex items-center space-x-4 hover:from-blue-600 hover:to-purple-700 transition-all">
+                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                        <i data-feather="type" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-left">
+                        <h4 class="font-semibold">Text to Image</h4>
+                        <p class="text-sm opacity-90">Generate images from text descriptions</p>
+                    </div>
+                </button>
+
+                <!-- Image to Image -->
+                <button onclick="goToImageToImage()" class="w-full bg-gradient-to-r from-green-500 to-teal-600 text-white rounded-xl p-4 flex items-center space-x-4 hover:from-green-600 hover:to-teal-700 transition-all">
+                    <div class="w-12 h-12 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                        <i data-feather="image" class="w-6 h-6"></i>
+                    </div>
+                    <div class="text-left">
+                        <h4 class="font-semibold">Image to Image</h4>
+                        <p class="text-sm opacity-90">Transform existing images with AI</p>
+                    </div>
+                </button>
+            </div>
+
+            <button onclick="closeGenerateModal()" class="w-full mt-6 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 space-y-2 z-50"></div>
+
+    <script>
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            initializeUserMenu();
+            fetchUserCredits();
+        });
+
+        function initializeUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+            }
+        }
+
+        async function fetchUserCredits() {
+            try {
+                const response = await fetch('/api/user/credits');
+                if (response.ok) {
+                    const data = await response.json();
+                    const creditsElement = document.getElementById('credits-count');
+                    if (creditsElement) {
+                        creditsElement.textContent = data.credits || 0;
+                    }
+                }
+            } catch (error) {
+                console.log('Could not fetch user credits');
+            }
+        }
+
+        function showGenerateOptions() {
+            document.getElementById('generate-options-modal').classList.remove('hidden');
+        }
+
+        function closeGenerateModal() {
+            document.getElementById('generate-options-modal').classList.add('hidden');
+        }
+
+        function goToTextToImage() {
+            window.location.href = '/generate?type=text-to-image';
+        }
+
+        function goToImageToImage() {
+            window.location.href = '/generate?type=image-to-image';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            toast.className = `${bgColor} text-white px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-x-full`;
+            toast.textContent = message;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('translate-x-full'), 100);
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => container.removeChild(toast), 300);
+            }, 3000);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('generate-options-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeGenerateModal();
+            }
+        });
+    </script>
+</body>
+</html>
