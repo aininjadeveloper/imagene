@@ -1,0 +1,322 @@
+Goals
+
+Make photo uploads to AI tools work reliably (multipart, size limits, MIME checks, JSON errors).
+
+After generating an image, make it immediately available to all AI tools without re-uploading (persist, route by source_id).
+
+Don’t break existing DeepInfra text→image or your current tool providers.
+
+1) Dependencies
+
+In requirements.txt (add if missing, keep the rest):
+
+Pillow>=10.3.0
+
+
+Install:
+
+pip install -U Pillow
+
+2) New file: services/storage.py
+# services/storage.py
+import os, io, uuid, base64, imghdr
+from typing import Tuple, Optional
+from PIL import Image
+from flask import url_for
+
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/mnt/data/uploads")
+STATIC_ROUTE = "get_image_by_id"  # Flask endpoint name below
+
+ALLOWED_EXT = {"png","jpg","jpeg","webp"}
+MAX_BYTES = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
+
+def init_storage():
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+def _normalize_ext(ext: Optional[str]) -> str:
+    if not ext: return "png"
+    ext = ext.lower().lstrip(".")
+    return "jpg" if ext == "jpeg" else ext
+
+def validate_image_bytes(b: bytes) -> Optional[str]:
+    if not b:
+        return "Empty file."
+    if len(b) > MAX_BYTES:
+        return f"File too large. Max {MAX_BYTES//1024//1024} MB."
+    # Quick magic check
+    kind = imghdr.what(None, b)
+    if kind == "jpeg": kind = "jpg"
+    if kind not in ALLOWED_EXT:
+        return f"Unsupported type: {kind or 'unknown'}. Allowed: {', '.join(sorted(ALLOWED_EXT))}."
+    return None
+
+def save_image_bytes(b: bytes, ext_hint: Optional[str] = None) -> Tuple[str, str, str, int, int]:
+    """
+    Returns (image_id, path, url, width, height)
+    """
+    err = validate_image_bytes(b)
+    if err:
+        raise ValueError(err)
+    # Confirm/decode via Pillow to avoid corrupted files
+    img = Image.open(io.BytesIO(b)).convert("RGBA" if img_has_alpha(b) else "RGB")
+    w, h = img.size
+    ext = _normalize_ext(ext_hint or img.format or "png")
+    if ext not in ALLOWED_EXT:
+        ext = "png"
+    image_id = str(uuid.uuid4())
+    fname = f"{image_id}.{ext}"
+    path = os.path.join(UPLOAD_DIR, fname)
+    img.save(path, format="PNG" if ext=="png" else "JPEG" if ext in ("jpg","jpeg") else "WEBP")
+    # url_for requires app context; we compose route-like path for client (your route will serve it)
+    url = f"/api/images/{image_id}"
+    return image_id, path, url, w, h
+
+def img_has_alpha(b: bytes) -> bool:
+    try:
+        return Image.open(io.BytesIO(b)).mode in ("RGBA","LA","P")
+    except:
+        return False
+
+def load_image_bytes(image_id: str) -> bytes:
+    # find file by id.* in upload dir
+    for name in os.listdir(UPLOAD_DIR):
+        if name.startswith(image_id + "."):
+            with open(os.path.join(UPLOAD_DIR, name), "rb") as f:
+                return f.read()
+    raise FileNotFoundError("Image not found: " + image_id)
+
+3) Update (or create) a JSON-only error handler (Flask)
+
+In your main app.py (once):
+
+# app.py (top-level additions)
+from flask import Flask, jsonify
+from werkzeug.exceptions import HTTPException
+from services.storage import init_storage
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024  # hard limit
+init_storage()
+
+@app.errorhandler(Exception)
+def json_errors(e):
+    code = 500
+    if isinstance(e, HTTPException):
+        code = e.code
+    msg = str(e)
+    return jsonify({"ok": False, "code": "SERVER_ERROR", "message": msg}), code
+
+
+If you already have a handler, keep it; just ensure all errors return JSON.
+
+4) New upload + image serving routes
+
+Add to your routes file (or app.py):
+
+# routes_uploads.py (or inside app.py)
+import io, base64
+from flask import request, jsonify, send_file, g
+from services.storage import save_image_bytes, load_image_bytes
+from functools import wraps
+
+ALLOWED_MIME = {"image/png","image/jpeg","image/jpg","image/webp"}
+
+def _img_response(image_id, url, b, mime="image/png", extra=None):
+    data_b64 = base64.b64encode(b).decode("ascii")
+    payload = {"ok": True, "image_id": image_id, "url": url, "format": "base64", "mime": mime, "data": data_b64}
+    if extra: payload.update(extra)
+    return jsonify(payload)
+
+# If you already have @require_auth, reuse it. Otherwise:
+def require_auth(fn):
+    @wraps(fn)
+    def _wrap(*a, **kw):
+        # Replace with your real JWT verification; this is a placeholder.
+        return fn(*a, **kw)
+    return _wrap
+
+@app.post("/api/upload-image")
+@require_auth
+def upload_image():
+    f = request.files.get("image")
+    if not f:
+        return jsonify({"ok": False, "code": "MISSING_FILE", "message": "image is required (png/jpg/webp)"}), 400
+    if f.mimetype not in ALLOWED_MIME:
+        return jsonify({"ok": False, "code": "BAD_TYPE", "message": f"Unsupported type {f.mimetype}"}), 400
+    b = f.read()
+    try:
+        image_id, path, url, w, h = save_image_bytes(b, ext_hint=f.filename.rsplit(".",1)[-1] if "." in f.filename else None)
+        # Optionally mark as current for this session/user
+        request.session_image_id = image_id  # or store in your session/user cache
+        return _img_response(image_id, url, b, mime=f.mimetype, extra={"width": w, "height": h})
+    except Exception as e:
+        return jsonify({"ok": False, "code": "UPLOAD_FAIL", "message": str(e)}), 400
+
+@app.get("/api/images/<image_id>")
+def get_image_by_id(image_id):
+    # Serves the raw file; useful for previews
+    b = load_image_bytes(image_id)
+    return send_file(io.BytesIO(b), mimetype="image/png")
+
+5) Make generated images editable immediately
+A) Text→Image route: save result + set current
+
+In your existing DeepInfra generate route (don’t change provider logic), after you decode the returned image bytes/base64, save and return the image_id + url:
+
+# inside your /api/text2img success block
+# assume out_bytes = raw PNG/JPG bytes produced by your DeepInfra call
+from services.storage import save_image_bytes
+
+image_id, path, url, w, h = save_image_bytes(out_bytes, ext_hint="png")
+# set current image for session/user
+request.session_image_id = image_id
+
+# existing response — extend it
+resp = {
+  "ok": True,
+  "format": "base64",
+  "mime": "image/png",
+  "data": base64.b64encode(out_bytes).decode("ascii"),
+  "image_id": image_id,
+  "url": url,
+  "width": w, "height": h
+}
+return jsonify(resp)
+
+
+Now the UI can show an “Edit this with AI Tools” button using image_id.
+
+B) Tools routes: accept either upload or source_id
+
+For every tool route you have (remove-bg, enhance/transform, face-restore, upscale, etc.), allow:
+
+image or source_id (the previously returned image_id).
+
+Load bytes accordingly; save the tool’s output and return the new image_id (so it becomes the next “current” image).
+
+Example (one tool):
+
+# routes_tools.py (pattern to apply to each tool)
+from services.storage import load_image_bytes, save_image_bytes
+import base64
+
+def _get_input_bytes_from_request():
+    f = request.files.get("image")
+    if f:
+        return f.read()
+    source_id = request.form.get("source_id") or (request.json and request.json.get("source_id"))
+    if source_id:
+        return load_image_bytes(source_id)
+    return None
+
+@app.post("/api/transform")  # or /api/remove-bg, /api/face-restore, etc.
+@require_auth
+def transform_route():
+    b = _get_input_bytes_from_request()
+    if not b:
+        return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
+
+    # Call your provider (HF Space / DeepInfra native) to produce out_bytes
+    # Example using your existing service:
+    from services.hf_spaces import hf_service
+    result = hf_service.enhance(b)
+    if not result.get("ok"):
+        return jsonify(result), 503
+
+    # Convert returned base64 to bytes if needed
+    out_b64 = result["data"]
+    out_bytes = base64.b64decode(out_b64)
+
+    # Save + return new ID/URL
+    new_id, path, url, w, h = save_image_bytes(out_bytes, ext_hint="png")
+    request.session_image_id = new_id
+    return jsonify({
+        "ok": True,
+        "image_id": new_id,
+        "url": url,
+        "format": "base64",
+        "mime": "image/png",
+        "data": base64.b64encode(out_bytes).decode("ascii"),
+        "width": w, "height": h
+    })
+
+
+Apply the same pattern to /api/remove-bg, /api/face-restore, /api/upscale (and any others). Each tool should set and return a new image_id, so the user can keep chaining edits.
+
+6) (Optional) Tiny “current image” helper routes
+
+If your UI wants to fetch/set the current working image explicitly:
+
+@app.get("/api/current-image")
+@require_auth
+def get_current():
+    cid = getattr(request, "session_image_id", None)
+    if not cid:
+        return jsonify({"ok": False, "code": "NO_CURRENT"}), 404
+    return jsonify({"ok": True, "image_id": cid, "url": f"/api/images/{cid}"}), 200
+
+@app.post("/api/current-image")
+@require_auth
+def set_current():
+    data = request.get_json(force=True, silent=True) or {}
+    cid = data.get("image_id")
+    if not cid:
+        return jsonify({"ok": False, "code": "MISSING_IMAGE_ID"}), 400
+    # Will raise if not found:
+    _ = load_image_bytes(cid)
+    request.session_image_id = cid
+    return jsonify({"ok": True, "image_id": cid})
+
+7) Frontend (minimal JS—no UI redesign needed)
+
+Upload to tools:
+
+async function uploadToTools(file) {
+  const fd = new FormData();
+  fd.append("image", file);
+  const r = await fetch("/api/upload-image", { method: "POST", body: fd });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.message || "Upload failed");
+  return j.image_id; // keep this to call tools via source_id
+}
+
+
+Edit the generated image (after text→image returns image_id):
+
+async function enhanceCurrent(imageId) {
+  const fd = new FormData();
+  fd.append("source_id", imageId);
+  const r = await fetch("/api/transform", { method: "POST", body: fd });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.message || "Enhance failed");
+  return j; // j.image_id is now the new current
+}
+
+
+Your Remove BG and Face Restore calls are identical, just post to their endpoints with the same source_id.
+
+8) Smoke tests (from Shell)
+# Upload
+curl -s -F image=@tests/cat.png https://<your-app>/api/upload-image | jq
+
+# Use source_id to enhance (no re-upload)
+curl -s -F source_id=<IMAGE_ID_FROM_ABOVE> https://<your-app>/api/transform | jq
+
+# Remove BG using source_id
+curl -s -F source_id=<NEW_IMAGE_ID> https://<your-app>/api/remove-bg | jq
+
+# Fetch raw image file (preview)
+curl -I https://<your-app>/api/images/<ANY_IMAGE_ID>
+
+
+All responses are JSON; failures return { ok:false, code, message } (no HTML/doctype).
+
+Notes
+
+Uploads are stored under /mnt/data/uploads (persistent on Replit).
+
+Max upload defaults to 20 MB; change with MAX_UPLOAD_MB env var.
+
+Allowed types: PNG/JPG/JPEG/WEBP (extend in ALLOWED_EXT/ALLOWED_MIME).
+
+We didn’t alter your provider code; we only save outputs and let tools accept source_id.

@@ -17,6 +17,7 @@ logging.basicConfig(level=logging.DEBUG)
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024  # hard limit
 
 # Database configuration
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL")
@@ -38,6 +39,7 @@ db.init_app(app)
 # Import services
 from image_service import ImageService
 from auth_service import AuthService
+from services.storage import init_storage
 # Import Spaces adapters
 from spaces import adapters as spaces_adapters
 from spaces.storage import save_output_static
@@ -55,12 +57,23 @@ from storage_service import storage_service
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
+init_storage()
 
 # Create database tables
 with app.app_context():
     import models  # Import models to register with SQLAlchemy
     db.create_all()
     logging.info("Database tables created")
+
+# JSON error handler
+@app.errorhandler(Exception)
+def json_errors(e):
+    from werkzeug.exceptions import HTTPException
+    code = 500
+    if isinstance(e, HTTPException):
+        code = e.code
+    msg = str(e)
+    return jsonify({"ok": False, "code": "SERVER_ERROR", "message": msg}), code
 
 def get_dimensions_from_ratio(aspect_ratio):
     """Convert aspect ratio string to width/height dimensions optimized for SD3.5"""
@@ -364,7 +377,18 @@ def generate_image():
                 import base64
                 image_data = base64.b64decode(result['images'][0])
                 
-                # Save to storage system
+                # Save to new storage system for immediate AI tool access
+                try:
+                    image_id, path, url, w, h = save_image_bytes(image_data, ext_hint="png")
+                    session['current_image_id'] = image_id
+                    storage_success = True
+                except Exception as e:
+                    logging.error(f"Failed to save to new storage: {e}")
+                    storage_success = False
+                    image_id = str(uuid.uuid4())
+                    url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+                
+                # Also save to existing storage system for compatibility
                 storage_result = storage_service.save_generation(
                     user_data['user_id'],
                     generation_params,
@@ -392,13 +416,16 @@ def generate_image():
                 
                 return jsonify({
                     'success': True,
-                    'image_url': storage_result.get('url') if storage_result['success'] else f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png",
-                    'filename': storage_result.get('filename') if storage_result['success'] else f"temp_{int(datetime.utcnow().timestamp())}.png",
-                    'generation_id': storage_result.get('generation_id') if storage_result['success'] else str(uuid.uuid4()),
+                    'image_url': url if storage_success else storage_result.get('url', f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"),
+                    'filename': f"{image_id}.png" if storage_success else storage_result.get('filename', f"temp_{int(datetime.utcnow().timestamp())}.png"),
+                    'generation_id': storage_result.get('generation_id') if storage_result['success'] else image_id,
+                    'image_id': image_id,  # For AI tools
                     'remaining_credits': remaining_credits,
                     'project_title': project_title,
                     'referral_code': referral_code,
-                    'storage_saved': storage_result['success']
+                    'storage_saved': storage_result['success'],
+                    'width': w if storage_success else 1024,
+                    'height': h if storage_success else 1024
                 })
             else:
                 return jsonify({'error': 'No image data received'}), 500
@@ -689,10 +716,10 @@ def api_img2img():
     start_time = time.time()
     
     try:
-        if 'image' not in request.files:
-            return jsonify({'error': 'No image file provided'}), 400
-        
-        image_file = request.files['image']
+        # Get input bytes from either upload or source_id
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
         prompt = request.form.get('prompt', '')
         strength = float(request.form.get('strength', 0.7))
         
@@ -710,7 +737,7 @@ def api_img2img():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = to_png_bytes(image_file)
+        img_bytes = to_png_bytes_from_data(img_bytes)
         
         # Get original dimensions for metadata
         orig_w, orig_h = dims(img_bytes)
@@ -722,7 +749,18 @@ def api_img2img():
         # Validate transformation occurred
         assert_changed(img_bytes, result_bytes)
         
-        # Save result
+        # Save result to new storage system
+        try:
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
+            session['current_image_id'] = new_image_id
+            storage_success = True
+        except Exception as e:
+            logging.error(f"Failed to save to new storage: {e}")
+            storage_success = False
+            new_image_id = str(uuid.uuid4())
+            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+            
+        # Also save to old system for compatibility
         output_url = save_static(result_bytes)
         
         # Get output metadata
@@ -735,9 +773,10 @@ def api_img2img():
         
         return jsonify({
             'success': True,
-            'output_url': output_url,
-            'image_url': output_url,  # Keep backward compatibility
-            'filename': output_url.split('/')[-1],
+            'output_url': url if storage_success else output_url,
+            'image_url': url if storage_success else output_url,  # Keep backward compatibility
+            'filename': f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
+            'image_id': new_image_id,  # For AI tools chaining
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
@@ -1025,10 +1064,10 @@ def api_face_restore():
     start_time = time.time()
     
     try:
-        if 'image' not in request.files:
-            return jsonify({'error': 'No image file provided'}), 400
-        
-        image_file = request.files['image']
+        # Get input bytes from either upload or source_id
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
         
         # Check credits
         user_data = session.get('user_data', {})
@@ -1037,8 +1076,8 @@ def api_face_restore():
         if user_data.get('credits', 0) < credits_needed:
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
-        # Convert to PNG bytes
-        img_bytes = image_file.read()
+        # Already have img_bytes from _get_input_bytes_from_request()
+        # No need for additional conversion
         
         # Get metadata
         orig_w, orig_h = dims(img_bytes)
@@ -1047,7 +1086,18 @@ def api_face_restore():
         # Restore faces using Spaces
         result_bytes = spaces_adapters.face_restore(img_bytes)
         
-        # Save result
+        # Save result to new storage system
+        try:
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
+            session['current_image_id'] = new_image_id
+            storage_success = True
+        except Exception as e:
+            logging.error(f"Failed to save to new storage: {e}")
+            storage_success = False
+            new_image_id = str(uuid.uuid4())
+            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+            
+        # Also save to old system for compatibility
         filename, output_url = save_output_static(result_bytes, 'face_restored')
         
         # Get output metadata
@@ -1065,9 +1115,10 @@ def api_face_restore():
         
         return jsonify({
             'success': True,
-            'output_url': output_url,
-            'image_url': output_url,  # Keep backward compatibility
-            'filename': filename,
+            'output_url': url if storage_success else output_url,
+            'image_url': url if storage_success else output_url,  # Keep backward compatibility
+            'filename': f"{new_image_id}.png" if storage_success else filename,
+            'image_id': new_image_id,  # For AI tools chaining
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'message': message,
@@ -1152,10 +1203,10 @@ def api_remove_background():
     start_time = time.time()
     
     try:
-        if 'image' not in request.files:
-            return jsonify({'error': 'No image file provided'}), 400
-        
-        image_file = request.files['image']
+        # Get input bytes from either upload or source_id
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
         
         # Check credits
         user_data = session.get('user_data', {})
@@ -1165,7 +1216,7 @@ def api_remove_background():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credit.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = to_png_bytes(image_file)
+        img_bytes = to_png_bytes_from_data(img_bytes)
         
         # Get original dimensions for metadata
         orig_w, orig_h = dims(img_bytes)
@@ -1178,7 +1229,18 @@ def api_remove_background():
         if not png_has_transparency(result_bytes):
             return jsonify({'error': 'Background removal failed - no transparency detected'}), 422
         
-        # Save result
+        # Save result to new storage system
+        try:
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
+            session['current_image_id'] = new_image_id
+            storage_success = True
+        except Exception as e:
+            logging.error(f"Failed to save to new storage: {e}")
+            storage_success = False
+            new_image_id = str(uuid.uuid4())
+            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+            
+        # Also save to old system for compatibility
         output_url = save_static(result_bytes)
         
         # Get output metadata
@@ -1191,9 +1253,10 @@ def api_remove_background():
         
         return jsonify({
             'success': True,
-            'output_url': output_url,
-            'image_url': output_url,  # Keep backward compatibility
-            'filename': output_url.split('/')[-1],
+            'output_url': url if storage_success else output_url,
+            'image_url': url if storage_success else output_url,  # Keep backward compatibility
+            'filename': f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
+            'image_id': new_image_id,  # For AI tools chaining
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
@@ -1250,10 +1313,10 @@ def api_upscale():
     start_time = time.time()
     
     try:
-        if 'image' not in request.files:
-            return jsonify({'error': 'No image file provided'}), 400
-        
-        image_file = request.files['image']
+        # Get input bytes from either upload or source_id
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
         scale = request.form.get('scale', type=int)
         
         if scale and scale not in [2, 4]:
@@ -1267,7 +1330,7 @@ def api_upscale():
             return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
         
         # Convert to PNG bytes
-        img_bytes = to_png_bytes(image_file)
+        img_bytes = to_png_bytes_from_data(img_bytes)
         
         # Get original dimensions for validation
         orig_w, orig_h = dims(img_bytes)
@@ -1283,7 +1346,18 @@ def api_upscale():
         else:
             assert_changed(img_bytes, result_bytes)
         
-        # Save result
+        # Save result to new storage system
+        try:
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
+            session['current_image_id'] = new_image_id
+            storage_success = True
+        except Exception as e:
+            logging.error(f"Failed to save to new storage: {e}")
+            storage_success = False
+            new_image_id = str(uuid.uuid4())
+            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+            
+        # Also save to old system for compatibility
         output_url = save_static(result_bytes)
         
         # Get output metadata
@@ -1296,9 +1370,10 @@ def api_upscale():
         
         return jsonify({
             'success': True,
-            'output_url': output_url,
-            'image_url': output_url,  # Keep backward compatibility
-            'filename': output_url.split('/')[-1],
+            'output_url': url if storage_success else output_url,
+            'image_url': url if storage_success else output_url,  # Keep backward compatibility
+            'filename': f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
+            'image_id': new_image_id,  # For AI tools chaining
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
@@ -1413,6 +1488,89 @@ def test_auth():
     return redirect(url_for('index'))
 
 
+
+# Image upload and serving routes
+import io, base64
+from services.storage import save_image_bytes, load_image_bytes
+
+ALLOWED_MIME = {"image/png","image/jpeg","image/jpg","image/webp"}
+
+def _img_response(image_id, url, b, mime="image/png", extra=None):
+    data_b64 = base64.b64encode(b).decode("ascii")
+    payload = {"ok": True, "image_id": image_id, "url": url, "format": "base64", "mime": mime, "data": data_b64}
+    if extra: payload.update(extra)
+    return jsonify(payload)
+
+def _get_input_bytes_from_request():
+    f = request.files.get("image")
+    if f:
+        return f.read()
+    source_id = request.form.get("source_id") or (request.json and request.json.get("source_id"))
+    if source_id:
+        return load_image_bytes(source_id)
+    return None
+
+def to_png_bytes_from_data(img_bytes):
+    """Convert raw image bytes to PNG format"""
+    from io import BytesIO
+    from PIL import Image
+    img = Image.open(BytesIO(img_bytes))
+    if img.mode != 'RGBA':
+        img = img.convert('RGBA')
+    output = BytesIO()
+    img.save(output, format='PNG')
+    return output.getvalue()
+
+@app.route('/api/upload-image', methods=['POST'])
+@require_auth
+def upload_image():
+    f = request.files.get("image")
+    if not f:
+        return jsonify({"ok": False, "code": "MISSING_FILE", "message": "image is required (png/jpg/webp)"}), 400
+    if f.mimetype not in ALLOWED_MIME:
+        return jsonify({"ok": False, "code": "BAD_TYPE", "message": f"Unsupported type {f.mimetype}"}), 400
+    b = f.read()
+    try:
+        image_id, path, url, w, h = save_image_bytes(b, ext_hint=f.filename.rsplit(".",1)[-1] if "." in f.filename else None)
+        # Set as current for this session
+        session['current_image_id'] = image_id
+        return _img_response(image_id, url, b, mime=f.mimetype, extra={"width": w, "height": h})
+    except Exception as e:
+        return jsonify({"ok": False, "code": "UPLOAD_FAIL", "message": str(e)}), 400
+
+@app.route('/api/images/<image_id>')
+def get_image_by_id(image_id):
+    """Serves the raw file; useful for previews"""
+    try:
+        b = load_image_bytes(image_id)
+        return send_file(io.BytesIO(b), mimetype="image/png")
+    except FileNotFoundError:
+        return jsonify({"ok": False, "code": "NOT_FOUND", "message": "Image not found"}), 404
+    except Exception as e:
+        return jsonify({"ok": False, "code": "SERVER_ERROR", "message": str(e)}), 500
+
+@app.route('/api/current-image')
+@require_auth
+def get_current():
+    cid = session.get('current_image_id')
+    if not cid:
+        return jsonify({"ok": False, "code": "NO_CURRENT"}), 404
+    return jsonify({"ok": True, "image_id": cid, "url": f"/api/images/{cid}"}), 200
+
+@app.route('/api/current-image', methods=['POST'])
+@require_auth
+def set_current():
+    data = request.get_json(force=True, silent=True) or {}
+    cid = data.get("image_id")
+    if not cid:
+        return jsonify({"ok": False, "code": "MISSING_IMAGE_ID"}), 400
+    try:
+        # Will raise if not found:
+        _ = load_image_bytes(cid)
+        session['current_image_id'] = cid
+        return jsonify({"ok": True, "image_id": cid})
+    except FileNotFoundError:
+        return jsonify({"ok": False, "code": "NOT_FOUND", "message": "Image not found"}), 404
 
 @app.route('/api/user/credits')
 def api_user_credits():
