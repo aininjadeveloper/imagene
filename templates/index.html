@@ -136,16 +136,151 @@
         <!-- Welcome Section -->
         <div class="text-center mb-12">
             <h2 class="text-4xl font-bold text-gray-900 mb-4">
-                Create Amazing Images with AI
+                Welcome to ImageGene
             </h2>
             <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-                Generate stunning visuals for your projects using advanced AI technology. 
-                Perfect for posters, thumbnails, concept art, and creative storytelling.
+                AI-powered image generation for writers and creators
             </p>
         </div>
 
-        <!-- Generation Form -->
-        <div class="bg-white rounded-2xl shadow-lg p-8 mb-8">
+        <!-- Main Feature Boxes -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            <!-- My Workspace -->
+            <div class="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow cursor-pointer border border-gray-100" onclick="showMyWorkspace()">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="folder" class="w-8 h-8 text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">My Workspace</h3>
+                    <p class="text-gray-600 mb-4">View and manage your past creations and generated artwork</p>
+                    <div class="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full inline-block">
+                        View Past Works
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generate an Image -->
+            <div class="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow cursor-pointer border border-gray-100" onclick="showGenerateOptions()">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="image" class="w-8 h-8 text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">Generate an Image</h3>
+                    <p class="text-gray-600 mb-4">Create stunning visuals from text or transform existing images</p>
+                    <div class="bg-purple-50 text-purple-700 text-sm px-3 py-1 rounded-full inline-block">
+                        Text-to-Image & Image-to-Image
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Tools -->
+            <div class="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow cursor-pointer border border-gray-100" onclick="showImageTools()">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center mx-auto mb-4">
+                        <i data-feather="tool" class="w-8 h-8 text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">Image Tools</h3>
+                    <p class="text-gray-600 mb-4">Enhance, upscale, remove backgrounds, and transform your images</p>
+                    <div class="bg-green-50 text-green-700 text-sm px-3 py-1 rounded-full inline-block">
+                        AI Enhancement Suite
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-gray-50 rounded-xl p-6 mb-12">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <a href="/account" class="flex items-center space-x-3 p-4 bg-white rounded-lg hover:bg-gray-50 transition-colors border border-gray-200">
+                    <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="user" class="w-5 h-5 text-blue-600"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">View Account Details</p>
+                        <p class="text-sm text-gray-600">Manage your profile and credits</p>
+                    </div>
+                </a>
+                <a href="https://penora-writer-developeraim.replit.app" target="_blank" class="flex items-center space-x-3 p-4 bg-white rounded-lg hover:bg-gray-50 transition-colors border border-gray-200">
+                    <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i data-feather="external-link" class="w-5 h-5 text-purple-600"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">Try Penora</p>
+                        <p class="text-sm text-gray-600">Visit our writing platform</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Hidden Sections -->
+        
+        <!-- My Workspace Section (Hidden by default) -->
+        <div id="workspace-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">My Workspace</h3>
+                <button onclick="showLandingPage()" class="text-gray-500 hover:text-gray-700">
+                    <i data-feather="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="workspace-gallery">
+                <div class="text-center py-12 col-span-full">
+                    <i data-feather="image" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
+                    <p class="text-gray-500">No images generated yet. Start creating to see your work here!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Options Section (Hidden by default) -->
+        <div id="generate-options-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">Generate an Image</h3>
+                <button onclick="showLandingPage()" class="text-gray-500 hover:text-gray-700">
+                    <i data-feather="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <!-- Text-to-Image -->
+                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 hover:border-purple-300 transition-colors cursor-pointer" onclick="showTextToImage()">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                            <i data-feather="type" class="w-6 h-6 text-purple-600"></i>
+                        </div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-2">Text-to-Image</h4>
+                        <p class="text-gray-600 mb-4">Generate images from text descriptions with author photo overlay option</p>
+                        <div class="bg-purple-50 text-purple-700 text-sm px-3 py-1 rounded-full inline-block">
+                            Start Creating
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image-to-Image -->
+                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 hover:border-orange-300 transition-colors cursor-pointer" onclick="showImageToImage()">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                            <i data-feather="image" class="w-6 h-6 text-orange-600"></i>
+                        </div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-2">Image-to-Image</h4>
+                        <p class="text-gray-600 mb-4">Transform existing images with AI and add author photos</p>
+                        <div class="bg-orange-50 text-orange-700 text-sm px-3 py-1 rounded-full inline-block">
+                            Upload & Transform
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Text-to-Image Generation Form (Hidden by default) -->
+        <div id="text-to-image-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">Text-to-Image Generation</h3>
+                <button onclick="showGenerateOptions()" class="text-gray-500 hover:text-gray-700">
+                    <i data-feather="arrow-left" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+        <!-- Generation Form (Hidden by default) -->
+        <div class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
             <form id="generation-form" class="space-y-6">
                 <!-- Prompt Input -->
                 <div>
@@ -576,6 +711,36 @@
         </div>
     </main>
 
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <!-- Left Side - ImageGene Branding -->
+                <div class="text-center md:text-left mb-4 md:mb-0">
+                    <div class="flex items-center justify-center md:justify-start mb-2">
+                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="image" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <h3 class="text-xl font-bold">
+                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
+                        </h3>
+                    </div>
+                    <p class="text-gray-600 text-sm">AI-powered image generation for writers and creators</p>
+                </div>
+                
+                <!-- Right Side - Powered by sukusuku.ai -->
+                <div class="text-center md:text-right">
+                    <p class="text-gray-600 text-sm">
+                        Powered by 
+                        <a href="https://sukusuku.ai" target="_blank" class="text-red-500 hover:text-red-600 font-medium transition-colors">
+                            sukusuku.ai
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
     <!-- Canvas Composer Script -->
     <script src="/static/js/canvas-composer.js"></script>
     
@@ -588,6 +753,95 @@
             fetchUserCredits();
             initializeCanvasComposer();
         });
+
+        // Navigation Functions for Penora-style Interface
+        function showLandingPage() {
+            // Hide all sections
+            document.getElementById('workspace-section').classList.add('hidden');
+            document.getElementById('generate-options-section').classList.add('hidden');
+            document.getElementById('text-to-image-section').classList.add('hidden');
+            document.getElementById('image-to-image-section').classList.add('hidden');
+            document.getElementById('image-tools-section').classList.add('hidden');
+            document.getElementById('generation-form').parentElement.classList.add('hidden');
+            document.getElementById('ai-tools-section').classList.add('hidden');
+            document.getElementById('results-section').classList.add('hidden');
+            
+            // Show main feature boxes
+            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.remove('hidden');
+            document.querySelector('.bg-gray-50.rounded-xl').classList.remove('hidden');
+        }
+
+        function showMyWorkspace() {
+            // Hide landing page
+            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.add('hidden');
+            document.querySelector('.bg-gray-50.rounded-xl').classList.add('hidden');
+            
+            // Show workspace section
+            document.getElementById('workspace-section').classList.remove('hidden');
+            
+            // Load workspace content (future implementation)
+            loadWorkspaceImages();
+        }
+
+        function showGenerateOptions() {
+            // Hide landing page
+            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.add('hidden');
+            document.querySelector('.bg-gray-50.rounded-xl').classList.add('hidden');
+            
+            // Show generate options section
+            document.getElementById('generate-options-section').classList.remove('hidden');
+        }
+
+        function showTextToImage() {
+            // Hide generate options
+            document.getElementById('generate-options-section').classList.add('hidden');
+            
+            // Show text-to-image section
+            document.getElementById('text-to-image-section').classList.remove('hidden');
+            document.getElementById('generation-form').parentElement.classList.remove('hidden');
+        }
+
+        function showImageToImage() {
+            // Hide generate options
+            document.getElementById('generate-options-section').classList.add('hidden');
+            
+            // Show image-to-image section (to be created)
+            showToast('Image-to-Image feature coming soon!', 'info');
+        }
+
+        function showImageTools() {
+            // Hide landing page
+            document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.add('hidden');
+            document.querySelector('.bg-gray-50.rounded-xl').classList.add('hidden');
+            
+            // Show AI tools section
+            document.getElementById('ai-tools-section').classList.remove('hidden');
+        }
+
+        function loadWorkspaceImages() {
+            // Future implementation: Load user's generated images
+            console.log('Loading workspace images...');
+        }
+
+        // Global function to load base image for composition
+        function loadBaseImageForComposition(imageUrl) {
+            if (window.composer) {
+                showToast('Loading image into composer...', 'info');
+                window.composer.loadBaseImage(imageUrl).then(() => {
+                    showToast('Image loaded! Upload an author photo to overlay.', 'success');
+                    // Scroll to composer section
+                    document.getElementById('canvas-composer-section').scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'start' 
+                    });
+                }).catch(error => {
+                    console.error('Error loading base image:', error);
+                    showToast('Error loading image into composer', 'error');
+                });
+            } else {
+                showToast('Composer not ready. Please try again.', 'error');
+            }
+        }
 
         function initializeApp() {
             // Character counter
