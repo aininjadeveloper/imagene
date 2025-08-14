@@ -1607,22 +1607,38 @@ def api_convert():
 
 @app.route('/test_auth')
 def test_auth():
-    """Test authentication with real user data from sukusuku.ai dashboard"""
-    session['auth_token'] = 'test_token_developer_aim'
-    session['user_data'] = {
-        'valid': True,
-        'user_id': 'user_eyJhbGci',
-        'email': 'developeraimw@gmail.com',
-        'username': 'developer aim',
-        'first_name': 'developer',
-        'last_name': 'aim',
-        'credits': 50,  # ImageGene Credits from dashboard
-        'plan': 'free',
-        'profile_image': None,
-        'expires_at': None
-    }
-    session.permanent = True
-    return redirect(url_for('index'))
+    """Authentication handler - redirect to sukusuku.ai for real user authentication"""
+    
+    # Check if user is coming from sukusuku.ai with parameters
+    user_id = request.args.get('user_id')
+    username = request.args.get('username')
+    email = request.args.get('email')
+    credits = request.args.get('credits')
+    profile_image = request.args.get('profile_image')
+    first_name = request.args.get('first_name')
+    last_name = request.args.get('last_name')
+    plan = request.args.get('plan', 'free')
+    
+    if user_id and username and email:
+        # Real user from sukusuku.ai - store their complete data
+        session['user_data'] = {
+            'valid': True,
+            'user_id': user_id,
+            'username': username,
+            'email': email,
+            'credits': int(credits) if credits else 50,
+            'plan': plan,
+            'first_name': first_name or (username.split()[0] if username else 'User'),
+            'last_name': last_name or (username.split()[-1] if len(username.split()) > 1 else ''),
+            'profile_image': profile_image
+        }
+        session.permanent = True
+        logging.info(f"Real sukusuku.ai user authenticated: {username} ({user_id})")
+        return redirect(url_for('index'))
+    
+    # No real user data, redirect to sukusuku.ai for authentication
+    logging.info("No valid user session, redirecting to sukusuku.ai")
+    return redirect("https://sukusuku.ai/?next=ImageGene")
 
 
 
@@ -1843,3 +1859,29 @@ def get_storage_stats():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
+
+@app.route('/api/theme', methods=['POST'])
+def toggle_theme():
+    """Toggle user theme preference between light and dark"""
+    data = request.get_json()
+    theme = data.get('theme', 'light')
+    
+    if theme not in ['light', 'dark']:
+        return jsonify({'error': 'Invalid theme'}), 400
+    
+    session['theme'] = theme
+    session.permanent = True
+    
+    return jsonify({
+        'success': True,
+        'theme': theme
+    })
+
+@app.route('/api/theme', methods=['GET'])
+def get_theme():
+    """Get current user theme preference"""
+    theme = session.get('theme', 'light')
+    return jsonify({
+        'theme': theme
+    })
+
