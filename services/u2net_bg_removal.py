@@ -215,21 +215,6 @@ def remove_background_with_fallback(image_bytes: bytes) -> Tuple[bytes, Dict[str
         except Exception as e:
             logging.warning(f"U2Net failed, trying fallback: {e}")
     
-    # Fallback to external API (existing system)
-    try:
-        from .router import do_remove_bg
-        result_bytes, provider_info = do_remove_bg(image_bytes)
-        
-        metadata = {
-            'provider_used': 'external_api_fallback',
-            'model_or_space': provider_info.get('model_or_space', 'unknown'),
-            'method': 'external_api',
-            'success': True
-        }
-        
-        logging.info("Background removal completed using external API fallback")
-        return result_bytes, metadata
-        
-    except Exception as e:
-        logging.error(f"All background removal methods failed: {e}")
-        raise Exception(f"Background removal failed: {str(e)}")
+    # Return error if U2Net fails (no fallback to broken external APIs)
+    logging.error("U2Net background removal failed and external APIs are currently unavailable")
+    raise Exception("Background removal service temporarily unavailable. Please try again later.")

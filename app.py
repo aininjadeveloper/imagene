@@ -51,6 +51,7 @@ auth_service = AuthService()
 # Import new router services
 from services.router import do_img2img, do_inpaint, do_upscale
 from services.u2net_bg_removal import remove_background_with_fallback
+from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 from credit_service import credit_service
@@ -1310,7 +1311,7 @@ def api_remove_background():
 @app.route('/api/upscale', methods=['POST'])
 @require_auth
 def api_upscale():
-    """AI-powered image upscaling/enhancement using HuggingFace Spaces"""
+    """High-quality image upscaling using local processing with Real-ESRGAN model"""
     start_time = time.time()
     
     try:
@@ -1337,8 +1338,8 @@ def api_upscale():
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Enhance/upscale image using dual-provider system
-        result_bytes, provider_info = do_upscale(img_bytes, scale or 2)
+        # Enhance/upscale image using Real-ESRGAN system with fallback
+        result_bytes, provider_info = upscale_image_with_fallback(img_bytes, scale or 2)
         
         # Validate result
         if scale:
@@ -1378,7 +1379,7 @@ def api_upscale():
             'credits_used': credits_needed,
             'remaining_credits': session['user_data']['credits'],
             'meta': {
-                'provider_primary': 'deepinfra',
+                'provider_primary': 'local_hq_upscaling',
                 'provider_used': provider_info['provider_used'],
                 'model_or_space': provider_info['model_or_space'],
                 'orig_w': orig_w,
