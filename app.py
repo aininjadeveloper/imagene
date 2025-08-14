@@ -2,7 +2,7 @@ import uuid
 import os
 import logging
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, send_file
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from functools import wraps
@@ -1503,7 +1503,7 @@ def test_auth():
 
 # Image upload and serving routes
 import io, base64
-from services.storage import save_image_bytes, load_image_bytes
+from services.storage import save_image_bytes, load_image_bytes, init_storage
 
 ALLOWED_MIME = {"image/png","image/jpeg","image/jpg","image/webp"}
 
@@ -1559,6 +1559,7 @@ def get_image_by_id(image_id):
     except FileNotFoundError:
         return jsonify({"ok": False, "code": "NOT_FOUND", "message": "Image not found"}), 404
     except Exception as e:
+        logging.error(f"Error serving image {image_id}: {e}")
         return jsonify({"ok": False, "code": "SERVER_ERROR", "message": str(e)}), 500
 
 @app.route('/api/current-image')
