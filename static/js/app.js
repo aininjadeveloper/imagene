@@ -322,7 +322,7 @@ class ImageGeneApp {
         const formData = new FormData(e.target);
         const data = {
             prompt: formData.get('prompt'),
-            creative_type: document.querySelector('input[name="creative-type"]:checked')?.value || 'movie-poster',
+            creative_type: document.querySelector('input[name="creative-type"]:checked')?.value || 'poster',
             mode: this.currentMode,
             negative_prompt: formData.get('negative_prompt') || '',
             guidance_scale: parseFloat(formData.get('guidance_scale')) || 7,
