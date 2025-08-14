@@ -108,32 +108,30 @@ class U2NetBGRemoval:
             mask_np = np.zeros_like(mask_np)
         
         # Apply sigmoid-like enhancement to improve contrast
-        mask_np = 1 / (1 + np.exp(-10 * (mask_np - 0.5)))
+        mask_np = 1 / (1 + np.exp(-8 * (mask_np - 0.5)))
+        
+        # Use Gaussian blur for smoother edges BEFORE thresholding
+        from scipy.ndimage import gaussian_filter
+        mask_smooth = gaussian_filter(mask_np, sigma=2.0)
         
         # Use a more sophisticated threshold
         # Find the optimal threshold using Otsu's method
         from skimage.filters import threshold_otsu
         try:
-            thresh = threshold_otsu(mask_np)
-            thresh = max(0.2, min(0.8, thresh))  # Clamp between reasonable bounds
+            thresh = threshold_otsu(mask_smooth)
+            thresh = max(0.3, min(0.7, thresh))  # More conservative bounds
         except:
             thresh = 0.5  # Fallback
         
-        # Apply threshold
-        mask_binary = (mask_np > thresh).astype(np.float32)
+        # Apply threshold to create soft mask (not binary)
+        mask_soft = np.clip((mask_smooth - thresh) / (1.0 - thresh), 0, 1)
         
-        # Apply morphological operations to clean up the mask
-        from skimage.morphology import binary_closing, binary_opening, disk
-        try:
-            # Remove small holes and noise
-            mask_binary = binary_closing(mask_binary, disk(3))
-            mask_binary = binary_opening(mask_binary, disk(2))
-        except:
-            pass  # Skip if morphology operations fail
+        # Apply additional smoothing for ultra-smooth edges
+        mask_final = gaussian_filter(mask_soft, sigma=1.5)
         
-        # Resize to original size - no anti-aliasing for boolean images
-        mask_resized = transform.resize(mask_binary.astype(np.float32), original_size, 
-                                      anti_aliasing=False, preserve_range=True)
+        # Resize to original size with smooth interpolation
+        mask_resized = transform.resize(mask_final, original_size, 
+                                      anti_aliasing=True, preserve_range=True)
         
         # Convert to 0-255 range
         mask_resized = (mask_resized * 255).astype(np.uint8)
