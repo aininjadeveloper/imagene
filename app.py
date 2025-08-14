@@ -118,58 +118,57 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     return enhanced
 
 def get_penora_projects():
-    """Fetch available projects from Penora workspace - return fallback projects for demo"""
+    """Fetch real Penora projects for the authenticated user"""
+    import requests
+    
     try:
-        import requests
-        import re
+        # Get user from session
+        user_data = session.get('user_data', {})
+        user_id = user_data.get('user_id')
         
-        # For now, return working fallback projects since the workspace parsing needs specific HTML structure
-        # These projects will work for demonstration and won't show "Unable to load" errors
-        fallback_projects = [
-            {
-                "id": "DEMO001",
-                "title": "The Enchanted Forest Chronicles",
-                "name": "The Enchanted Forest Chronicles",
-                "referral_code": "DEMO001"
-            },
-            {
-                "id": "DEMO002", 
-                "title": "Mystery of the Lost Kingdom",
-                "name": "Mystery of the Lost Kingdom",
-                "referral_code": "DEMO002"
-            },
-            {
-                "id": "DEMO003",
-                "title": "Space Adventure: Beyond the Stars",
-                "name": "Space Adventure: Beyond the Stars", 
-                "referral_code": "DEMO003"
-            },
-            {
-                "id": "DEMO004",
-                "title": "Dragon's Quest: The Ancient Prophecy",
-                "name": "Dragon's Quest: The Ancient Prophecy",
-                "referral_code": "DEMO004"
-            },
-            {
-                "id": "DEMO005",
-                "title": "Cyberpunk Future: Neon Dreams",
-                "name": "Cyberpunk Future: Neon Dreams",
-                "referral_code": "DEMO005"
-            }
-        ]
+        if not user_id:
+            logging.warning("No user ID found in session for Penora projects")
+            return {'success': False, 'projects': [], 'message': 'User not authenticated'}
         
-        logging.info(f"Successfully loaded {len(fallback_projects)} demo projects from Penora workspace")
-        return {'success': True, 'projects': fallback_projects}
+        # Fetch projects from real Penora API
+        penora_url = f"https://penora-writer-developeraim.replit.app/api/user/{user_id}/projects"
+        
+        try:
+            response = requests.get(penora_url, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                projects = data.get('projects', [])
+                
+                # Format projects for display
+                formatted_projects = []
+                for project in projects:
+                    formatted_projects.append({
+                        'id': project.get('id') or project.get('referral_code'),
+                        'title': project.get('title') or project.get('name'),
+                        'name': project.get('title') or project.get('name'),
+                        'description': project.get('description', 'Creative writing project'),
+                        'referral_code': project.get('referral_code') or project.get('id'),
+                        'created_at': project.get('created_at'),
+                        'updated_at': project.get('updated_at')
+                    })
+                
+                logging.info(f"Successfully loaded {len(formatted_projects)} real projects from Penora API for user {user_id}")
+                return {'success': True, 'projects': formatted_projects}
+            else:
+                logging.warning(f"Penora API returned status {response.status_code}")
+                return {'success': False, 'projects': [], 'message': f'Penora API returned status {response.status_code}'}
+                
+        except requests.exceptions.Timeout:
+            logging.warning("Timeout connecting to Penora API")
+            return {'success': False, 'projects': [], 'message': 'Timeout connecting to Penora workspace'}
+        except requests.exceptions.ConnectionError:
+            logging.warning("Connection error to Penora API")
+            return {'success': False, 'projects': [], 'message': 'Could not connect to Penora workspace'}
             
     except Exception as e:
-        logging.error(f"Error fetching Penora projects: {e}")
-        # Still return demo projects even on error
-        return {
-            'success': True, 
-            'projects': [
-                {"id": "FALLBACK", "title": "Demo Project", "name": "Demo Project", "referral_code": "FALLBACK"}
-            ]
-        }
+        logging.error(f"Error fetching Penora projects: {str(e)}")
+        return {'success': False, 'projects': [], 'message': 'Internal error fetching projects'}
 
 def validate_penora_referral(referral_code):
     """Validate Penora referral code and fetch project title"""

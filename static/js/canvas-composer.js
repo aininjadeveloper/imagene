@@ -1,385 +1,306 @@
-/**
- * Canvas Composer - HTML5 Canvas Image Composition System
- * Allows overlaying author photos onto generated artwork with full customization
- */
-
+// Canvas Composer for Author Photo Overlay
 class CanvasComposer {
-    constructor(canvasId) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
-        this.baseImage = null;
-        this.authorImage = null;
-        this.isDragging = false;
-        this.dragOffset = { x: 0, y: 0 };
-        
-        // Default settings
-        this.settings = {
-            size: 20,            // Percentage of canvas width
-            position: 'bottom-right',
-            padding: 3,          // Percentage padding
-            borderRadius: 12,    // Border radius in pixels
-            opacity: 1.0,        // Author image opacity
-            circular: false,     // Circular mask
-            borderWidth: 0,      // Border width
-            borderColor: '#ffffff'
-        };
-        
-        // Author image position (will be calculated)
-        this.authorPos = { x: 0, y: 0 };
-        this.authorSize = { width: 0, height: 0 };
-        
+    constructor() {
+        this.authorPhoto = null;
+        this.generatedImage = null;
+        this.overlayPosition = 'bottom-right';
+        this.overlaySize = 0.25;
+        this.overlayOpacity = 0.9;
         this.setupEventListeners();
     }
-    
+
     setupEventListeners() {
-        // Mouse events for dragging
-        this.canvas.addEventListener('mousedown', this.handleMouseDown.bind(this));
-        this.canvas.addEventListener('mousemove', this.handleMouseMove.bind(this));
-        this.canvas.addEventListener('mouseup', this.handleMouseUp.bind(this));
-        this.canvas.addEventListener('mouseleave', this.handleMouseUp.bind(this));
-        
-        // Touch events for mobile
-        this.canvas.addEventListener('touchstart', this.handleTouchStart.bind(this));
-        this.canvas.addEventListener('touchmove', this.handleTouchMove.bind(this));
-        this.canvas.addEventListener('touchend', this.handleTouchEnd.bind(this));
+        // Text-to-image section
+        const authorPhotoInput = document.getElementById('author-photo-input');
+        if (authorPhotoInput) {
+            authorPhotoInput.addEventListener('change', (e) => this.handlePhotoUpload(e, 'text-to-image'));
+        }
+
+        // Image-to-image section
+        const authorPhotoInputImg2img = document.getElementById('author-photo-input-img2img');
+        if (authorPhotoInputImg2img) {
+            authorPhotoInputImg2img.addEventListener('change', (e) => this.handlePhotoUpload(e, 'image-to-image'));
+        }
+
+        // Controls for text-to-image
+        this.setupControls('');
+        // Controls for image-to-image
+        this.setupControls('-img2img');
     }
-    
-    async loadBaseImage(imageUrl) {
-        return new Promise((resolve, reject) => {
+
+    setupControls(suffix) {
+        const positionSelect = document.getElementById(`overlay-position${suffix}`);
+        const sizeRange = document.getElementById(`overlay-size${suffix}`);
+        const opacityRange = document.getElementById(`overlay-opacity${suffix}`);
+        const applyBtn = document.getElementById(`apply-overlay-btn${suffix}`);
+
+        if (positionSelect) {
+            positionSelect.addEventListener('change', (e) => {
+                this.overlayPosition = e.target.value;
+                this.updatePreview(suffix);
+            });
+        }
+
+        if (sizeRange) {
+            sizeRange.addEventListener('input', (e) => {
+                this.overlaySize = parseFloat(e.target.value);
+                this.updatePreview(suffix);
+            });
+        }
+
+        if (opacityRange) {
+            opacityRange.addEventListener('input', (e) => {
+                this.overlayOpacity = parseFloat(e.target.value);
+                this.updatePreview(suffix);
+            });
+        }
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', () => this.applyOverlay(suffix));
+        }
+    }
+
+    handlePhotoUpload(event, mode) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image file.');
+            return;
+        }
+
+        // Validate file size (10MB)
+        if (file.size > 10 * 1024 * 1024) {
+            alert('File size must be less than 10MB.');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
             const img = new Image();
-            img.crossOrigin = 'anonymous';
             img.onload = () => {
-                this.baseImage = img;
-                this.resizeCanvas();
-                this.render();
-                resolve();
+                this.authorPhoto = img;
+                this.showOverlayControls(mode);
+                this.updatePreview(mode === 'image-to-image' ? '-img2img' : '');
             };
-            img.onerror = reject;
-            img.src = imageUrl;
-        });
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
     }
-    
-    async loadAuthorImage(file) {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            const reader = new FileReader();
+
+    showOverlayControls(mode) {
+        const suffix = mode === 'image-to-image' ? '-img2img' : '';
+        const controls = document.getElementById(`overlay-controls${suffix}`);
+        if (controls) {
+            controls.style.display = 'block';
+        }
+    }
+
+    updatePreview(suffix) {
+        if (!this.authorPhoto) return;
+
+        const canvas = document.getElementById(`overlay-preview-canvas${suffix}`);
+        const placeholder = document.getElementById(`preview-placeholder${suffix}`);
+        
+        if (!canvas) return;
+
+        // Show canvas, hide placeholder
+        canvas.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+
+        const ctx = canvas.getContext('2d');
+        
+        // Create a sample background if no generated image exists
+        if (!this.generatedImage) {
+            // Create a sample background
+            ctx.fillStyle = '#f3f4f6';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
             
-            reader.onload = (e) => {
-                img.onload = () => {
-                    this.authorImage = img;
-                    this.calculateAuthorPosition();
-                    this.render();
-                    resolve();
-                };
-                img.onerror = reject;
-                img.src = e.target.result;
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-        });
-    }
-    
-    resizeCanvas() {
-        if (!this.baseImage) return;
-        
-        // Calculate canvas size to fit the container while maintaining aspect ratio
-        const maxWidth = Math.min(800, window.innerWidth - 100);
-        const maxHeight = 600;
-        
-        const baseAspect = this.baseImage.width / this.baseImage.height;
-        
-        let canvasWidth, canvasHeight;
-        
-        if (baseAspect > maxWidth / maxHeight) {
-            canvasWidth = maxWidth;
-            canvasHeight = maxWidth / baseAspect;
+            // Add sample text
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '16px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Generated image will appear here', canvas.width / 2, canvas.height / 2);
         } else {
-            canvasHeight = maxHeight;
-            canvasWidth = maxHeight * baseAspect;
+            // Draw the generated image
+            ctx.drawImage(this.generatedImage, 0, 0, canvas.width, canvas.height);
         }
-        
-        this.canvas.width = canvasWidth;
-        this.canvas.height = canvasHeight;
-        this.canvas.style.width = `${canvasWidth}px`;
-        this.canvas.style.height = `${canvasHeight}px`;
+
+        // Apply author photo overlay
+        this.drawOverlay(ctx, canvas);
     }
-    
-    calculateAuthorPosition() {
-        if (!this.authorImage) return;
+
+    drawOverlay(ctx, canvas) {
+        if (!this.authorPhoto) return;
+
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
         
-        const canvasWidth = this.canvas.width;
-        const canvasHeight = this.canvas.height;
-        const padding = (this.settings.padding / 100) * Math.min(canvasWidth, canvasHeight);
+        // Calculate overlay dimensions
+        const overlayWidth = canvasWidth * this.overlaySize;
+        const overlayHeight = (this.authorPhoto.height / this.authorPhoto.width) * overlayWidth;
         
-        // Calculate author image size
-        const authorAspect = this.authorImage.width / this.authorImage.height;
-        const targetSize = (this.settings.size / 100) * canvasWidth;
+        // Calculate position
+        let x, y;
+        const padding = 20;
         
-        if (authorAspect > 1) {
-            this.authorSize.width = targetSize;
-            this.authorSize.height = targetSize / authorAspect;
-        } else {
-            this.authorSize.height = targetSize;
-            this.authorSize.width = targetSize * authorAspect;
-        }
-        
-        // Calculate position based on settings
-        switch (this.settings.position) {
-            case 'bottom-left':
-                this.authorPos.x = padding;
-                this.authorPos.y = canvasHeight - this.authorSize.height - padding;
+        switch (this.overlayPosition) {
+            case 'top-left':
+                x = padding;
+                y = padding;
                 break;
-            case 'bottom-center':
-                this.authorPos.x = (canvasWidth - this.authorSize.width) / 2;
-                this.authorPos.y = canvasHeight - this.authorSize.height - padding;
+            case 'top-right':
+                x = canvasWidth - overlayWidth - padding;
+                y = padding;
+                break;
+            case 'bottom-left':
+                x = padding;
+                y = canvasHeight - overlayHeight - padding;
                 break;
             case 'bottom-right':
-            default:
-                this.authorPos.x = canvasWidth - this.authorSize.width - padding;
-                this.authorPos.y = canvasHeight - this.authorSize.height - padding;
+                x = canvasWidth - overlayWidth - padding;
+                y = canvasHeight - overlayHeight - padding;
+                break;
+            case 'center':
+                x = (canvasWidth - overlayWidth) / 2;
+                y = (canvasHeight - overlayHeight) / 2;
                 break;
         }
-    }
-    
-    render() {
-        if (!this.baseImage) return;
-        
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // Draw base image
-        this.ctx.drawImage(this.baseImage, 0, 0, this.canvas.width, this.canvas.height);
-        
-        // Draw author image if loaded
-        if (this.authorImage) {
-            this.drawAuthorImage();
-        }
-    }
-    
-    drawAuthorImage() {
-        this.ctx.save();
+
+        // Save context state
+        ctx.save();
         
         // Set opacity
-        this.ctx.globalAlpha = this.settings.opacity;
+        ctx.globalAlpha = this.overlayOpacity;
         
-        const x = this.authorPos.x;
-        const y = this.authorPos.y;
-        const width = this.authorSize.width;
-        const height = this.authorSize.height;
+        // Create circular mask for author photo
+        ctx.beginPath();
+        const radius = Math.min(overlayWidth, overlayHeight) / 2;
+        const centerX = x + overlayWidth / 2;
+        const centerY = y + overlayHeight / 2;
+        ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+        ctx.closePath();
+        ctx.clip();
         
-        // Create clipping path
-        this.ctx.beginPath();
+        // Draw author photo
+        ctx.drawImage(this.authorPhoto, x, y, overlayWidth, overlayHeight);
         
-        if (this.settings.circular) {
-            // Circular mask
-            const radius = Math.min(width, height) / 2;
-            const centerX = x + width / 2;
-            const centerY = y + height / 2;
-            this.ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-        } else {
-            // Rounded rectangle mask
-            this.createRoundedRectPath(x, y, width, height, this.settings.borderRadius);
-        }
+        // Restore context
+        ctx.restore();
         
-        this.ctx.clip();
-        
-        // Draw author image
-        this.ctx.drawImage(this.authorImage, x, y, width, height);
-        
-        this.ctx.restore();
-        
-        // Draw border if enabled
-        if (this.settings.borderWidth > 0) {
-            this.ctx.save();
-            this.ctx.strokeStyle = this.settings.borderColor;
-            this.ctx.lineWidth = this.settings.borderWidth;
+        // Add subtle border
+        ctx.save();
+        ctx.globalAlpha = this.overlayOpacity * 0.8;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    setGeneratedImage(imageUrl, suffix = '') {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            this.generatedImage = img;
+            this.updatePreview(suffix);
             
-            this.ctx.beginPath();
-            if (this.settings.circular) {
-                const radius = Math.min(width, height) / 2;
-                const centerX = x + width / 2;
-                const centerY = y + height / 2;
-                this.ctx.arc(centerX, centerY, radius - this.settings.borderWidth / 2, 0, Math.PI * 2);
-            } else {
-                this.createRoundedRectPath(
-                    x + this.settings.borderWidth / 2, 
-                    y + this.settings.borderWidth / 2, 
-                    width - this.settings.borderWidth, 
-                    height - this.settings.borderWidth, 
-                    this.settings.borderRadius
-                );
+            // Show apply button if author photo is uploaded
+            if (this.authorPhoto) {
+                const applyBtn = document.getElementById(`apply-overlay-btn${suffix}`);
+                if (applyBtn) {
+                    applyBtn.style.display = 'block';
+                }
             }
-            this.ctx.stroke();
-            this.ctx.restore();
-        }
-    }
-    
-    createRoundedRectPath(x, y, width, height, radius) {
-        radius = Math.min(radius, width / 2, height / 2);
-        this.ctx.moveTo(x + radius, y);
-        this.ctx.lineTo(x + width - radius, y);
-        this.ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-        this.ctx.lineTo(x + width, y + height - radius);
-        this.ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-        this.ctx.lineTo(x + radius, y + height);
-        this.ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-        this.ctx.lineTo(x, y + radius);
-        this.ctx.quadraticCurveTo(x, y, x + radius, y);
-    }
-    
-    // Mouse event handlers
-    handleMouseDown(e) {
-        if (!this.authorImage) return;
-        
-        const rect = this.canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-        
-        // Scale mouse coordinates to canvas coordinates
-        const scaleX = this.canvas.width / rect.width;
-        const scaleY = this.canvas.height / rect.height;
-        const canvasX = mouseX * scaleX;
-        const canvasY = mouseY * scaleY;
-        
-        // Check if mouse is over author image
-        if (this.isPointInAuthorImage(canvasX, canvasY)) {
-            this.isDragging = true;
-            this.dragOffset.x = canvasX - this.authorPos.x;
-            this.dragOffset.y = canvasY - this.authorPos.y;
-            this.canvas.style.cursor = 'grabbing';
-        }
-    }
-    
-    handleMouseMove(e) {
-        if (!this.authorImage) return;
-        
-        const rect = this.canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
-        
-        const scaleX = this.canvas.width / rect.width;
-        const scaleY = this.canvas.height / rect.height;
-        const canvasX = mouseX * scaleX;
-        const canvasY = mouseY * scaleY;
-        
-        if (this.isDragging) {
-            // Update author position
-            this.authorPos.x = canvasX - this.dragOffset.x;
-            this.authorPos.y = canvasY - this.dragOffset.y;
-            
-            // Keep within canvas bounds
-            this.authorPos.x = Math.max(0, Math.min(this.authorPos.x, this.canvas.width - this.authorSize.width));
-            this.authorPos.y = Math.max(0, Math.min(this.authorPos.y, this.canvas.height - this.authorSize.height));
-            
-            this.render();
-        } else {
-            // Update cursor
-            if (this.isPointInAuthorImage(canvasX, canvasY)) {
-                this.canvas.style.cursor = 'grab';
-            } else {
-                this.canvas.style.cursor = 'default';
-            }
-        }
-    }
-    
-    handleMouseUp() {
-        this.isDragging = false;
-        this.canvas.style.cursor = 'default';
-    }
-    
-    // Touch event handlers
-    handleTouchStart(e) {
-        e.preventDefault();
-        const touch = e.touches[0];
-        this.handleMouseDown({
-            clientX: touch.clientX,
-            clientY: touch.clientY
-        });
-    }
-    
-    handleTouchMove(e) {
-        e.preventDefault();
-        const touch = e.touches[0];
-        this.handleMouseMove({
-            clientX: touch.clientX,
-            clientY: touch.clientY
-        });
-    }
-    
-    handleTouchEnd(e) {
-        e.preventDefault();
-        this.handleMouseUp();
-    }
-    
-    isPointInAuthorImage(x, y) {
-        return x >= this.authorPos.x && 
-               x <= this.authorPos.x + this.authorSize.width &&
-               y >= this.authorPos.y && 
-               y <= this.authorPos.y + this.authorSize.height;
-    }
-    
-    updateSetting(key, value) {
-        if (this.settings.hasOwnProperty(key)) {
-            this.settings[key] = value;
-            
-            // Recalculate position and size if necessary
-            if (['size', 'position', 'padding'].includes(key)) {
-                this.calculateAuthorPosition();
-            }
-            
-            this.render();
-        }
-    }
-    
-    downloadImage(filename, format = 'png') {
-        const link = document.createElement('a');
-        const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
-        const quality = format === 'jpeg' ? 0.9 : undefined;
-        
-        link.download = `${filename}.${format}`;
-        link.href = this.canvas.toDataURL(mimeType, quality);
-        link.click();
-    }
-    
-    reset() {
-        this.baseImage = null;
-        this.authorImage = null;
-        this.isDragging = false;
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        
-        // Reset settings to default
-        this.settings = {
-            size: 20,
-            position: 'bottom-right',
-            padding: 3,
-            borderRadius: 12,
-            opacity: 1.0,
-            circular: false,
-            borderWidth: 0,
-            borderColor: '#ffffff'
         };
+        img.src = imageUrl;
     }
-    
-    getComposedImageBlob(format = 'png', quality = 0.9) {
-        return new Promise(resolve => {
-            const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
-            this.canvas.toBlob(resolve, mimeType, quality);
-        });
+
+    async applyOverlay(suffix) {
+        if (!this.authorPhoto || !this.generatedImage) {
+            alert('Please upload both an author photo and generate an image first.');
+            return;
+        }
+
+        try {
+            // Create a high-resolution canvas for the final output
+            const outputCanvas = document.createElement('canvas');
+            outputCanvas.width = this.generatedImage.width;
+            outputCanvas.height = this.generatedImage.height;
+            const ctx = outputCanvas.getContext('2d');
+
+            // Draw the generated image
+            ctx.drawImage(this.generatedImage, 0, 0);
+
+            // Apply overlay at original resolution
+            this.drawOverlay(ctx, outputCanvas);
+
+            // Convert to blob and download
+            outputCanvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `image-with-author-overlay-${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                // Show success message
+                this.showNotification('Author photo overlay applied successfully!', 'success');
+            }, 'image/png');
+
+        } catch (error) {
+            console.error('Error applying overlay:', error);
+            this.showNotification('Error applying overlay. Please try again.', 'error');
+        }
+    }
+
+    showNotification(message, type = 'info') {
+        // Create notification element
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white z-50 transform transition-all duration-300 translate-x-full ${
+            type === 'success' ? 'bg-green-500' : 
+            type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+        }`;
+        notification.textContent = message;
+        
+        document.body.appendChild(notification);
+        
+        // Animate in
+        setTimeout(() => {
+            notification.classList.remove('translate-x-full');
+        }, 100);
+        
+        // Remove after 3 seconds
+        setTimeout(() => {
+            notification.classList.add('translate-x-full');
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }, 3000);
     }
 }
 
-// Global composer instance
-let composer = null;
-
-// Initialize composer when DOM is ready
-document.addEventListener('DOMContentLoaded', function() {
-    // Create composer instance
-    composer = new CanvasComposer('composition-canvas');
-    
-    // Make it globally accessible
-    window.composer = composer;
+// Initialize canvas composer when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    window.canvasComposer = new CanvasComposer();
 });
 
-// Export for use in other scripts
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = CanvasComposer;
+// Integration with existing image generation
+if (typeof updateImageCard !== 'undefined') {
+    const originalUpdateImageCard = updateImageCard;
+    updateImageCard = function(imageData) {
+        originalUpdateImageCard(imageData);
+        
+        // Set the generated image in canvas composer
+        if (window.canvasComposer && imageData.image_url) {
+            const suffix = document.getElementById('image-to-image-form').style.display !== 'none' ? '-img2img' : '';
+            window.canvasComposer.setGeneratedImage(imageData.image_url, suffix);
+        }
+    };
 }
