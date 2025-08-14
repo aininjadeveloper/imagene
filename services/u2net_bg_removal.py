@@ -95,12 +95,45 @@ class U2NetBGRemoval:
         return input_tensor.to(self.device)
     
     def postprocess_mask(self, mask, original_size):
-        """Postprocess the mask to original size"""
+        """Postprocess the mask to original size with enhanced processing"""
         # Convert to numpy
         mask_np = mask.squeeze().cpu().detach().numpy()
         
-        # Resize to original size
-        mask_resized = transform.resize(mask_np, original_size, anti_aliasing=True)
+        # Normalize to 0-1 range more carefully
+        mask_min, mask_max = mask_np.min(), mask_np.max()
+        if mask_max > mask_min:
+            mask_np = (mask_np - mask_min) / (mask_max - mask_min)
+        else:
+            # If no variation, assume background
+            mask_np = np.zeros_like(mask_np)
+        
+        # Apply sigmoid-like enhancement to improve contrast
+        mask_np = 1 / (1 + np.exp(-10 * (mask_np - 0.5)))
+        
+        # Use a more sophisticated threshold
+        # Find the optimal threshold using Otsu's method
+        from skimage.filters import threshold_otsu
+        try:
+            thresh = threshold_otsu(mask_np)
+            thresh = max(0.2, min(0.8, thresh))  # Clamp between reasonable bounds
+        except:
+            thresh = 0.5  # Fallback
+        
+        # Apply threshold
+        mask_binary = (mask_np > thresh).astype(np.float32)
+        
+        # Apply morphological operations to clean up the mask
+        from skimage.morphology import binary_closing, binary_opening, disk
+        try:
+            # Remove small holes and noise
+            mask_binary = binary_closing(mask_binary, disk(3))
+            mask_binary = binary_opening(mask_binary, disk(2))
+        except:
+            pass  # Skip if morphology operations fail
+        
+        # Resize to original size - no anti-aliasing for boolean images
+        mask_resized = transform.resize(mask_binary.astype(np.float32), original_size, 
+                                      anti_aliasing=False, preserve_range=True)
         
         # Convert to 0-255 range
         mask_resized = (mask_resized * 255).astype(np.uint8)
@@ -226,6 +259,27 @@ def remove_background_with_fallback(image_bytes: bytes) -> Tuple[bytes, Dict[str
         except Exception as e:
             logging.warning(f"U2Net failed, trying fallback: {e}")
     
-    # Return error if U2Net fails (no fallback to broken external APIs)
-    logging.error("U2Net background removal failed and external APIs are currently unavailable")
+    # Try rembg-style processing as primary fallback
+    try:
+        from services.rembg_bg_removal import remove_background_rembg, is_rembg_available
+        if is_rembg_available():
+            return remove_background_rembg(image_bytes)
+    except Exception as e:
+        logging.warning(f"Rembg fallback failed: {e}")
+    
+    # Try external APIs as last resort
+    try:
+        from providers.deepinfra import remove_background_deepinfra
+        return remove_background_deepinfra(image_bytes)
+    except Exception as e:
+        logging.warning(f"DeepInfra fallback failed: {e}")
+    
+    try:
+        from providers.huggingface import remove_background_huggingface
+        return remove_background_huggingface(image_bytes)
+    except Exception as e:
+        logging.warning(f"HuggingFace fallback failed: {e}")
+    
+    # If all methods fail
+    logging.error("All background removal methods failed")
     raise Exception("Background removal service temporarily unavailable. Please try again later.")

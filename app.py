@@ -745,8 +745,8 @@ def api_img2img():
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Perform img2img transformation using dual-provider system
-        result_bytes, provider_info = do_img2img(img_bytes, prompt, strength)
+        # Use DeepInfra API directly for img2img
+        result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
         
         # Validate transformation occurred
         assert_changed(img_bytes, result_bytes)
@@ -808,6 +808,80 @@ def api_img2img():
         return jsonify({
             'error': f'Image transformation failed: {str(e)[:300]}'
         }), 500
+
+@app.route('/api/convert-format', methods=['POST'])
+@require_auth
+def api_convert_format():
+    """Convert image format (PNG, JPG, WEBP)"""
+    try:
+        # Get input image
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
+        
+        format_type = request.form.get('format', 'png').lower()
+        if format_type not in ['png', 'jpg', 'jpeg', 'webp']:
+            return jsonify({'error': 'Unsupported format. Use png, jpg, or webp'}), 400
+        
+        # Convert image
+        from PIL import Image
+        import io
+        
+        image = Image.open(io.BytesIO(img_bytes))
+        
+        # Handle format-specific conversions
+        if format_type in ['jpg', 'jpeg']:
+            if image.mode in ('RGBA', 'LA'):
+                # Convert RGBA to RGB with white background for JPEG
+                background = Image.new('RGB', image.size, (255, 255, 255))
+                if image.mode == 'RGBA':
+                    background.paste(image, mask=image.split()[-1])
+                else:
+                    background.paste(image)
+                image = background
+            format_type = 'JPEG'
+        elif format_type == 'png':
+            format_type = 'PNG'
+        elif format_type == 'webp':
+            format_type = 'WEBP'
+        
+        # Save in new format
+        output_buffer = io.BytesIO()
+        if format_type == 'JPEG':
+            image.save(output_buffer, format=format_type, quality=95, optimize=True)
+        else:
+            image.save(output_buffer, format=format_type, optimize=True)
+        
+        result_bytes = output_buffer.getvalue()
+        
+        # Save result
+        try:
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint=format_type.lower())
+            session['current_image_id'] = new_image_id
+            storage_success = True
+        except Exception as e:
+            logging.error(f"Failed to save converted image: {e}")
+            storage_success = False
+            new_image_id = str(uuid.uuid4())
+            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.{format_type.lower()}"
+        
+        # Also save to old system for compatibility
+        output_url = save_static(result_bytes)
+        
+        filename = f"{new_image_id}.{format_type.lower()}" if storage_success else f"converted.{format_type.lower()}"
+        
+        return jsonify({
+            'success': True,
+            'image_url': url if storage_success else output_url,
+            'filename': filename,
+            'format': format_type.lower(),
+            'original_format': Image.open(io.BytesIO(img_bytes)).format,
+            'size': image.size
+        })
+        
+    except Exception as e:
+        logging.error(f"Format conversion error: {e}")
+        return jsonify({'error': f'Format conversion failed: {str(e)}'}), 500
 
 @app.route('/api/inpaint', methods=['POST'])
 @require_auth

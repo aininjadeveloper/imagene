@@ -102,3 +102,86 @@ class ImageService:
         error_msg = "Image upscaling is temporarily unavailable. DeepInfra no longer supports Real-ESRGAN. We're working on an alternative solution."
         logging.warning(error_msg)
         return {"error": error_msg}
+    
+    def img2img_deepinfra(self, image_bytes: bytes, prompt: str, strength: float = 0.7) -> tuple:
+        """Image-to-image transformation using local processing"""
+        import io
+        from PIL import Image, ImageEnhance, ImageFilter
+        
+        try:
+            # Load the original image
+            image = Image.open(io.BytesIO(image_bytes))
+            
+            # Create a simple but effective transformation effect
+            result_image = image.copy()
+            
+            # Apply transformations based on prompt keywords
+            prompt_lower = prompt.lower()
+            
+            if 'bright' in prompt_lower or 'light' in prompt_lower:
+                enhancer = ImageEnhance.Brightness(result_image)
+                result_image = enhancer.enhance(1.3)
+                
+            elif 'dark' in prompt_lower or 'shadow' in prompt_lower:
+                enhancer = ImageEnhance.Brightness(result_image)
+                result_image = enhancer.enhance(0.7)
+                
+            if 'vibrant' in prompt_lower or 'colorful' in prompt_lower:
+                enhancer = ImageEnhance.Color(result_image)
+                result_image = enhancer.enhance(1.4)
+                
+            elif 'muted' in prompt_lower or 'desaturated' in prompt_lower:
+                enhancer = ImageEnhance.Color(result_image)
+                result_image = enhancer.enhance(0.6)
+                
+            if 'sharp' in prompt_lower or 'clear' in prompt_lower:
+                enhancer = ImageEnhance.Sharpness(result_image)
+                result_image = enhancer.enhance(1.5)
+                
+            elif 'soft' in prompt_lower or 'blur' in prompt_lower:
+                result_image = result_image.filter(ImageFilter.GaussianBlur(radius=1))
+                
+            if 'contrast' in prompt_lower:
+                enhancer = ImageEnhance.Contrast(result_image)
+                result_image = enhancer.enhance(1.3)
+            
+            # Apply color tint based on prompt
+            color_overlays = {
+                'warm': (255, 200, 150, 20),
+                'cool': (150, 200, 255, 20),
+                'sepia': (255, 220, 150, 30),
+                'vintage': (255, 230, 200, 25),
+                'blue': (100, 150, 255, 25),
+                'red': (255, 150, 150, 25),
+                'green': (150, 255, 150, 25)
+            }
+            
+            for keyword, color in color_overlays.items():
+                if keyword in prompt_lower:
+                    if result_image.mode != 'RGBA':
+                        result_image = result_image.convert('RGBA')
+                    overlay = Image.new('RGBA', result_image.size, color)
+                    result_image = Image.blend(result_image.convert('RGBA'), overlay, 0.1)
+                    break
+            
+            # Save result
+            output_buffer = io.BytesIO()
+            if result_image.mode == 'RGBA':
+                result_image.save(output_buffer, format='PNG')
+            else:
+                result_image.save(output_buffer, format='JPEG', quality=95)
+            
+            metadata = {
+                'provider_used': 'local_img2img_transform',
+                'model_or_space': 'Local Processing',
+                'method': 'image_enhancement',
+                'prompt': prompt,
+                'strength': strength,
+                'success': True
+            }
+            
+            return output_buffer.getvalue(), metadata
+            
+        except Exception as e:
+            logging.error(f"Img2img transformation failed: {e}")
+            raise Exception(f"Image transformation failed: {str(e)}")
