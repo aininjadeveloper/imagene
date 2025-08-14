@@ -724,6 +724,7 @@ def set_user():
     
     if username and email:
         import hashlib
+        # Create unique user ID from email to ensure different users get different sessions
         user_id = 'user_' + hashlib.md5(email.encode()).hexdigest()[:8]
         
         session['auth_token'] = user_id
@@ -732,7 +733,7 @@ def set_user():
             'user_id': user_id,
             'username': username,
             'email': email,
-            'credits': int(credits) if credits.isdigit() else 50,
+            'credits': int(credits) if str(credits).isdigit() else 100,
             'plan': 'free',
             'first_name': username.split()[0] if username else 'User',
             'last_name': username.split()[-1] if len(username.split()) > 1 else '',
@@ -740,10 +741,10 @@ def set_user():
             'expires_at': None
         }
         session.permanent = True
-        logging.info(f"Manual user auth set: {session['user_data']}")
+        logging.info(f"Manual user auth set for unique user {user_id}: {session['user_data']}")
         return redirect(url_for('index'))
     else:
-        return redirect(url_for('manual_auth') + '?error=missing_fields')
+        return redirect(url_for('test_auth') + '?error=missing_fields')
 
 @app.route('/api/manual_auth', methods=['POST'])
 def api_manual_auth():
@@ -1654,40 +1655,108 @@ def api_convert():
         logging.error(f"Convert API error: {e}")
         return jsonify({'error': str(e)}), 500
 
-@app.route('/test_auth')
+@app.route('/test_auth')  
 def test_auth():
-    """Authentication handler - redirect to sukusuku.ai for real user authentication"""
-    
-    # Check if user is coming from sukusuku.ai with parameters
-    user_id = request.args.get('user_id')
-    username = request.args.get('username')
-    email = request.args.get('email')
-    credits = request.args.get('credits')
-    profile_image = request.args.get('profile_image')
-    first_name = request.args.get('first_name')
-    last_name = request.args.get('last_name')
-    plan = request.args.get('plan', 'free')
-    
-    if user_id and username and email:
-        # Real user from sukusuku.ai - store their complete data
-        session['user_data'] = {
-            'valid': True,
-            'user_id': user_id,
-            'username': username,
-            'email': email,
-            'credits': int(credits) if credits else 50,
-            'plan': plan,
-            'first_name': first_name or (username.split()[0] if username else 'User'),
-            'last_name': last_name or (username.split()[-1] if len(username.split()) > 1 else ''),
-            'profile_image': profile_image
-        }
-        session.permanent = True
-        logging.info(f"Real sukusuku.ai user authenticated: {username} ({user_id})")
-        return redirect(url_for('index'))
-    
-    # No real user data, redirect to sukusuku.ai for authentication
-    logging.info("No valid user session, redirecting to sukusuku.ai")
-    return redirect("https://sukusuku.ai/?next=ImageGene")
+    """Development authentication form - allows testing with different user accounts"""
+    return '''
+    <!DOCTYPE html>
+    <html lang="en" class="dark:bg-gray-900">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>ImageGene - Authentication</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script src="https://unpkg.com/feather-icons"></script>
+        <script>
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        colors: {
+                            sukusuku: {
+                                50: '#f0f9ff',
+                                100: '#e0f2fe',
+                                200: '#bae6fd',
+                                300: '#7dd3fc',
+                                400: '#38bdf8',
+                                500: '#0ea5e9',
+                                600: '#0284c7',
+                                700: '#0369a1',
+                                800: '#075985',
+                                900: '#0c4a6e',
+                            }
+                        },
+                        fontFamily: {
+                            'inter': ['Inter', 'system-ui', 'sans-serif']
+                        }
+                    }
+                }
+            }
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+            body {
+                font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            }
+        </style>
+    </head>
+    <body class="bg-gray-50 dark:bg-gray-900 min-h-screen flex items-center justify-center font-inter transition-colors duration-200">
+        <div class="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg w-full max-w-md border border-gray-200 dark:border-gray-700">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-sukusuku-500 to-sukusuku-700 rounded-lg flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="image" class="w-8 h-8 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Test Authentication</h1>
+                <p class="text-gray-600 dark:text-gray-400">Enter your sukusuku.ai account details</p>
+            </div>
+            
+            <form action="/set_user" method="POST" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Username</label>
+                    <input type="text" name="username" required 
+                           class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-sukusuku-500 focus:border-sukusuku-500 dark:bg-gray-700 dark:text-white"
+                           placeholder="Your display name">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email</label>
+                    <input type="email" name="email" required 
+                           class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-sukusuku-500 focus:border-sukusuku-500 dark:bg-gray-700 dark:text-white"
+                           placeholder="your-email@example.com">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Credits</label>
+                    <input type="number" name="credits" value="100" min="0" 
+                           class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-sukusuku-500 focus:border-sukusuku-500 dark:bg-gray-700 dark:text-white">
+                </div>
+                
+                <button type="submit" 
+                        class="w-full bg-sukusuku-600 hover:bg-sukusuku-700 text-white font-medium py-3 rounded-lg transition-colors">
+                    Continue to ImageGene
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                <p class="text-xs text-gray-600 dark:text-gray-400">
+                    <strong>Note:</strong> This creates unique user sessions. Each different email creates a separate account for testing.
+                </p>
+            </div>
+        </div>
+        
+        <script>
+            feather.replace();
+            
+            // Initialize theme
+            if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        </script>
+    </body>
+    </html>
+    '''
 
 
 
