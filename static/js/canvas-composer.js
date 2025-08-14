@@ -161,7 +161,7 @@ class CanvasComposer {
         
         // Calculate position
         let x, y;
-        const padding = 20;
+        const padding = canvasWidth * 0.03; // 3% padding
         
         switch (this.overlayPosition) {
             case 'top-left':
@@ -234,17 +234,19 @@ class CanvasComposer {
                 
                 // Show overlay controls automatically
                 const overlaySection = document.getElementById('author-overlay-section');
-                const overlayControls = document.getElementById('composition-controls');
+                const transformControls = document.getElementById('transform-controls');
+                const canvasPreview = document.getElementById('canvas-preview-area');
                 if (overlaySection) overlaySection.classList.remove('hidden');
-                if (overlayControls) overlayControls.classList.remove('hidden');
+                if (transformControls && this.authorPhoto) transformControls.classList.remove('hidden');
+                if (canvasPreview && this.authorPhoto) canvasPreview.classList.remove('hidden');
             }
             
             // Show the canvas preview area and trigger update
-            const canvasArea = document.getElementById('canvas-area');
-            const exportOptions = document.getElementById('export-options');
-            if (canvasArea && this.authorPhoto) {
-                canvasArea.classList.remove('hidden');
-                if (exportOptions) exportOptions.classList.remove('hidden');
+            const canvasPreview = document.getElementById('canvas-preview-area');
+            const transformControls = document.getElementById('transform-controls');
+            if (canvasPreview && this.authorPhoto) {
+                canvasPreview.classList.remove('hidden');
+                if (transformControls) transformControls.classList.remove('hidden');
                 
                 // Auto-update the canvas preview
                 setTimeout(() => this.updatePreview(suffix), 200);
@@ -255,7 +257,7 @@ class CanvasComposer {
 
     async applyOverlay(suffix) {
         if (!this.authorPhoto || !this.generatedImage) {
-            alert('Please upload both an author photo and generate an image first.');
+            this.showNotification('Please upload an author photo and generate an image first.', 'error');
             return;
         }
 
@@ -284,7 +286,7 @@ class CanvasComposer {
                 URL.revokeObjectURL(url);
                 
                 // Show success message
-                this.showNotification('Author photo overlay applied successfully!', 'success');
+                this.showNotification('Author photo overlay applied and downloaded successfully!', 'success');
             }, 'image/png');
 
         } catch (error) {

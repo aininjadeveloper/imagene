@@ -443,10 +443,11 @@ class ImageGeneApp {
                         }
                     }));
                     
-                    // Show canvas composer section automatically
-                    const canvasSection = document.getElementById('canvas-composer-section');
-                    if (canvasSection) {
-                        canvasSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    // Show author overlay section after image generation
+                    const overlaySection = document.getElementById('author-overlay-section');
+                    if (overlaySection) {
+                        overlaySection.classList.remove('hidden');
+                        overlaySection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }
                 }, 100);
             }
