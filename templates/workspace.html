@@ -113,38 +113,38 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                        <i data-feather="zap" class="w-6 h-6 text-green-600"></i>
+                    <div class="w-12 h-12 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center">
+                        <i data-feather="zap" class="w-6 h-6 text-green-600 dark:text-green-400"></i>
                     </div>
                     <div class="ml-4">
-                        <p class="text-2xl font-bold text-gray-900" id="credits-used">0</p>
-                        <p class="text-sm text-gray-600">Credits Used</p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white font-inter" id="credits-used">{{ generations|length * 2 if generations else 0 }}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Credits Used</p>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                        <i data-feather="calendar" class="w-6 h-6 text-purple-600"></i>
+                    <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center">
+                        <i data-feather="calendar" class="w-6 h-6 text-purple-600 dark:text-purple-400"></i>
                     </div>
                     <div class="ml-4">
-                        <p class="text-2xl font-bold text-gray-900" id="days-active">0</p>
-                        <p class="text-sm text-gray-600">Days Active</p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white font-inter" id="days-active">1</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Days Active</p>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Filter and Search -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8">
             <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div class="flex items-center space-x-4">
                     <div>
-                        <label class="text-sm font-medium text-gray-700">Filter by Type:</label>
-                        <select id="filter-type" class="ml-2 px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Filter by Type:</label>
+                        <select id="filter-type" class="ml-2 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
                             <option value="all">All Images</option>
                             <option value="generated">Generated</option>
                             <option value="enhanced">Enhanced</option>
@@ -152,8 +152,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="text-sm font-medium text-gray-700">Sort by:</label>
-                        <select id="sort-by" class="ml-2 px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Sort by:</label>
+                        <select id="sort-by" class="ml-2 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm dark:bg-gray-700 dark:text-white">
                             <option value="newest">Newest First</option>
                             <option value="oldest">Oldest First</option>
                             <option value="name">Name</option>
@@ -164,10 +164,10 @@
                 <div class="flex items-center space-x-4">
                     <div class="relative">
                         <input type="text" id="search-input" placeholder="Search images..." 
-                               class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                               class="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-sukusuku-500 focus:border-sukusuku-500 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400">
                         <i data-feather="search" class="absolute left-3 top-2.5 w-4 h-4 text-gray-400"></i>
                     </div>
-                    <button onclick="refreshWorkspace()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    <button onclick="refreshWorkspace()" class="px-4 py-2 bg-sukusuku-600 hover:bg-sukusuku-700 text-white rounded-lg transition-colors flex items-center">
                         <i data-feather="refresh-cw" class="w-4 h-4 mr-2"></i>
                         Refresh
                     </button>
@@ -176,10 +176,10 @@
         </div>
 
         <!-- Penora Projects Section -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-8">
             <div class="flex justify-between items-center mb-6">
-                <h2 class="text-xl font-bold text-gray-900">Penora Projects</h2>
-                <a href="https://penora-writer-developeraim.replit.app" target="_blank" class="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors">
+                <h2 class="text-xl font-bold text-gray-900 dark:text-white font-inter">Penora Projects</h2>
+                <a href="https://penora-writer-developeraim.replit.app" target="_blank" class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg transition-colors">
                     <i data-feather="external-link" class="w-4 h-4 mr-2"></i>
                     Open Penora Workspace
                 </a>
@@ -195,30 +195,22 @@
         </div>
 
         <!-- Images Grid -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h2 class="text-xl font-bold text-gray-900 mb-6">Your Creations</h2>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6 font-inter">Your Creations</h2>
             
-            <!-- Loading State -->
-            <div id="loading-state" class="text-center py-12">
-                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <p class="text-gray-600">Loading your workspace...</p>
-            </div>
-
-            {% else %}
+            {% if not generations or generations|length == 0 %}
             <!-- Empty State -->
             <div id="empty-state" class="text-center py-12">
                 <div class="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i data-feather="image" class="w-12 h-12 text-gray-400 dark:text-gray-500"></i>
                 </div>
                 <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2 font-inter">No images yet</h3>
-                <p class="text-gray-600 dark:text-gray-400 mb-6">Start creating amazing images with AI</p>
+                <p class="text-gray-600 dark:text-gray-400 mb-6">Start creating amazing images with AI to see them in your workspace</p>
                 <a href="/generate?type=text-to-image" class="bg-sukusuku-500 hover:bg-sukusuku-600 text-white px-6 py-3 rounded-lg transition-colors">
                     Generate Your First Image
                 </a>
             </div>
-            {% endif %}
-
-            {% if generations and generations|length > 0 %}
+            {% else %}
             <!-- Images Grid -->
             <div id="images-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {% for generation in generations %}
@@ -251,8 +243,8 @@
                     </div>
                 </div>
                 {% endfor %}
-                <!-- Images will be loaded here -->
             </div>
+            {% endif %}
         </div>
     </main>
 
