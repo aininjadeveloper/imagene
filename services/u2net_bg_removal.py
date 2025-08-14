@@ -134,13 +134,24 @@ class U2NetBGRemoval:
             # Apply mask to original image
             image_np = np.array(image)
             
-            # Create RGBA image
-            if len(image_np.shape) == 3:
+            # Create RGBA image - handle different input formats
+            if len(image_np.shape) == 3 and image_np.shape[2] == 3:
+                # RGB image
                 rgba_image = np.zeros((image_np.shape[0], image_np.shape[1], 4), dtype=np.uint8)
                 rgba_image[:, :, :3] = image_np
                 rgba_image[:, :, 3] = mask
-            else:
+            elif len(image_np.shape) == 3 and image_np.shape[2] == 4:
+                # RGBA image - replace alpha channel with mask
                 rgba_image = image_np.copy()
+                rgba_image[:, :, 3] = mask
+            else:
+                # Grayscale or other format - convert to RGB first
+                if len(image_np.shape) == 2:
+                    rgb_image = np.stack([image_np] * 3, axis=-1)
+                else:
+                    rgb_image = image_np[:, :, :3]  # Take only RGB channels
+                rgba_image = np.zeros((rgb_image.shape[0], rgb_image.shape[1], 4), dtype=np.uint8)
+                rgba_image[:, :, :3] = rgb_image
                 rgba_image[:, :, 3] = mask
             
             # Convert back to PIL and save as bytes
