@@ -881,6 +881,38 @@ def api_img2img():
         output_hash = sha256_bytes(result_bytes)
         duration_ms = int((time.time() - start_time) * 1000)
         
+        # Save to database for workspace functionality
+        from models import ImageGeneration
+        generation_record = ImageGeneration(
+            id=new_image_id,
+            user_id=user_data['user_id'],
+            prompt=prompt,
+            negative_prompt='',  # img2img doesn't use negative prompts
+            creative_type='image_to_image',  # Mark as img2img for workspace filtering
+            style='transformation',
+            aspect_ratio=f"{new_w}:{new_h}",
+            steps=20,  # Default for img2img
+            guidance_scale=strength * 10,  # Convert strength to guidance scale equivalent
+            seed=None,
+            image_filename=f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
+            image_url=url if storage_success else output_url,
+            status='completed',
+            file_size=len(result_bytes),
+            dimensions=f"{new_w}x{new_h}",
+            credits_used=credits_needed,
+            processing_time=(time.time() - start_time),
+            ai_provider='DeepInfra',
+            model_used='SD3.5-img2img'
+        )
+        
+        try:
+            db.session.add(generation_record)
+            db.session.commit()
+            logging.info(f"Saved img2img generation to workspace database: {new_image_id}")
+        except Exception as e:
+            logging.error(f"Failed to save img2img generation to database: {e}")
+            db.session.rollback()
+        
         # Deduct credits
         session['user_data']['credits'] -= credits_needed
         
