@@ -291,16 +291,29 @@ document.addEventListener('DOMContentLoaded', () => {
     window.canvasComposer = new CanvasComposer();
 });
 
-// Integration with existing image generation
-if (typeof updateImageCard !== 'undefined') {
-    const originalUpdateImageCard = updateImageCard;
-    updateImageCard = function(imageData) {
-        originalUpdateImageCard(imageData);
-        
-        // Set the generated image in canvas composer
-        if (window.canvasComposer && imageData.image_url) {
-            const suffix = document.getElementById('image-to-image-form').style.display !== 'none' ? '-img2img' : '';
-            window.canvasComposer.setGeneratedImage(imageData.image_url, suffix);
+// Integration with existing image generation (hook into main.js functions)
+function hookIntoExistingImageGeneration() {
+    // Wait for main.js to load and then hook into image generation
+    const checkForImageGeneration = setInterval(() => {
+        // Check if there's a generated image in the results
+        const resultImages = document.querySelectorAll('.generated-image, #image-result img, .image-result img');
+        if (resultImages.length > 0) {
+            const latestImage = resultImages[resultImages.length - 1];
+            if (latestImage && latestImage.src && window.canvasComposer) {
+                const suffix = document.getElementById('image-to-image-form').style.display !== 'none' ? '-img2img' : '';
+                window.canvasComposer.setGeneratedImage(latestImage.src, suffix);
+            }
         }
-    };
+    }, 1000);
+    
+    // Also listen for successful generation events
+    document.addEventListener('imageGenerated', (event) => {
+        if (event.detail && event.detail.image_url && window.canvasComposer) {
+            const suffix = document.getElementById('image-to-image-form').style.display !== 'none' ? '-img2img' : '';
+            window.canvasComposer.setGeneratedImage(event.detail.image_url, suffix);
+        }
+    });
 }
+
+// Initialize integration
+document.addEventListener('DOMContentLoaded', hookIntoExistingImageGeneration);

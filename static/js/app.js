@@ -432,6 +432,18 @@ class ImageGeneApp {
         images.forEach((image, index) => {
             const imageCard = this.createImageCard(image, index);
             galleryGrid.appendChild(imageCard);
+            
+            // Trigger canvas composer integration for latest image
+            if (index === images.length - 1) {
+                setTimeout(() => {
+                    document.dispatchEvent(new CustomEvent('imageGenerated', {
+                        detail: {
+                            image_url: image.url,
+                            image_id: image.id
+                        }
+                    }));
+                }, 100);
+            }
         });
 
         // Scroll to gallery

@@ -2206,6 +2206,12 @@
                     authorUploadContent.classList.add('hidden');
                     authorUploadedPreview.classList.remove('hidden');
                     compositionControls.classList.remove('hidden');
+                    
+                    // Integrate with canvas composer system
+                    if (window.canvasComposer) {
+                        window.canvasComposer.setAuthorPhoto(e.target.result);
+                        showToast('Author photo ready for overlay', 'success');
+                    }
                 };
                 reader.readAsDataURL(file);
                 
@@ -2214,6 +2220,15 @@
                     await composer.loadAuthorImage(file);
                     canvasArea.classList.remove('hidden');
                     exportOptions.classList.remove('hidden');
+                }
+                
+                // Also notify canvas composer directly
+                if (window.canvasComposer) {
+                    const reader2 = new FileReader();
+                    reader2.onload = (e) => {
+                        window.canvasComposer.setAuthorPhoto(e.target.result);
+                    };
+                    reader2.readAsDataURL(file);
                 }
             }
             
