@@ -329,17 +329,17 @@
 
                 <!-- Upload Area -->
                 <div class="mb-6">
-                    <div id="upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
+                    <div id="ai-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-400 transition-colors cursor-pointer">
                         <input type="file" id="ai-image-input" class="hidden" accept="image/*">
-                        <div id="upload-content">
+                        <div id="ai-upload-content">
                             <i data-feather="upload-cloud" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
                             <p class="text-gray-600 mb-2">Drop an image here or click to upload</p>
-                            <p class="text-sm text-gray-400">Supports PNG, JPG, WEBP up to 10MB</p>
+                            <p class="text-sm text-gray-400">Supports PNG, JPG, WEBP up to 20MB</p>
                         </div>
-                        <div id="uploaded-preview" class="hidden">
-                            <img id="preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
-                            <p id="preview-name" class="text-sm text-gray-600 mb-2"></p>
-                            <button id="change-image" class="text-purple-600 hover:text-purple-700 text-sm">
+                        <div id="ai-uploaded-preview" class="hidden">
+                            <img id="ai-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-4">
+                            <p id="ai-preview-name" class="text-sm text-gray-600 mb-2"></p>
+                            <button id="ai-change-image" class="text-purple-600 hover:text-purple-700 text-sm">
                                 Change Image
                             </button>
                         </div>
@@ -614,8 +614,8 @@
                     return;
                 }
                 
-                if (file.size > 10 * 1024 * 1024) {
-                    showToast('File size must be under 10MB', 'error');
+                if (file.size > 20 * 1024 * 1024) {
+                    showToast('File size must be under 20MB', 'error');
                     return;
                 }
                 
@@ -841,8 +841,8 @@
                     return;
                 }
                 
-                if (file.size > 10 * 1024 * 1024) {
-                    showToast('File size must be under 10MB', 'error');
+                if (file.size > 20 * 1024 * 1024) {
+                    showToast('File size must be under 20MB', 'error');
                     return;
                 }
                 
