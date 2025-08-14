@@ -49,7 +49,8 @@ import time
 image_service = ImageService()
 auth_service = AuthService()
 # Import new router services
-from services.router import do_img2img, do_inpaint, do_remove_bg, do_upscale
+from services.router import do_img2img, do_inpaint, do_upscale
+from services.rembg_bg_removal import remove_background_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 from credit_service import credit_service
@@ -1199,7 +1200,7 @@ def api_health():
 @app.route('/api/remove-bg', methods=['POST'])
 @require_auth
 def api_remove_background():
-    """Remove background from image using HuggingFace Spaces"""
+    """Remove background from image using rembg local processing with fallback"""
     start_time = time.time()
     
     try:
@@ -1222,20 +1223,8 @@ def api_remove_background():
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Try background removal using local U2Net first, then fallback to external providers
-        try:
-            from services.u2net_bg_removal import u2net_remove_background
-            result_bytes = u2net_remove_background(img_bytes)
-            provider_info = {
-                'provider_used': 'u2net_local',
-                'model_or_space': 'U2Net Local Model',
-                'fallback_used': False
-            }
-            logging.info("Successfully used local U2Net for background removal")
-        except Exception as e:
-            logging.warning(f"Local U2Net failed, falling back to external providers: {e}")
-            result_bytes, provider_info = do_remove_bg(img_bytes)
-            provider_info['fallback_used'] = True
+        # Perform background removal using rembg system with fallback
+        result_bytes, provider_info = remove_background_with_fallback(img_bytes)
         
         # Validate transparency
         if not png_has_transparency(result_bytes):
