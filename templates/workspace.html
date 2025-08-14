@@ -1,50 +1,94 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark:bg-gray-900">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Workspace - ImageGene</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/feather-icons"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        sukusuku: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            300: '#fca5a5',
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors duration-200">
     <!-- Header -->
-    <header class="bg-white shadow-sm border-b border-gray-200">
+    <header class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
                 <div class="flex items-center">
                     <a href="/" class="flex items-center">
-                        <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-pink-600 rounded-lg flex items-center justify-center mr-3">
+                        <div class="w-8 h-8 bg-gradient-to-br from-sukusuku-500 to-sukusuku-700 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h1 class="text-xl font-bold text-gray-900">ImageGene</h1>
+                        <h1 class="text-xl font-bold text-gray-900 dark:text-white font-inter">
+                            <span class="text-sukusuku-600">Image</span><span class="text-gray-800 dark:text-gray-200">Gene</span>
+                        </h1>
                     </a>
-                    <span class="ml-2 text-sm text-gray-500">My Workspace</span>
+                    <span class="ml-2 text-sm text-gray-500 dark:text-gray-400">My Workspace</span>
                 </div>
 
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-lg transition-colors">
+                        <i data-feather="sun" class="w-5 h-5 dark:hidden"></i>
+                        <i data-feather="moon" class="w-5 h-5 hidden dark:block"></i>
+                    </button>
+                    
                     <div class="flex items-center space-x-2">
-                        <span class="text-sm text-gray-600">Credits:</span>
-                        <span id="credits-count" class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm font-medium">{{ user.credits or 0 }}</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400">Credits:</span>
+                        <span id="credits-count" class="bg-sukusuku-100 dark:bg-sukusuku-900/20 text-sukusuku-800 dark:text-sukusuku-300 px-2 py-1 rounded-full text-sm font-medium">{{ user.credits or 0 }}</span>
                     </div>
                     
                     <!-- User Menu -->
                     <div class="relative">
-                        <button id="user-menu" class="flex items-center space-x-2 text-gray-700 hover:text-gray-900 transition-colors">
-                            <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                        <button id="user-menu" class="flex items-center space-x-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
+                            <div class="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center">
                                 <i data-feather="user" class="w-4 h-4"></i>
                             </div>
-                            <span class="text-sm font-medium">{{ user.username or 'User' }}</span>
+                            <span class="text-sm font-medium font-inter">{{ user.first_name or user.username or 'User' }}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">#{{ user.user_id[:8] if user.user_id else '00000000' }}</span>
                             <i data-feather="chevron-down" class="w-4 h-4"></i>
                         </button>
                         
-                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                            <a href="/account" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Account Details</a>
-                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Visit sukusuku.ai</a>
-                            <div class="border-t border-gray-200"></div>
-                            <a href="/logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Logout</a>
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.first_name or user.username or 'User' }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">ID: {{ user.user_id[:12] if user.user_id else 'N/A' }}...</p>
+                            </div>
+                            <a href="/account" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Account Details</a>
+                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">My Workspace</a>
+                            <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Penora Writer</a>
+                            <div class="border-t border-gray-200 dark:border-gray-700"></div>
+                            <a href="/test_auth" class="block px-4 py-2 text-sm text-sukusuku-600 dark:text-sukusuku-400 hover:bg-gray-50 dark:hover:bg-gray-700">Switch Account</a>
                         </div>
                     </div>
                 </div>
@@ -56,20 +100,20 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Page Header -->
         <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900 mb-2">My Workspace</h1>
-            <p class="text-gray-600">View and manage your past creations and generated artwork</p>
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2 font-inter">My Workspace</h1>
+            <p class="text-gray-600 dark:text-gray-400">View and manage your past creations and generated artwork</p>
         </div>
 
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                        <i data-feather="image" class="w-6 h-6 text-blue-600"></i>
+                    <div class="w-12 h-12 bg-sukusuku-100 dark:bg-sukusuku-900/20 rounded-lg flex items-center justify-center">
+                        <i data-feather="image" class="w-6 h-6 text-sukusuku-600 dark:text-sukusuku-400"></i>
                     </div>
                     <div class="ml-4">
-                        <p class="text-2xl font-bold text-gray-900" id="total-images">0</p>
-                        <p class="text-sm text-gray-600">Total Images</p>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white font-inter" id="total-images">{{ generations|length }}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Total Images</p>
                     </div>
                 </div>
             </div>
@@ -165,20 +209,53 @@
                 <p class="text-gray-600">Loading your workspace...</p>
             </div>
 
+            {% else %}
             <!-- Empty State -->
-            <div id="empty-state" class="hidden text-center py-12">
-                <div class="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i data-feather="image" class="w-12 h-12 text-gray-400"></i>
+            <div id="empty-state" class="text-center py-12">
+                <div class="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="image" class="w-12 h-12 text-gray-400 dark:text-gray-500"></i>
                 </div>
-                <h3 class="text-lg font-medium text-gray-900 mb-2">No images yet</h3>
-                <p class="text-gray-600 mb-6">Start creating amazing images with AI</p>
-                <a href="/generate?type=text-to-image" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2 font-inter">No images yet</h3>
+                <p class="text-gray-600 dark:text-gray-400 mb-6">Start creating amazing images with AI</p>
+                <a href="/generate?type=text-to-image" class="bg-sukusuku-500 hover:bg-sukusuku-600 text-white px-6 py-3 rounded-lg transition-colors">
                     Generate Your First Image
                 </a>
             </div>
+            {% endif %}
 
+            {% if generations and generations|length > 0 %}
             <!-- Images Grid -->
-            <div id="images-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div id="images-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for generation in generations %}
+                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-all duration-200">
+                    <div class="aspect-square overflow-hidden bg-gray-100 dark:bg-gray-700 relative group">
+                        <img 
+                            src="{{ generation.image_url }}" 
+                            alt="Generated: {{ generation.prompt[:50] }}..."
+                            class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                            loading="lazy"
+                        >
+                        <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-opacity duration-200 flex items-center justify-center">
+                            <div class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex space-x-2">
+                                <button class="p-2 bg-white dark:bg-gray-800 rounded-lg shadow-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors" 
+                                        onclick="downloadImage('{{ generation.image_url }}', '{{ generation.image_filename }}')"
+                                        title="Download">
+                                    <i data-feather="download" class="w-4 h-4 text-gray-700 dark:text-gray-300"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <p class="text-sm font-medium text-gray-900 dark:text-white mb-1 truncate" title="{{ generation.prompt }}">
+                            {{ generation.prompt[:40] }}{% if generation.prompt|length > 40 %}...{% endif %}
+                        </p>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-500 dark:text-gray-400 capitalize">{{ generation.style or 'Default' }}</span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ generation.created_at[:10] if generation.created_at else 'N/A' }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
                 <!-- Images will be loaded here -->
             </div>
         </div>
@@ -259,9 +336,49 @@
             window.location.href = `/?project=${projectId}&title=${encodeURIComponent(projectTitle)}`;
         }
 
+        // Theme Management
+        function initializeTheme() {
+            const theme = sessionStorage.getItem('theme');
+            if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function initializeThemeToggle() {
+            const themeToggle = document.getElementById('theme-toggle');
+            if (themeToggle) {
+                themeToggle.addEventListener('click', function() {
+                    const isDark = document.documentElement.classList.contains('dark');
+                    
+                    if (isDark) {
+                        document.documentElement.classList.remove('dark');
+                        sessionStorage.setItem('theme', 'light');
+                    } else {
+                        document.documentElement.classList.add('dark');
+                        sessionStorage.setItem('theme', 'dark');
+                    }
+                    
+                    feather.replace();
+                });
+            }
+        }
+
+        function downloadImage(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename || 'image.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
+            initializeTheme();
+            initializeThemeToggle();
             initializeUserMenu();
             fetchUserCredits();
             loadPenoraProjects();

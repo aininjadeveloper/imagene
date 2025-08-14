@@ -306,7 +306,24 @@ def workspace():
     if not user_data:
         return redirect(url_for('test_auth'))
     
-    return render_template('workspace.html', user=user_data)
+    # Get user's generated images from database
+    try:
+        from models import ImageGeneration
+        user_generations = ImageGeneration.query.filter_by(
+            user_id=user_data['user_id'],
+            status='completed'
+        ).order_by(ImageGeneration.created_at.desc()).all()
+        
+        generations_data = [gen.to_dict() for gen in user_generations]
+        
+    except Exception as e:
+        logging.error(f"Error fetching user generations: {e}")
+        generations_data = []
+    
+    return render_template('workspace.html', 
+                         user=user_data, 
+                         authenticated=True,
+                         generations=generations_data)
 
 
 
@@ -415,6 +432,38 @@ def generate_image():
                     storage_success = False
                     image_id = str(uuid.uuid4())
                     url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+                
+                # Save to database for workspace functionality
+                from models import ImageGeneration
+                generation_record = ImageGeneration(
+                    id=image_id,
+                    user_id=user_data['user_id'],
+                    prompt=prompt,
+                    negative_prompt=negative_prompt,
+                    creative_type=creative_type,
+                    style=style,
+                    aspect_ratio=aspect_ratio,
+                    steps=steps,
+                    guidance_scale=guidance_scale,
+                    seed=int(seed) if seed else None,
+                    image_filename=f"{image_id}.png",
+                    image_url=url,
+                    status='completed',
+                    file_size=len(image_data),
+                    dimensions=f"{w}x{h}" if storage_success else "1024x1024",
+                    credits_used=2,
+                    processing_time=result.get('processing_time'),
+                    ai_provider='DeepInfra',
+                    model_used='SD3.5-Medium'
+                )
+                
+                try:
+                    db.session.add(generation_record)
+                    db.session.commit()
+                    logging.info(f"Saved generation to database: {image_id}")
+                except Exception as e:
+                    logging.error(f"Failed to save generation to database: {e}")
+                    db.session.rollback()
                 
                 # Also save to existing storage system for compatibility
                 storage_result = storage_service.save_generation(
