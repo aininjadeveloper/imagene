@@ -223,6 +223,15 @@
                     <i data-feather="x" class="w-6 h-6"></i>
                 </button>
             </div>
+            <!-- User Filter -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Filter by User</label>
+                <select id="user-filter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="all">All Users</option>
+                    <option value="current">My Images Only</option>
+                </select>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="workspace-gallery">
                 <div class="text-center py-12 col-span-full">
                     <i data-feather="image" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
@@ -278,6 +287,45 @@
                     <i data-feather="arrow-left" class="w-6 h-6"></i>
                 </button>
             </div>
+        </div>
+
+        <!-- Image-to-Image Section (Hidden by default) -->
+        <div id="image-to-image-section" class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">Image-to-Image Transformation</h3>
+                <button onclick="showGenerateOptions()" class="text-gray-500 hover:text-gray-700">
+                    <i data-feather="arrow-left" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <!-- Upload Area -->
+            <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-purple-400 transition-colors mb-6">
+                <input type="file" id="img2img-file-input" accept="image/*" class="hidden">
+                <i data-feather="upload" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                <h4 class="text-lg font-semibold text-gray-900 mb-2">Upload Base Image</h4>
+                <p class="text-gray-600 mb-4">Drop an image here or click to browse</p>
+                <button onclick="document.getElementById('img2img-file-input').click()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg transition-colors">
+                    Choose Image
+                </button>
+            </div>
+
+            <!-- Preview and Prompt -->
+            <div id="img2img-preview-section" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-3">Original Image</h4>
+                        <img id="img2img-preview" class="w-full h-64 object-cover rounded-lg border border-gray-200">
+                    </div>
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-900 mb-3">Transformation Prompt</h4>
+                        <textarea id="img2img-prompt" rows="8" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 resize-none" placeholder="Describe how you want to transform this image..."></textarea>
+                        <button onclick="processImg2Img()" class="w-full mt-4 bg-purple-600 hover:bg-purple-700 text-white py-3 px-6 rounded-lg transition-colors">
+                            Transform Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Generation Form (Hidden by default) -->
         <div class="hidden bg-white rounded-2xl shadow-lg p-8 mb-8">
@@ -494,7 +542,8 @@
                                 <p class="text-xs text-gray-500">2 credits</p>
                             </div>
                         </div>
-                        <p class="text-sm text-gray-600">Automatically remove background with AI precision</p>
+                        <p class="text-sm text-gray-600">AI-powered background removal with smooth edges</p>
+                    </div>
                     </div>
 
                     <!-- AI Upscale -->
@@ -523,6 +572,34 @@
                             </div>
                         </div>
                         <p class="text-sm text-gray-600">Transform images with AI using text prompts</p>
+                    </div>
+
+                    <!-- Face Restore -->
+                    <div class="ai-tool-card bg-gradient-to-br from-pink-50 to-rose-50 border border-pink-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="face-restore">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="user-check" class="w-5 h-5 text-pink-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Face Restore</h4>
+                                <p class="text-xs text-gray-500">3 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Enhance and restore faces using GFPGAN</p>
+                    </div>
+
+                    <!-- Inpaint -->
+                    <div class="ai-tool-card bg-gradient-to-br from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="inpaint">
+                        <div class="flex items-center mb-3">
+                            <div class="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center mr-3">
+                                <i data-feather="edit-3" class="w-5 h-5 text-yellow-600"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">Inpaint</h4>
+                                <p class="text-xs text-gray-500">4 credits</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600">Fill or edit selected areas of images</p>
                     </div>
 
                     <!-- Convert Format -->
@@ -752,6 +829,7 @@
             initializeUserMenu();
             fetchUserCredits();
             initializeCanvasComposer();
+            initializeAITools();
         });
 
         // Navigation Functions for Penora-style Interface
@@ -761,10 +839,14 @@
             document.getElementById('generate-options-section').classList.add('hidden');
             document.getElementById('text-to-image-section').classList.add('hidden');
             document.getElementById('image-to-image-section').classList.add('hidden');
-            document.getElementById('image-tools-section').classList.add('hidden');
-            document.getElementById('generation-form').parentElement.classList.add('hidden');
             document.getElementById('ai-tools-section').classList.add('hidden');
             document.getElementById('results-section').classList.add('hidden');
+            
+            // Hide generation form if it exists
+            const generationForm = document.getElementById('generation-form');
+            if (generationForm && generationForm.parentElement) {
+                generationForm.parentElement.classList.add('hidden');
+            }
             
             // Show main feature boxes
             document.querySelector('.grid.grid-cols-1.md\\:grid-cols-3').parentElement.classList.remove('hidden');
@@ -798,15 +880,75 @@
             
             // Show text-to-image section
             document.getElementById('text-to-image-section').classList.remove('hidden');
-            document.getElementById('generation-form').parentElement.classList.remove('hidden');
+            
+            // Show generation form
+            const generationForm = document.getElementById('generation-form');
+            if (generationForm && generationForm.parentElement) {
+                generationForm.parentElement.classList.remove('hidden');
+            }
         }
 
         function showImageToImage() {
             // Hide generate options
             document.getElementById('generate-options-section').classList.add('hidden');
             
-            // Show image-to-image section (to be created)
-            showToast('Image-to-Image feature coming soon!', 'info');
+            // Show image-to-image section
+            document.getElementById('image-to-image-section').classList.remove('hidden');
+            initializeImg2Img();
+        }
+
+        function initializeImg2Img() {
+            const fileInput = document.getElementById('img2img-file-input');
+            const previewSection = document.getElementById('img2img-preview-section');
+            const previewImg = document.getElementById('img2img-preview');
+
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewImg.src = e.target.result;
+                        previewSection.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        async function processImg2Img() {
+            const fileInput = document.getElementById('img2img-file-input');
+            const prompt = document.getElementById('img2img-prompt').value.trim();
+            
+            if (!fileInput.files[0] || !prompt) {
+                showToast('Please select an image and enter a transformation prompt', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+            formData.append('prompt', prompt);
+            formData.append('strength', '0.7');
+
+            try {
+                showToast('Transforming image...', 'info');
+                
+                const response = await fetch('/api/img2img', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showGeneratedImage(result);
+                    updateCreditsDisplay(result.remaining_credits);
+                    showToast('Image transformation completed!', 'success');
+                } else {
+                    showToast(result.error || 'Transformation failed', 'error');
+                }
+            } catch (error) {
+                showToast('Network error. Please try again.', 'error');
+            }
         }
 
         function showImageTools() {
@@ -816,11 +958,81 @@
             
             // Show AI tools section
             document.getElementById('ai-tools-section').classList.remove('hidden');
+            initializeAITools();
         }
 
         function loadWorkspaceImages() {
-            // Future implementation: Load user's generated images
-            console.log('Loading workspace images...');
+            const gallery = document.getElementById('workspace-gallery');
+            const userFilter = document.getElementById('user-filter');
+            
+            // Sample workspace data - replace with actual API call
+            const workspaceImages = [
+                {
+                    id: 1,
+                    url: '/static/sample1.jpg',
+                    prompt: 'A majestic dragon in the sky',
+                    userId: 'user123',
+                    userName: 'John Doe',
+                    timestamp: '2025-08-14T10:30:00Z',
+                    type: 'text-to-image'
+                },
+                {
+                    id: 2,
+                    url: '/static/sample2.jpg',
+                    prompt: 'Futuristic city landscape',
+                    userId: 'user456',
+                    userName: 'Jane Smith',
+                    timestamp: '2025-08-14T09:15:00Z',
+                    type: 'img2img'
+                }
+            ];
+
+            function renderWorkspace(images) {
+                if (images.length === 0) {
+                    gallery.innerHTML = `
+                        <div class="text-center py-12 col-span-full">
+                            <i data-feather="image" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
+                            <p class="text-gray-500">No images found for the selected filter.</p>
+                        </div>
+                    `;
+                    feather.replace();
+                    return;
+                }
+
+                gallery.innerHTML = images.map(img => `
+                    <div class="bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                        <div class="aspect-square overflow-hidden bg-gray-100">
+                            <img src="${img.url}" alt="${img.prompt}" class="w-full h-full object-cover" onerror="this.src='data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"400\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"%23f3f4f6\"/><text x=\"200\" y=\"200\" text-anchor=\"middle\" dy=\"0.3em\" font-family=\"Arial\" font-size=\"14\" fill=\"%23777\">Generated Image</text></svg>'">
+                        </div>
+                        <div class="p-4">
+                            <p class="text-sm text-gray-900 font-medium mb-1 truncate">${img.prompt}</p>
+                            <p class="text-xs text-gray-500 mb-2">by ${img.userName}</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-gray-400">${new Date(img.timestamp).toLocaleDateString()}</span>
+                                <span class="text-xs bg-${img.type === 'text-to-image' ? 'purple' : 'orange'}-100 text-${img.type === 'text-to-image' ? 'purple' : 'orange'}-700 px-2 py-1 rounded">${img.type}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                feather.replace();
+            }
+
+            // Initial render
+            renderWorkspace(workspaceImages);
+
+            // Filter functionality
+            userFilter.addEventListener('change', function() {
+                const filterValue = this.value;
+                let filteredImages = workspaceImages;
+
+                if (filterValue === 'current') {
+                    // Filter to current user only - get from session/auth
+                    const currentUserId = 'user123'; // This should come from actual auth
+                    filteredImages = workspaceImages.filter(img => img.userId === currentUserId);
+                }
+
+                renderWorkspace(filteredImages);
+            });
         }
 
         // Global function to load base image for composition
@@ -841,6 +1053,141 @@
             } else {
                 showToast('Composer not ready. Please try again.', 'error');
             }
+        }
+
+        function initializeAITools() {
+            const aiImageInput = document.getElementById('ai-image-input');
+            const aiUploadArea = document.getElementById('ai-upload-area');
+            const aiUploadContent = document.getElementById('ai-upload-content');
+            const aiUploadedPreview = document.getElementById('ai-uploaded-preview');
+            const aiPreviewImage = document.getElementById('ai-preview-image');
+            const aiPreviewName = document.getElementById('ai-preview-name');
+            const aiToolsGrid = document.getElementById('ai-tools-grid');
+            
+            if (!aiImageInput) return;
+
+            // Handle file upload
+            aiUploadArea.addEventListener('click', () => aiImageInput.click());
+            aiImageInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        aiPreviewImage.src = e.target.result;
+                        aiPreviewName.textContent = file.name;
+                        aiUploadContent.classList.add('hidden');
+                        aiUploadedPreview.classList.remove('hidden');
+                        
+                        // Enable tools
+                        aiToolsGrid.classList.remove('opacity-50', 'pointer-events-none');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Change image button
+            document.getElementById('ai-change-image').addEventListener('click', (e) => {
+                e.stopPropagation();
+                aiImageInput.click();
+            });
+
+            // Tool card click handlers
+            document.querySelectorAll('.ai-tool-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const tool = this.dataset.tool;
+                    processAITool(tool);
+                });
+            });
+        }
+
+        async function processAITool(tool) {
+            const fileInput = document.getElementById('ai-image-input');
+            if (!fileInput.files[0]) {
+                showToast('Please upload an image first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+
+            let endpoint = '';
+            let successMessage = '';
+
+            switch(tool) {
+                case 'remove-bg':
+                    endpoint = '/api/remove-bg';
+                    successMessage = 'Background removed successfully!';
+                    break;
+                case 'upscale':
+                    endpoint = '/api/upscale';
+                    formData.append('scale', '2');
+                    successMessage = 'Image upscaled successfully!';
+                    break;
+                case 'face-restore':
+                    endpoint = '/api/face-restore';
+                    successMessage = 'Face restored successfully!';
+                    break;
+                case 'convert-format':
+                    endpoint = '/api/convert-format';
+                    formData.append('format', 'png');
+                    successMessage = 'Format converted successfully!';
+                    break;
+                case 'inpaint':
+                    showToast('Inpainting feature coming soon!', 'info');
+                    return;
+                default:
+                    showToast('Tool not implemented yet', 'error');
+                    return;
+            }
+
+            try {
+                showToast(`Processing with ${tool.replace('-', ' ')}...`, 'info');
+                
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showAIResult(result, tool);
+                    if (result.remaining_credits !== undefined) {
+                        updateCreditsDisplay(result.remaining_credits);
+                    }
+                    showToast(successMessage, 'success');
+                } else {
+                    showToast(result.error || 'Processing failed', 'error');
+                }
+            } catch (error) {
+                showToast('Network error. Please try again.', 'error');
+            }
+        }
+
+        function showAIResult(result, tool) {
+            const resultsArea = document.getElementById('ai-results');
+            const resultsGrid = document.getElementById('ai-results-grid');
+            
+            resultsArea.classList.remove('hidden');
+            
+            const resultCard = document.createElement('div');
+            resultCard.className = 'bg-white border border-gray-200 rounded-lg overflow-hidden';
+            resultCard.innerHTML = `
+                <img src="${result.image_url}" alt="Processed image" class="w-full h-48 object-cover">
+                <div class="p-4">
+                    <h5 class="font-semibold text-gray-900 mb-2">${tool.charAt(0).toUpperCase() + tool.slice(1).replace('-', ' ')} Result</h5>
+                    <div class="flex space-x-2">
+                        <a href="${result.image_url}" download class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm py-2 px-3 rounded-lg text-center transition-colors">
+                            Download
+                        </a>
+                        <button onclick="loadBaseImageForComposition('${result.image_url}')" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm py-2 px-3 rounded-lg transition-colors">
+                            Add Author Photo
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            resultsGrid.appendChild(resultCard);
         }
 
         function initializeApp() {
