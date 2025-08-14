@@ -1811,5 +1811,43 @@ def get_storage_stats():
         logging.error(f"Error getting storage stats: {str(e)}")
         return jsonify({'error': 'Failed to get storage stats'}), 500
 
+@app.route('/api/user-images')
+def get_user_images():
+    """Get user's generated images for workspace"""
+    try:
+        user_data = session.get('user_data')
+        
+        if not user_data:
+            # Return demo images for unauthenticated users
+            demo_images = []
+            return jsonify({'images': demo_images}), 200
+            
+        # Get images from storage service
+        try:
+            result = storage_service.get_user_generations(user_data['user_id'])
+            
+            if result['success'] and result['generations']:
+                # Convert storage format to frontend format
+                images = []
+                for gen in result['generations']:
+                    images.append({
+                        'url': gen.get('url', ''),
+                        'prompt': gen.get('prompt', 'Generated image'),
+                        'created_at': gen.get('created_at', ''),
+                        'id': gen.get('id', '')
+                    })
+                
+                return jsonify({'images': images}), 200
+            else:
+                return jsonify({'images': []}), 200
+                
+        except Exception as e:
+            logging.error(f"Error fetching user images from storage: {str(e)}")
+            return jsonify({'images': []}), 200
+        
+    except Exception as e:
+        logging.error(f"Error getting user images: {str(e)}")
+        return jsonify({'images': []}), 200
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
