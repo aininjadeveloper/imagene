@@ -442,6 +442,12 @@ class ImageGeneApp {
                             image_id: image.id
                         }
                     }));
+                    
+                    // Show canvas composer section automatically
+                    const canvasSection = document.getElementById('canvas-composer-section');
+                    if (canvasSection) {
+                        canvasSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
                 }, 100);
             }
         });

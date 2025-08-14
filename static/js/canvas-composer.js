@@ -100,7 +100,12 @@ class CanvasComposer {
     updatePreview(suffix) {
         if (!this.authorPhoto) return;
 
-        const canvas = document.getElementById(`overlay-preview-canvas${suffix}`);
+        // Try to find the main composition canvas first
+        let canvas = document.getElementById('composition-canvas');
+        if (!canvas) {
+            canvas = document.getElementById(`overlay-preview-canvas${suffix}`);
+        }
+        
         const placeholder = document.getElementById(`preview-placeholder${suffix}`);
         
         if (!canvas) return;
@@ -110,6 +115,19 @@ class CanvasComposer {
         if (placeholder) placeholder.style.display = 'none';
 
         const ctx = canvas.getContext('2d');
+        
+        // Set canvas size properly if we have generated image
+        if (this.generatedImage) {
+            const displayWidth = Math.min(500, this.generatedImage.width);
+            const displayHeight = (displayWidth / this.generatedImage.width) * this.generatedImage.height;
+            
+            canvas.width = displayWidth;
+            canvas.height = displayHeight;
+        } else {
+            // Default size for preview
+            canvas.width = 400;
+            canvas.height = 400;
+        }
         
         // Create a sample background if no generated image exists
         if (!this.generatedImage) {
@@ -127,7 +145,7 @@ class CanvasComposer {
             ctx.drawImage(this.generatedImage, 0, 0, canvas.width, canvas.height);
         }
 
-        // Apply author photo overlay
+        // Apply author photo overlay with current settings
         this.drawOverlay(ctx, canvas);
     }
 
@@ -207,12 +225,29 @@ class CanvasComposer {
             this.generatedImage = img;
             this.updatePreview(suffix);
             
-            // Show apply button if author photo is uploaded
+            // Automatically show author photo overlay controls if photo is uploaded
             if (this.authorPhoto) {
                 const applyBtn = document.getElementById(`apply-overlay-btn${suffix}`);
                 if (applyBtn) {
                     applyBtn.style.display = 'block';
                 }
+                
+                // Show overlay controls automatically
+                const overlaySection = document.getElementById('author-overlay-section');
+                const overlayControls = document.getElementById('composition-controls');
+                if (overlaySection) overlaySection.classList.remove('hidden');
+                if (overlayControls) overlayControls.classList.remove('hidden');
+            }
+            
+            // Show the canvas preview area and trigger update
+            const canvasArea = document.getElementById('canvas-area');
+            const exportOptions = document.getElementById('export-options');
+            if (canvasArea && this.authorPhoto) {
+                canvasArea.classList.remove('hidden');
+                if (exportOptions) exportOptions.classList.remove('hidden');
+                
+                // Auto-update the canvas preview
+                setTimeout(() => this.updatePreview(suffix), 200);
             }
         };
         img.src = imageUrl;
@@ -295,13 +330,18 @@ document.addEventListener('DOMContentLoaded', () => {
 function hookIntoExistingImageGeneration() {
     // Wait for main.js to load and then hook into image generation
     const checkForImageGeneration = setInterval(() => {
-        // Check if there's a generated image in the results
-        const resultImages = document.querySelectorAll('.generated-image, #image-result img, .image-result img');
+        // Check if there's a generated image in the results gallery
+        const resultImages = document.querySelectorAll('#gallery-grid img, .generated-image, #image-result img, .image-result img');
         if (resultImages.length > 0) {
             const latestImage = resultImages[resultImages.length - 1];
             if (latestImage && latestImage.src && window.canvasComposer) {
                 const suffix = document.getElementById('image-to-image-form').style.display !== 'none' ? '-img2img' : '';
                 window.canvasComposer.setGeneratedImage(latestImage.src, suffix);
+                
+                // Show notification that image is ready for overlay
+                if (window.canvasComposer.authorPhoto) {
+                    window.canvasComposer.showNotification('Generated image ready for author photo overlay!', 'success');
+                }
             }
         }
     }, 1000);
@@ -311,6 +351,11 @@ function hookIntoExistingImageGeneration() {
         if (event.detail && event.detail.image_url && window.canvasComposer) {
             const suffix = document.getElementById('image-to-image-form').style.display !== 'none' ? '-img2img' : '';
             window.canvasComposer.setGeneratedImage(event.detail.image_url, suffix);
+            
+            // Automatically show canvas composer if author photo is ready
+            if (window.canvasComposer.authorPhoto) {
+                window.canvasComposer.showNotification('Author photo overlay ready to apply!', 'success');
+            }
         }
     });
 }
