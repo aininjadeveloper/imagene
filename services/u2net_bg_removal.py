@@ -129,6 +129,20 @@ class U2NetBGRemoval:
         # Apply additional smoothing for ultra-smooth edges
         mask_final = gaussian_filter(mask_soft, sigma=1.5)
         
+        # Apply feathering for even smoother edges
+        from scipy.ndimage import binary_erosion, binary_dilation
+        try:
+            # Create a feathered edge effect
+            eroded = binary_erosion(mask_final > 0.5, iterations=2)
+            dilated = binary_dilation(mask_final > 0.5, iterations=2)
+            edge_zone = dilated.astype(float) - eroded.astype(float)
+            
+            # Apply gradient to edge zone
+            feathered_mask = eroded.astype(float) + edge_zone * mask_final
+            mask_final = gaussian_filter(feathered_mask, sigma=1.0)
+        except:
+            pass  # Fall back to basic smoothing if morphology fails
+        
         # Resize to original size with smooth interpolation
         mask_resized = transform.resize(mask_final, original_size, 
                                       anti_aliasing=True, preserve_range=True)
