@@ -1222,8 +1222,20 @@ def api_remove_background():
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Remove background using dual-provider system
-        result_bytes, provider_info = do_remove_bg(img_bytes)
+        # Try background removal using local U2Net first, then fallback to external providers
+        try:
+            from services.u2net_bg_removal import u2net_remove_background
+            result_bytes = u2net_remove_background(img_bytes)
+            provider_info = {
+                'provider_used': 'u2net_local',
+                'model_or_space': 'U2Net Local Model',
+                'fallback_used': False
+            }
+            logging.info("Successfully used local U2Net for background removal")
+        except Exception as e:
+            logging.warning(f"Local U2Net failed, falling back to external providers: {e}")
+            result_bytes, provider_info = do_remove_bg(img_bytes)
+            provider_info['fallback_used'] = True
         
         # Validate transparency
         if not png_has_transparency(result_bytes):
