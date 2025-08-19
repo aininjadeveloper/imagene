@@ -60,7 +60,7 @@
                     
                     <div class="flex items-center space-x-2">
                         <span class="text-sm text-gray-600 dark:text-gray-400">Credits:</span>
-                        <span id="credits-count" class="bg-sukusuku-100 dark:bg-sukusuku-900/20 text-sukusuku-800 dark:text-sukusuku-300 px-2 py-1 rounded-full text-sm font-medium">{{ user.credits or 0 }}</span>
+                        <span id="credits-count" class="credits-display px-2 py-1 rounded-full text-sm font-medium text-white">{{ user.credits or 0 }}</span>
                     </div>
                     
                     <!-- User Menu -->
@@ -84,7 +84,7 @@
                             <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">My Workspace</a>
                             <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Penora Writer</a>
                             <div class="border-t border-gray-200 dark:border-gray-700"></div>
-                            <a href="/test_auth" class="block px-4 py-2 text-sm text-sukusuku-600 dark:text-sukusuku-400 hover:bg-gray-50 dark:hover:bg-gray-700">Switch Account</a>
+                            <a href="/test_auth" class="block px-4 py-2 text-sm link-brand hover:bg-gray-50 dark:hover:bg-gray-700">Switch Account</a>
                         </div>
                     </div>
                 </div>
@@ -104,8 +104,8 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-sukusuku-100 dark:bg-sukusuku-900/20 rounded-lg flex items-center justify-center">
-                        <i data-feather="image" class="w-6 h-6 text-sukusuku-600 dark:text-sukusuku-400"></i>
+                    <div class="w-12 h-12 bg-surface border-app border rounded-lg flex items-center justify-center">
+                        <i data-feather="image" class="w-6 h-6 link-brand"></i>
                     </div>
                     <div class="ml-4">
                         <p class="text-2xl font-bold text-gray-900 dark:text-white font-inter" id="total-images">{{ generations|length }}</p>
