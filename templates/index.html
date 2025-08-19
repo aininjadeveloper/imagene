@@ -1,13 +1,279 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ImageGene - AI Image Generator</title>
+{% extends "base.html" %}
+
+{% block title %}ImageGene - AI Image Generator{% endblock %}
+
+{% block head %}
+    <!-- ImageGene specific styles -->
+    <style>
+        .old-layout-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .generation-section {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+        }
+        
+        .dark .generation-section {
+            background: #1f2937;
+            border-color: #374151;
+        }
+        
+        .generation-toggle {
+            color: #6b7280;
+            background: transparent;
+        }
+        
+        .generation-toggle.active {
+            color: white;
+            background: #ef4444;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .generation-toggle {
+            color: #d1d5db;
+        }
+        
+        .dark .generation-toggle.active {
+            color: white;
+            background: #ef4444;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="old-layout-container">
+    <!-- Main Generator Section -->
+    <div class="generation-section">
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-8 text-center">
+            Generate Your AI Image
+        </h1>
+        
+        <!-- Generation Type Toggle -->
+        <div class="flex items-center justify-center mb-8">
+            <div class="bg-gray-100 dark:bg-gray-700 p-1 rounded-lg flex">
+                <button id="text-to-image-btn" class="generation-toggle active px-6 py-3 text-sm font-medium rounded-md transition-colors">
+                    <i data-feather="type" class="w-4 h-4 inline mr-2"></i>
+                    Text to Image
+                </button>
+                <button id="image-to-image-btn" class="generation-toggle px-6 py-3 text-sm font-medium rounded-md transition-colors">
+                    <i data-feather="image" class="w-4 h-4 inline mr-2"></i>
+                    Image to Image
+                </button>
+            </div>
+        </div>
+
+        <!-- Text to Image Form -->
+        <div id="text-to-image-form" class="generation-form">
+            <form id="generate-form" class="space-y-6">
+                <div>
+                    <label for="prompt" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                        <i data-feather="edit-3" class="w-4 h-4 inline mr-2"></i>
+                        Describe your image
+                    </label>
+                    <textarea 
+                        id="prompt" 
+                        name="prompt" 
+                        rows="4" 
+                        placeholder="A serene landscape with mountains and a lake at sunset..."
+                        class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white resize-none"
+                        maxlength="500"></textarea>
+                    <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-2">
+                        <span>Be specific and descriptive for best results</span>
+                        <span id="char-count">0/500</span>
+                    </div>
+                </div>
+                
+                <!-- Advanced Options -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="creative-type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Creative Type
+                        </label>
+                        <select id="creative-type" name="creative_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                            <option value="general">General</option>
+                            <option value="poster">Poster Design</option>
+                            <option value="thumbnail">Thumbnail</option>
+                            <option value="concept-art">Concept Art</option>
+                            <option value="character">Character Design</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="aspect-ratio" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Aspect Ratio
+                        </label>
+                        <select id="aspect-ratio" name="aspect_ratio" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                            <option value="1:1">1:1 (Square)</option>
+                            <option value="16:9">16:9 (Landscape)</option>
+                            <option value="9:16">9:16 (Portrait)</option>
+                            <option value="3:2">3:2 (Photo)</option>
+                            <option value="4:3">4:3 (Standard)</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="quality" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Quality
+                        </label>
+                        <select id="quality" name="quality" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                            <option value="standard">Standard</option>
+                            <option value="high">High Quality</option>
+                            <option value="ultra">Ultra Quality</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="text-center pt-4">
+                    <button type="submit" id="generate-btn" class="bg-red-500 hover:bg-red-600 text-white font-semibold px-8 py-3 rounded-lg text-lg transition-all hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-feather="zap" class="w-5 h-5 inline mr-2"></i>
+                        Generate Image
+                    </button>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
+                        Cost: 3 credits per generation
+                    </p>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Image to Image Form -->
+        <div id="image-to-image-form" class="generation-form hidden">
+            <form id="img2img-form" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                        <i data-feather="upload" class="w-4 h-4 inline mr-2"></i>
+                        Upload Source Image
+                    </label>
+                    <div id="image-upload" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center hover:border-red-400 transition-colors cursor-pointer">
+                        <i data-feather="image" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                        <p class="text-gray-600 dark:text-gray-400 mb-2">Click to upload or drag and drop</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">PNG, JPG, WebP up to 10MB</p>
+                        <input type="file" id="source-image" accept="image/*" class="hidden">
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="img2img-prompt" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                        <i data-feather="edit-3" class="w-4 h-4 inline mr-2"></i>
+                        Transformation prompt
+                    </label>
+                    <textarea 
+                        id="img2img-prompt" 
+                        name="prompt" 
+                        rows="3" 
+                        placeholder="Transform this image to..."
+                        class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white resize-none"
+                        maxlength="500"></textarea>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="text-center pt-4">
+                    <button type="submit" id="img2img-btn" class="bg-red-500 hover:bg-red-600 text-white font-semibold px-8 py-3 rounded-lg text-lg transition-all hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-feather="zap" class="w-5 h-5 inline mr-2"></i>
+                        Transform Image
+                    </button>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
+                        Cost: 4 credits per transformation
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
+    <!-- Results Area -->
+    <div id="results-container" class="generation-section hidden">
+        <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Generated Image</h2>
+        <div id="results-grid" class="grid grid-cols-1 gap-6">
+            <!-- Results will appear here -->
+        </div>
+    </div>
+    
+    <!-- Processing Status -->
+    <div id="processing-status" class="generation-section text-center hidden">
+        <div class="inline-flex items-center px-6 py-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+            <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-red-600 mr-3"></div>
+            <span class="text-red-700 dark:text-red-300 font-medium" id="processing-text">Generating your image...</span>
+        </div>
+    </div>
+</div>
+
+<!-- AI Tools Section -->
+<div class="old-layout-container">
+    <div class="generation-section">
+        <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+            <i data-feather="zap" class="w-5 h-5 inline mr-2 text-red-500"></i>
+            AI Image Tools
+        </h2>
+        
+        <!-- AI Tools Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Remove Background -->
+            <div class="ai-tool-card bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all hover:border-red-400" data-tool="remove-bg">
+                <div class="flex items-center mb-3">
+                    <div class="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="scissors" class="w-5 h-5 text-green-600 dark:text-green-400"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-900 dark:text-white">Remove BG</h4>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">2 credits</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-300">Automatically remove background with AI precision</p>
+            </div>
+
+            <!-- AI Upscale -->
+            <div class="ai-tool-card bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all hover:border-red-400" data-tool="upscale">
+                <div class="flex items-center mb-3">
+                    <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="maximize" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-900 dark:text-white">AI Upscale</h4>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">3 credits</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-300">Enhance and upscale images up to 4x resolution</p>
+            </div>
+
+            <!-- Face Restore -->
+            <div class="ai-tool-card bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all hover:border-red-400" data-tool="face-restore">
+                <div class="flex items-center mb-3">
+                    <div class="w-10 h-10 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="user" class="w-5 h-5 text-yellow-600 dark:text-yellow-400"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-900 dark:text-white">Face Restore</h4>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">2 credits</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-300">Enhance and restore faces in photos</p>
+            </div>
+
+            <!-- Transform Image -->
+            <div class="ai-tool-card bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all hover:border-red-400" data-tool="transform">
+                <div class="flex items-center mb-3">
+                    <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="image" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-900 dark:text-white">Transform</h4>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">4 credits</p>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-300">Transform images with AI using text prompts</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript -->
         tailwind.config = {
             theme: {
                 extend: {
@@ -168,78 +434,181 @@
 
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Welcome Section -->
-        <div class="text-center mb-12">
-            <h2 class="text-4xl font-bold text-gray-900 mb-4">
-                Create Amazing Images with AI
-            </h2>
-            <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-                Generate stunning visuals for your projects using advanced AI technology. 
-                Perfect for posters, thumbnails, concept art, and creative storytelling.
-            </p>
-        </div>
 
-        <!-- Generation Type Selection -->
-        <div id="type-selection" class="feature-card rounded-2xl shadow-lg p-8 mb-8">
-            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center">Choose Generation Type</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Text to Image -->
-                <div id="text-to-image-card" class="generation-type-card feature-card border-2 border-blue-200 dark:border-blue-600 rounded-xl p-6 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 dark:hover:border-blue-500" data-type="text-to-image">
-                    <div class="flex items-center mb-4">
-                        <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center mr-4">
-                            <i data-feather="type" class="w-6 h-6 text-white"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Text to Image</h3>
-                            <p class="text-sm text-gray-600 dark:text-gray-300">Generate images from descriptions</p>
-                        </div>
-                    </div>
-                    <p class="text-gray-700 dark:text-gray-300">Create stunning visuals by describing what you want to see. Perfect for concept art, illustrations, and creative projects.</p>
-                </div>
 
-                <!-- Image to Image -->
-                <div id="image-to-image-card" class="generation-type-card feature-card border-2 border-gray-200 dark:border-gray-600 rounded-xl p-6 cursor-pointer transition-all hover:shadow-md hover:border-green-300 dark:hover:border-green-500" data-type="image-to-image">
-                    <div class="flex items-center mb-4">
-                        <div class="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center mr-4">
-                            <i data-feather="image" class="w-6 h-6 text-white"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Image to Image</h3>
-                            <p class="text-sm text-gray-600 dark:text-gray-300">Transform existing images</p>
-                        </div>
-                    </div>
-                    <p class="text-gray-700 dark:text-gray-300">Upload an image and transform it with AI. Modify styles, add elements, or completely reimagine your visuals.</p>
+        <!-- Generator Container -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 mb-8 border border-gray-200 dark:border-gray-700">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-inter">Generate Your Image</h2>
+            
+            <!-- Generation Type Toggle -->
+            <div class="flex items-center justify-center mb-6">
+                <div class="bg-gray-100 dark:bg-gray-700 p-1 rounded-lg flex">
+                    <button id="text-to-image-btn" class="generation-toggle active px-4 py-2 text-sm font-medium rounded-md transition-colors">
+                        <i data-feather="type" class="w-4 h-4 inline mr-2"></i>
+                        Text to Image
+                    </button>
+                    <button id="image-to-image-btn" class="generation-toggle px-4 py-2 text-sm font-medium rounded-md transition-colors">
+                        <i data-feather="image" class="w-4 h-4 inline mr-2"></i>
+                        Image to Image
+                    </button>
                 </div>
             </div>
-        </div>
 
-        <!-- Text to Image Form -->
-        <div id="text-to-image-form" class="feature-card rounded-2xl shadow-lg p-8 mb-8 hidden">
-            <div class="flex items-center justify-between mb-6">
-                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Text to Image Generation</h2>
-                <button type="button" id="back-to-selection" class="text-blue-600 hover:text-blue-700 font-medium flex items-center">
-                    <i data-feather="arrow-left" class="w-4 h-4 mr-1"></i>
-                    Change Type
-                </button>
-            </div>
-            <form id="generation-form" class="space-y-6">
-                <!-- Prompt Input -->
-                <div>
-                    <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">
-                        Describe your image
-                    </label>
-                    <textarea 
-                        id="prompt" 
-                        name="prompt" 
-                        rows="3" 
-                        required
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
-                        placeholder="A majestic dragon soaring through a cloudy sky at sunset..."
-                        maxlength="500"></textarea>
-                    <div class="flex justify-between items-center mt-2">
-                        <div class="text-xs text-gray-500">
-                            <span id="char-count">0</span>/500 characters
+            <!-- Text to Image Form -->
+            <div id="text-to-image-form" class="generation-form">
+                <form id="generate-form" class="space-y-6">
+                    <div>
+                        <label for="prompt" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <i data-feather="edit-3" class="w-4 h-4 inline mr-1"></i>
+                            Describe your image
+                        </label>
+                        <textarea id="prompt" name="prompt" rows="4" 
+                                placeholder="A serene landscape with mountains and a lake at sunset..."
+                                class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white resize-none"
+                                maxlength="500"></textarea>
+                        <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            <span>Be specific and descriptive for best results</span>
+                            <span id="char-count">0/500</span>
                         </div>
+                    </div>
+                    
+                    <!-- Advanced Options -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="creative-type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Creative Type
+                            </label>
+                            <select id="creative-type" name="creative_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                                <option value="general">General</option>
+                                <option value="poster">Poster Design</option>
+                                <option value="thumbnail">Thumbnail</option>
+                                <option value="concept-art">Concept Art</option>
+                                <option value="character">Character Design</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="aspect-ratio" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Aspect Ratio
+                            </label>
+                            <select id="aspect-ratio" name="aspect_ratio" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                                <option value="1:1">1:1 (Square)</option>
+                                <option value="16:9">16:9 (Landscape)</option>
+                                <option value="9:16">9:16 (Portrait)</option>
+                                <option value="3:2">3:2 (Photo)</option>
+                                <option value="4:3">4:3 (Standard)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="quality" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Quality
+                            </label>
+                            <select id="quality" name="quality" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                                <option value="standard">Standard</option>
+                                <option value="high">High Quality</option>
+                                <option value="ultra">Ultra Quality</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Generate Button -->
+                    <div class="text-center">
+                        <button type="submit" id="generate-btn" class="btn-red px-8 py-3 rounded-lg font-medium text-lg transition-all hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-feather="zap" class="w-5 h-5 inline mr-2"></i>
+                            Generate Image
+                        </button>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                            Cost: 3 credits per generation
+                        </p>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Image to Image Form -->
+            <div id="image-to-image-form" class="generation-form hidden">
+                <form id="img2img-form" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <i data-feather="upload" class="w-4 h-4 inline mr-1"></i>
+                            Upload Source Image
+                        </label>
+                        <div id="image-upload" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-8 text-center hover:border-red-400 transition-colors cursor-pointer">
+                            <i data-feather="image" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                            <p class="text-gray-600 dark:text-gray-400 mb-2">Click to upload or drag and drop</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">PNG, JPG, WebP up to 10MB</p>
+                            <input type="file" id="source-image" accept="image/*" class="hidden">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="img2img-prompt" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            <i data-feather="edit-3" class="w-4 h-4 inline mr-1"></i>
+                            Transformation prompt
+                        </label>
+                        <textarea id="img2img-prompt" name="prompt" rows="3" 
+                                placeholder="Transform this image to..."
+                                class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white resize-none"
+                                maxlength="500"></textarea>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="strength" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Transformation Strength
+                            </label>
+                            <select id="strength" name="strength" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                                <option value="0.3">Low (30%)</option>
+                                <option value="0.5">Medium (50%)</option>
+                                <option value="0.7" selected>High (70%)</option>
+                                <option value="0.9">Maximum (90%)</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label for="img2img-quality" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Quality
+                            </label>
+                            <select id="img2img-quality" name="quality" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent dark:bg-gray-700 dark:text-white">
+                                <option value="standard">Standard</option>
+                                <option value="high">High Quality</option>
+                                <option value="ultra">Ultra Quality</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Generate Button -->
+                    <div class="text-center">
+                        <button type="submit" id="img2img-btn" class="btn-red px-8 py-3 rounded-lg font-medium text-lg transition-all hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-feather="zap" class="w-5 h-5 inline mr-2"></i>
+                            Transform Image
+                        </button>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                            Cost: 4 credits per transformation
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Results Area -->
+        <div id="results-container" class="hidden bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 mb-8 border border-gray-200 dark:border-gray-700">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Generated Image</h2>
+            <div id="results-grid" class="grid grid-cols-1 gap-6">
+                <!-- Results will appear here -->
+            </div>
+        </div>
+        
+        <!-- Processing Status -->
+        <div id="processing-status" class="hidden bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 text-center border border-gray-200 dark:border-gray-700">
+            <div class="inline-flex items-center px-6 py-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-red-600 mr-3"></div>
+                <span class="text-red-700 dark:text-red-300 font-medium" id="processing-text">Generating your image...</span>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Footer -->
                         <button type="button" id="example-prompts-btn" class="text-xs text-primary-600 hover:text-primary-700">
                             Try example prompts
                         </button>
