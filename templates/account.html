@@ -9,15 +9,11 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
-                    colors: {
-                        primary: {
-                            50: '#fef2f2',
-                            500: '#ef4444',
-                            600: '#dc2626',
-                            700: '#b91c1c'
-                        }
+                    fontFamily: {
+                        'inter': ['Inter', 'system-ui', 'sans-serif']
                     }
                 }
             }
@@ -48,10 +44,10 @@
                 
                 <!-- User Info -->
                 <div class="flex items-center space-x-3">
-                    <div class="flex items-center space-x-2 bg-gradient-to-r from-primary-50 to-purple-50 px-3 py-2 rounded-lg">
-                        <i data-feather="zap" class="w-4 h-4 text-primary-600"></i>
-                        <span class="text-sm font-medium text-primary-700">{{ user.credits }}</span>
-                        <span class="text-xs text-primary-600">credits</span>
+                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
+                        <span class="text-sm font-medium text-white">{{ user.credits }}</span>
+                        <span class="text-xs text-white">credits</span>
                     </div>
                 </div>
             </div>
@@ -61,10 +57,10 @@
     <!-- Main Content -->
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Account Header -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-8">
+        <div class="feature-card rounded-xl shadow-sm p-8 mb-8">
             <div class="flex items-center justify-between mb-6">
-                <h1 class="text-3xl font-bold text-gray-900">Account Info</h1>
-                <a href="/pricing" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                <h1 class="text-3xl font-bold text-app">Account Info</h1>
+                <a href="/pricing" class="btn-brand px-6 py-2 rounded-lg font-medium transition-colors">
                     Top Up Credits
                 </a>
             </div>
@@ -104,9 +100,9 @@
 
         <!-- Quick Actions -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <a href="/" class="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-md transition-shadow">
+            <a href="/" class="feature-card rounded-xl p-6 hover:shadow-md transition-shadow">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center mr-4">
+                    <div class="w-12 h-12 bg-rose-100 dark:bg-rose-900/20 rounded-lg flex items-center justify-center mr-4">
                         <i data-feather="image" class="w-6 h-6 text-primary-600"></i>
                     </div>
                     <div>
@@ -116,50 +112,50 @@
                 </div>
             </a>
             
-            <a href="/gallery" class="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-md transition-shadow">
+            <a href="/gallery" class="feature-card rounded-xl p-6 hover:shadow-md transition-shadow">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                    <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center mr-4">
                         <i data-feather="folder" class="w-6 h-6 text-purple-600"></i>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-gray-900">Gallery</h3>
-                        <p class="text-sm text-gray-500">View your images</p>
+                        <h3 class="font-semibold text-app">Gallery</h3>
+                        <p class="text-sm text-muted">View your images</p>
                     </div>
                 </div>
             </a>
             
-            <a href="/pricing" class="bg-white rounded-xl p-6 border border-gray-200 hover:shadow-md transition-shadow">
+            <a href="/pricing" class="feature-card rounded-xl p-6 hover:shadow-md transition-shadow">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                    <div class="w-12 h-12 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-4">
                         <i data-feather="credit-card" class="w-6 h-6 text-green-600"></i>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-gray-900">Buy Credits</h3>
-                        <p class="text-sm text-gray-500">Add more credits</p>
+                        <h3 class="font-semibold text-app">Buy Credits</h3>
+                        <p class="text-sm text-muted">Add more credits</p>
                     </div>
                 </div>
             </a>
             
-            <div class="bg-white rounded-xl p-6 border border-gray-200">
+            <div class="feature-card rounded-xl p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                    <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-4">
                         <i data-feather="hard-drive" class="w-6 h-6 text-blue-600"></i>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-gray-900">Storage</h3>
-                        <p class="text-sm text-gray-500" id="storageStats">Loading...</p>
+                        <h3 class="font-semibold text-app">Storage</h3>
+                        <p class="text-sm text-muted" id="storageStats">Loading...</p>
                     </div>
                 </div>
             </div>
             
-            <div class="bg-white rounded-xl p-6 border border-gray-200">
+            <div class="feature-card rounded-xl p-6">
                 <div class="flex items-center">
-                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                    <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center mr-4">
                         <i data-feather="folder" class="w-6 h-6 text-purple-600"></i>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-gray-900">Images</h3>
-                        <p class="text-sm text-gray-500">Generated images</p>
+                        <h3 class="font-semibold text-app">Images</h3>
+                        <p class="text-sm text-muted">Generated images</p>
                     </div>
                 </div>
             </div>
@@ -214,8 +210,8 @@
             <div class="text-center py-8">
                 <i data-feather="credit-card" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
                 <h3 class="text-lg font-medium text-gray-900 mb-2">No transactions yet</h3>
-                <p class="text-gray-500 mb-4">Your transaction history will appear here</p>
-                <a href="/pricing" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                <p class="text-muted mb-4">Your transaction history will appear here</p>
+                <a href="/pricing" class="btn-brand px-6 py-2 rounded-lg font-medium transition-colors">
                     Buy Your First Credits
                 </a>
             </div>
@@ -223,7 +219,7 @@
         </div>
 
         <!-- Recent Generations -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mt-8">
+        <div class="feature-card rounded-xl shadow-sm p-8 mt-8">
             <h2 class="text-2xl font-bold text-gray-900 mb-6">Recent Generations</h2>
             
             <div class="text-center py-8">

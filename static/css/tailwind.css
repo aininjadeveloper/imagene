@@ -6,7 +6,7 @@
     height: 20px;
     width: 20px;
     border-radius: 50%;
-    background: #dc2626;
+    background: #E11D48;
     cursor: pointer;
     border: 2px solid white;
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
@@ -16,7 +16,7 @@
     height: 20px;
     width: 20px;
     border-radius: 50%;
-    background: #dc2626;
+    background: #E11D48;
     cursor: pointer;
     border: 2px solid white;
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
@@ -45,7 +45,7 @@
 
 /* Style option selection */
 .style-option input:checked + div {
-    border-color: #dc2626 !important;
+    border-color: #E11D48 !important;
     background-color: #fef2f2 !important;
 }
 

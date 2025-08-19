@@ -6,6 +6,7 @@
     <title>Gallery - ImageGene</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
     <style>
         .gallery-grid {
             display: grid;
@@ -24,18 +25,18 @@
         }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-app text-app min-h-screen">
     <!-- Header -->
-    <header class="bg-white shadow-sm border-b border-gray-200">
+    <header class="penora-nav">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
                 <div class="flex items-center">
-                    <div class="w-8 h-8 bg-gradient-to-br from-red-500 to-red-700 rounded-lg flex items-center justify-center mr-3">
+                    <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                         <i data-feather="image" class="w-5 h-5 text-white"></i>
                     </div>
                     <div class="text-xl font-bold">
-                        <span class="text-red-600">Image</span><span class="text-gray-800">Gene</span>
+                        <span class="link-brand">Image</span><span class="text-app">Gene</span>
                     </div>
                 </div>
 

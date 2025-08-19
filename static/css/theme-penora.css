@@ -243,3 +243,23 @@
 .feature-card{background:#0B0B0D!important;border:1px solid var(--border)}
 
 footer{background:#0B0B0D!important;border-top:1px solid var(--border)}
+
+/* Unified feature card styling with accent colors */
+.feature-card {
+  color: var(--text) !important;
+}
+.dark .feature-card {
+  color: var(--dark-text) !important;
+}
+
+/* Gallery cards */
+.generation-card {
+  background: #0B0B0D !important;
+  border: 1px solid var(--border);
+}
+
+/* Pricing cards */
+.pricing-card {
+  background: #0B0B0D !important;
+  border: 1px solid var(--border);
+}
