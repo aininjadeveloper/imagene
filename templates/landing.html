@@ -10,6 +10,9 @@
     <!-- Google Fonts for better typography -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
+    <!-- Penora Theme -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
+    
     <!-- Enhanced theme configuration -->
     <script>
         tailwind.config = {
@@ -51,20 +54,20 @@
         }
     </style>
 </head>
-<body class="bg-gray-50 dark:bg-gray-900 min-h-screen font-sans transition-colors duration-200">
+<body class="bg-app text-app min-h-screen font-sans transition-colors duration-200">
     <!-- Header -->
-    <header class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+    <header class="penora-nav">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
                 <div class="flex items-center">
-                    <div class="w-8 h-8 bg-gradient-to-br from-sukusuku-500 to-sukusuku-700 rounded-lg flex items-center justify-center mr-3">
+                    <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                         <i data-feather="image" class="w-5 h-5 text-white"></i>
                     </div>
-                    <h1 class="text-xl font-bold text-gray-900 dark:text-white font-inter">
-                        <span class="text-sukusuku-600">Image</span><span class="text-gray-800 dark:text-gray-200">Gene</span>
+                    <h1 class="text-xl font-bold text-app font-inter">
+                        <span class="link-brand">Image</span><span class="text-app">Gene</span>
                     </h1>
-                    <span class="ml-2 text-sm text-gray-500 dark:text-gray-400">by sukusuku.ai</span>
+                    <span class="ml-2 text-sm text-muted">by sukusuku.ai</span>
                 </div>
 
                 <!-- User Info -->

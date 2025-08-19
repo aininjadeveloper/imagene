@@ -29,27 +29,28 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
     
     {% block head %}{% endblock %}
 </head>
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-app text-app min-h-screen">
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
     
     <!-- Header -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 backdrop-blur-sm bg-white/90">
+    <header class="penora-nav sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center space-x-4">
                     <div class="flex items-center">
-                        <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center mr-3">
+                        <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h1 class="text-2xl font-bold text-gray-900">
-                            <span class="text-primary-600">Image</span><span class="text-gray-800">Gene</span>
+                        <h1 class="text-2xl font-bold text-app">
+                            <span class="link-brand">Image</span><span class="text-app">Gene</span>
                         </h1>
                     </div>
-                    <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-gradient-to-r from-primary-100 to-purple-100 text-primary-700 rounded-full font-medium">
+                    <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-surface border-app text-muted rounded-full font-medium border">
                         ✨ AI-Powered Image Generator
                     </span>
                 </div>
@@ -58,20 +59,20 @@
                 <div class="flex items-center space-x-3">
                     {% if current_user.is_authenticated %}
                         <!-- Credits Display -->
-                        <div class="flex items-center space-x-2 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 px-3 py-1.5 rounded-full">
-                            <i data-feather="zap" class="w-4 h-4 text-yellow-600"></i>
-                            <span id="credits-display" class="text-sm font-medium text-yellow-800">
+                        <div class="flex items-center space-x-2 credits-display px-3 py-1.5 rounded-full">
+                            <i data-feather="zap" class="w-4 h-4 text-white"></i>
+                            <span id="credits-display" class="text-sm font-medium text-white">
                                 {{ current_user.credits }}
                             </span>
                         </div>
                         
                         <!-- User Menu -->
                         <div class="relative">
-                            <button id="user-menu-button" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                            <button id="user-menu-button" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-surface transition-colors">
                                 {% if current_user.profile_image_url %}
                                     <img src="{{ current_user.profile_image_url }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
                                 {% else %}
-                                    <div class="w-6 h-6 bg-primary-600 text-white rounded-full flex items-center justify-center">
+                                    <div class="w-6 h-6 gradient-brand text-white rounded-full flex items-center justify-center">
                                         <span class="text-xs font-semibold">{{ current_user.get_display_name()[0].upper() }}</span>
                                     </div>
                                 {% endif %}

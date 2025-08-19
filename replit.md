@@ -1,6 +1,6 @@
 # Overview
 
-ImageGene is a simplified Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. The application focuses on ease of use without authentication requirements, allowing anyone to generate images for posters, thumbnails, concept art, and creative projects. It features a clean single-page interface with real-time generation, creative type selection, and professional styling, aiming to match the design quality of the "Penora" app. It also integrates advanced AI editing tools like background removal, upscaling, image-to-image transformation, and inpainting.
+ImageGene is a simplified Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. The application focuses on ease of use without authentication requirements, allowing anyone to generate images for posters, thumbnails, concept art, and creative projects. It features a clean single-page interface with real-time generation, creative type selection, and professional styling, now featuring a cohesive Penora-inspired color scheme with minimalist design principles. It also integrates advanced AI editing tools like background removal, upscaling, image-to-image transformation, and inpainting.
 
 # User Preferences
 
@@ -13,7 +13,7 @@ Design Quality: User wants the application to match the design quality of their 
 - **Frameworks/Libraries**: Vanilla JavaScript and Tailwind CSS for a responsive, modern design. Jinja2 templating is used for dynamic content.
 - **User Interface**: Features a professional header with credit display, user menu, and seamless navigation.
 - **Authentication**: Token-based authentication integrated with `sukusuku.ai`, including automatic redirects for login/logout and real-time user data display.
-- **User Experience**: Includes professional loading states, credit purchase integration, and user profile access. Typography uses the Inter font family. Dark/light theme preferences are persistent.
+- **Design System**: Now features a comprehensive Penora-inspired theme with professional color palette (#4f46e5 primary, #8b5cf6 accent, #fefefe backgrounds) matching minimalist design principles. Typography uses the Inter font family. Dark/light theme preferences are persistent.
 
 ## Backend Architecture
 - **Framework**: Flask, leveraging a shared authentication system compatible with Penora.
