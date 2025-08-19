@@ -140,6 +140,24 @@
   border-color: rgb(75 85 99);
 }
 
+/* Remove blue tints from buttons */
+.btn-secondary {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.dark .btn-secondary {
+  background-color: var(--dark-surface);
+  color: var(--dark-text);
+  border-color: var(--dark-border);
+}
+.btn-secondary:hover {
+  background-color: var(--border);
+}
+.dark .btn-secondary:hover {
+  background-color: var(--dark-border);
+}
+
 /* Status colors */
 .text-success { color: var(--success); }
 .text-warning { color: var(--warning); }
