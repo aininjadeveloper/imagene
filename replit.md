@@ -6,6 +6,7 @@ ImageGene is a simplified Flask-based AI image generator that creates high-quali
 
 Preferred communication style: Simple, everyday language.
 Design Quality: User wants the application to match the design quality of their "Penora" app with professional UI/UX.
+Color Scheme: All feature-card accents must use Penora red (#E11D48) for consistency across landing page and tools page. Logo retains original black/white/red colors.
 
 # System Architecture
 
