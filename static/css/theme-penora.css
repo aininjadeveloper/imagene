@@ -238,3 +238,8 @@
 .dark .btn-secondary:focus {
   outline-color: var(--dark-primary);
 }
+
+/* Feature card and footer dark styling */
+.feature-card{background:#0B0B0D!important;border:1px solid var(--border)}
+
+footer{background:#0B0B0D!important;border-top:1px solid var(--border)}
