@@ -31,6 +31,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
     
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    
     {% block head %}{% endblock %}
 </head>
 <body class="bg-app text-app min-h-screen">
@@ -42,7 +45,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center space-x-4">
-                    <a href="/landing" class="flex items-center">
+                    <a href="{{ url_for('index') }}" class="flex items-center">
                         <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>

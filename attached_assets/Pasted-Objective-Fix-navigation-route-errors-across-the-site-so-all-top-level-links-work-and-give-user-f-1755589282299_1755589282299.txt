@@ -1,0 +1,90 @@
+Objective: Fix navigation + route errors across the site so all top-level links work and give user feedback. Keep design/content as-is (colors already themed). Only add/fix routes, nav hrefs, and small JS toasts.
+
+Assumptions
+- Python backend (Flask). Templates are Jinja2. Static folder already exists.
+- API endpoints live under /api/* and should keep returning JSON.
+- Browser pages must return HTML, not JSON error blobs.
+
+Tasks
+
+1) ROUTES — add/normalize browser pages
+- Create/verify these routes (render real templates; do not return JSON):
+  GET "/"              -> landing page
+  GET "/landing"       -> 301 redirect to "/"
+  GET "/workspace"     -> workspace page
+  GET "/generate"      -> generator page (default to text-to-image tab)
+  GET "/tools"         -> tools hub page
+  GET "/account"       -> account center page (reads JWT if present; else show “Not signed in”)
+  GET "/healthz"       -> return "ok"
+
+- Register them on the main Flask app (or a `web` Blueprint) and ensure `template_folder` and `static_folder` are correctly set so Jinja can find templates and CSS/JS.
+
+2) ERROR HANDLERS — split HTML vs JSON
+- Add global error handlers:
+  @app.errorhandler(404)
+    - If path startswith("/api"): return JSON {ok:false, code:"NOT_FOUND", message:"..."} with 404
+    - Else: render "404.html" (friendly page with a “Back to Home” link to "/")
+  @app.errorhandler(500)
+    - If path startswith("/api"): return JSON {ok:false, code:"SERVER_ERROR", message:"..."} with 500
+    - Else: render "500.html"
+
+3) NAVBAR / LOGO — fix hrefs so they hit the right routes
+- In the base layout (e.g., templates/base.html), change nav links to use url_for:
+  Logo:        <a href="{{ url_for('landing') }}">  (or 'web.landing' if Blueprint)
+  Workspace:   <a href="{{ url_for('workspace') }}">
+  Generate:    <a href="{{ url_for('generate') }}">
+  Tools:       <a href="{{ url_for('tools') }}">
+  Account:     <a href="{{ url_for('account') }}">
+- Remove any “#” or hard-coded .html file links.
+
+4) CREDITS BUTTON — add real feedback
+- Backend: add GET "/api/credits" that returns JSON like:
+  { "ok": true, "ku_balance": <int>, "plan": "<Lite/Pro/Studio>" }
+  If no user session/JWT: return a test object (e.g., ku_balance: 100) so UI always shows something.
+
+- Frontend: in static/js/app.js add:
+  async function showCredits(){
+    const r = await fetch('/api/credits'); const j = await r.json();
+    toast(`You have ${j.ku_balance} Ku Coins${j.plan ? ' · '+j.plan : ''}`);
+  }
+  Wire the “Credits” button to call showCredits(). No page reload.
+
+5) ACCOUNT CENTER — load + fallback
+- Backend: add GET "/api/account" that returns JSON {ok:true, email, display_name, ku_balance} if JWT valid; else {ok:false, reason:"not_signed_in"}.
+- Frontend (/account page): if not signed in, show a neat message + link back home. If signed in, render details. Either way, the page must load (no JSON blob).
+
+6) 404 REGRESSIONS SEEN ON /landing
+- Add a simple redirect:
+  @app.get('/landing')
+  def landing_alias(): return redirect(url_for('landing'), code=301)
+  where `landing` is "/" route. This removes the exact error you saw.
+
+7) MIDDLEWARE — trailing slashes & cache
+- Enable strict_slashes=False on the web Blueprint or app so “/account/” also works.
+- Set `Cache-Control: no-store` headers on HTML responses to avoid old JSON error sticking in preview.
+
+8) TESTS (Ghostwriter, please implement quick sanity)
+- Hitting these paths in Preview should return 200 HTML:
+  "/", "/workspace", "/generate", "/tools", "/account"
+- Clicking the **logo** returns to "/".
+- Clicking **Account** opens the account page (no JSON error).
+- Clicking **Credits** shows a toast: “You have N Ku Coins …”.
+- Visiting "/landing" redirects to "/".
+- Visiting a nonsense path ("/abcxyz") shows a friendly 404.html with a link back home.
+
+Acceptance
+- No more “SERVER_ERROR 404 Not Found” JSON when browsing pages.
+- All nav links (logo, workspace, generate, tools, account) work.
+- Credits button shows a toast with Ku balance.
+- Existing APIs under /api/* unchanged except for the two new endpoints.
+
+Deliverables
+- Updated app.py (or web blueprint) with routes & error handlers.
+- New templates/404.html and templates/500.html (basic, matching site colors).
+- Updated templates/base.html nav hrefs using url_for.
+- static/js/app.js updated with showCredits() + toast() (or reuse existing toaster).
+- Minimal README note: how to run, which routes exist.
+
+Run
+- pip install -r requirements.txt
+- python app.py

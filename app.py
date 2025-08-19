@@ -67,7 +67,34 @@ with app.app_context():
     db.create_all()
     logging.info("Database tables created")
 
-# JSON error handler
+# Error handlers - split HTML vs JSON based on path
+@app.errorhandler(404)
+def handle_404(error):
+    if request.path.startswith('/api'):
+        return jsonify({
+            'ok': False,
+            'code': 'NOT_FOUND',
+            'message': f'API endpoint {request.path} not found'
+        }), 404
+    else:
+        response = render_template('404.html')
+        response.headers['Cache-Control'] = 'no-store'
+        return response, 404
+
+@app.errorhandler(500)
+def handle_500(error):
+    if request.path.startswith('/api'):
+        return jsonify({
+            'ok': False,
+            'code': 'SERVER_ERROR',
+            'message': 'Internal server error'
+        }), 500
+    else:
+        response = render_template('500.html')
+        response.headers['Cache-Control'] = 'no-store'
+        return response, 500
+
+# Legacy JSON error handler for other exceptions
 @app.errorhandler(Exception)
 def json_errors(e):
     from werkzeug.exceptions import HTTPException
@@ -75,7 +102,9 @@ def json_errors(e):
     if isinstance(e, HTTPException):
         code = e.code
     msg = str(e)
-    return jsonify({"ok": False, "code": "SERVER_ERROR", "message": msg}), code
+    if request.path.startswith('/api'):
+        return jsonify({"ok": False, "code": "SERVER_ERROR", "message": msg}), code
+    return handle_500(e)
 
 def get_dimensions_from_ratio(aspect_ratio):
     """Convert aspect ratio string to width/height dimensions optimized for SD3.5"""
@@ -2066,3 +2095,53 @@ def get_theme():
         'theme': theme
     })
 
+
+
+# Web browser routes
+
+# Fix route conflicts - update existing routes instead of duplicating
+@app.route("/landing")
+def landing_redirect():
+    """Redirect /landing to / to fix navigation errors"""
+    return redirect("/", code=301)
+
+@app.route("/healthz")
+def healthz():
+    """Health check endpoint"""
+    return "ok"
+
+# API endpoints for credits and account
+@app.route("/api/credits")
+def api_credits():
+    """Get user credit balance and plan"""
+    user_data = session.get("user_data", {})
+    if user_data.get("valid"):
+        return jsonify({
+            "ok": True,
+            "ku_balance": user_data.get("credits", 0),
+            "plan": user_data.get("plan", "Free").title()
+        })
+    else:
+        # Return test data for non-authenticated users
+        return jsonify({
+            "ok": True,
+            "ku_balance": 100,
+            "plan": "Free"
+        })
+
+@app.route("/api/account")
+def api_account():
+    """Get user account details"""
+    user_data = session.get("user_data", {})
+    if user_data.get("valid"):
+        return jsonify({
+            "ok": True,
+            "email": user_data.get("email"),
+            "display_name": user_data.get("username", user_data.get("first_name", "User")),
+            "ku_balance": user_data.get("credits", 0)
+        })
+    else:
+        return jsonify({
+            "ok": False,
+            "reason": "not_signed_in"
+        })
