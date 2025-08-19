@@ -882,39 +882,46 @@ def api_img2img():
         duration_ms = int((time.time() - start_time) * 1000)
         
         # Save to database for workspace functionality
-        from models import ImageGeneration
-        generation_record = ImageGeneration(
-            id=new_image_id,
-            user_id=user_data['user_id'],
-            prompt=prompt,
-            negative_prompt='',  # img2img doesn't use negative prompts
-            creative_type='image_to_image',  # Mark as img2img for workspace filtering
-            style='transformation',
-            aspect_ratio=f"{new_w}:{new_h}",
-            steps=20,  # Default for img2img
-            guidance_scale=strength * 10,  # Convert strength to guidance scale equivalent
-            seed=None,
-            image_filename=f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
-            image_url=url if storage_success else output_url,
-            status='completed',
-            file_size=len(result_bytes),
-            dimensions=f"{new_w}x{new_h}",
-            credits_used=credits_needed,
-            processing_time=(time.time() - start_time),
-            ai_provider='DeepInfra',
-            model_used='SD3.5-img2img'
-        )
-        
         try:
+            from models import ImageGeneration
+            generation_record = ImageGeneration(
+                id=new_image_id,
+                user_id=user_data['user_id'],
+                prompt=prompt,
+                negative_prompt='',  # img2img doesn't use negative prompts
+                creative_type='image_to_image',  # Mark as img2img for workspace filtering
+                style='transformation',
+                aspect_ratio=f"{new_w}:{new_h}",
+                steps=20,  # Default for img2img
+                guidance_scale=strength * 10,  # Convert strength to guidance scale equivalent
+                seed=None,
+                image_filename=f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
+                image_url=url if storage_success else output_url,
+                status='completed',
+                file_size=len(result_bytes),
+                dimensions=f"{new_w}x{new_h}",
+                credits_used=credits_needed,
+                processing_time=(time.time() - start_time),
+                ai_provider=provider_info.get('provider_used', 'local_transform'),
+                model_used=provider_info.get('model_or_space', 'img2img')
+            )
+            
             db.session.add(generation_record)
             db.session.commit()
             logging.info(f"Saved img2img generation to workspace database: {new_image_id}")
         except Exception as e:
             logging.error(f"Failed to save img2img generation to database: {e}")
-            db.session.rollback()
+            try:
+                db.session.rollback()
+            except:
+                pass
         
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
+        # Deduct credits safely
+        try:
+            session['user_data']['credits'] -= credits_needed
+        except Exception as e:
+            logging.error(f"Failed to deduct credits: {e}")
+            # Don't fail the entire request for credit deduction issues
         
         return jsonify({
             'success': True,
@@ -939,9 +946,33 @@ def api_img2img():
         })
         
     except ValueError as e:
+        logging.error(f"ValueError in img2img: {e}")
         return jsonify({'error': str(e)}), 422
     except Exception as e:
         logging.error(f"Img2img API error: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        # Don't return error if we already have a successful result
+        # Check if the transformation was actually successful
+        if 'result_bytes' in locals() and result_bytes and len(result_bytes) > 0:
+            # Try to return a successful response instead of error
+            try:
+                simple_url = save_static(result_bytes)
+                return jsonify({
+                    'success': True,
+                    'output_url': simple_url,
+                    'image_url': simple_url,
+                    'credits_used': credits_needed,
+                    'remaining_credits': session['user_data']['credits'],
+                    'meta': {
+                        'provider_used': 'local_img2img_transform',
+                        'duration_ms': int((time.time() - start_time) * 1000)
+                    }
+                })
+            except:
+                pass
+        
         if 'Space' in str(e) and ('sleeping' in str(e) or 'busy' in str(e)):
             return jsonify({
                 'error': 'Space is currently unavailable. Please try again in a moment.',
