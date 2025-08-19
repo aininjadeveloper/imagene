@@ -58,11 +58,11 @@
 }
 
 .link-brand { 
-  color: var(--primary); 
+  color: #ef4444; 
   transition: opacity 0.2s ease;
 }
 .dark .link-brand { 
-  color: var(--dark-primary); 
+  color: #f87171; 
 }
 .link-brand:hover {
   opacity: 0.8;
@@ -102,12 +102,12 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-/* Brand gradient for special elements */
+/* Brand gradient for special elements - Original ImageGene colors */
 .gradient-brand {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
 }
 .dark .gradient-brand {
-  background: linear-gradient(135deg, var(--dark-primary) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
 }
 
 /* Status colors */
