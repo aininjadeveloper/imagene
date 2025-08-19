@@ -44,7 +44,7 @@
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
                 <div class="flex items-center">
-                    <a href="/" class="flex items-center">
+                    <a href="/landing" class="flex items-center">
                         <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
@@ -127,69 +127,69 @@
         </div>
 
         <!-- AI Tools Grid -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
-            <h2 class="text-xl font-bold text-gray-900 mb-6">AI Enhancement Tools</h2>
-            <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 opacity-50 pointer-events-none">
+        <div class="feature-card rounded-2xl shadow-lg p-6 mb-8">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">AI Enhancement Tools</h2>
+            <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <!-- Remove Background -->
-                <div class="ai-tool-card bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="remove-bg">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="remove-bg">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="scissors" class="w-5 h-5 text-green-600"></i>
                         </div>
                         <div>
-                            <h4 class="font-semibold text-gray-900">Remove BG</h4>
-                            <p class="text-xs text-gray-500">2 credits</p>
+                            <h4 class="font-semibold text-gray-900 dark:text-white">Remove BG</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">2 credits</p>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-600">Remove backgrounds with AI precision</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-300">Remove backgrounds with AI precision</p>
                 </div>
 
                 <!-- Upscale -->
-                <div class="ai-tool-card bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="maximize" class="w-5 h-5 text-blue-600"></i>
                         </div>
                         <div>
-                            <h4 class="font-semibold text-gray-900">Upscale</h4>
-                            <p class="text-xs text-gray-500">3 credits</p>
+                            <h4 class="font-semibold text-gray-900 dark:text-white">Upscale</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">3 credits</p>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-600">Enhance resolution with AI upscaling</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-300">Enhance resolution with AI upscaling</p>
                 </div>
 
                 <!-- Image to Image -->
-                <div class="ai-tool-card bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-purple-600"></i>
                         </div>
                         <div>
-                            <h4 class="font-semibold text-gray-900">Transform</h4>
-                            <p class="text-xs text-gray-500">4 credits</p>
+                            <h4 class="font-semibold text-gray-900 dark:text-white">Transform</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">4 credits</p>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-600">Transform images with AI using text prompts</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-300">Transform images with AI using text prompts</p>
                 </div>
 
                 <!-- Convert Format -->
-                <div class="ai-tool-card bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="refresh-cw" class="w-5 h-5 text-gray-600"></i>
                         </div>
                         <div>
-                            <h4 class="font-semibold text-gray-900">Convert Format</h4>
-                            <p class="text-xs text-gray-500">Free</p>
+                            <h4 class="font-semibold text-gray-900 dark:text-white">Convert Format</h4>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Free</p>
                         </div>
                     </div>
-                    <p class="text-sm text-gray-600">Convert between PNG, JPG, and WEBP formats</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-300">Convert between PNG, JPG, and WEBP formats</p>
                 </div>
             </div>
         </div>
 
         <!-- Processing Status -->
-        <div id="ai-processing" class="hidden bg-white rounded-2xl shadow-lg p-6 mb-8 text-center">
+        <div id="ai-processing" class="hidden feature-card rounded-2xl shadow-lg p-6 mb-8 text-center">
             <div class="inline-flex items-center px-4 py-2 bg-purple-50 rounded-lg">
                 <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-purple-600 mr-2"></div>
                 <span class="text-purple-700" id="processing-text">Processing...</span>
@@ -197,8 +197,8 @@
         </div>
 
         <!-- Results Area -->
-        <div id="ai-results" class="hidden bg-white rounded-2xl shadow-lg p-6">
-            <h2 class="text-xl font-bold text-gray-900 mb-6">Processed Results</h2>
+        <div id="ai-results" class="hidden feature-card rounded-2xl shadow-lg p-6">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Processed Results</h2>
             <div id="ai-results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <!-- Results will appear here -->
             </div>

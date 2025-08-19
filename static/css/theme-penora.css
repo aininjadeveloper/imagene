@@ -110,6 +110,36 @@
   background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
 }
 
+/* Feature cards with dark theme */
+.feature-card {
+  background: white;
+  border: 1px solid rgb(229 231 235);
+  transition: all 0.3s ease;
+}
+.dark .feature-card {
+  background: rgb(31 41 55);
+  border-color: rgb(75 85 99);
+}
+.feature-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+.dark .feature-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Modal and overlay styling */
+.modal-overlay {
+  background: rgba(0, 0, 0, 0.5);
+}
+.modal-content {
+  background: white;
+  border: 1px solid rgb(229 231 235);
+}
+.dark .modal-content {
+  background: rgb(31 41 55);
+  border-color: rgb(75 85 99);
+}
+
 /* Status colors */
 .text-success { color: var(--success); }
 .text-warning { color: var(--warning); }

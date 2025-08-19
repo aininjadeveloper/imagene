@@ -152,7 +152,7 @@
         <!-- Main Feature Cards -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
             <!-- My Workspace -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/workspace'">
+            <div class="feature-card rounded-2xl shadow-lg p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/workspace'">
                 <div class="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center mx-auto mb-6">
                     <i data-feather="folder" class="w-8 h-8 text-white"></i>
                 </div>
@@ -164,7 +164,7 @@
             </div>
 
             <!-- Generate an Image -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-8 text-center card-hover cursor-pointer" onclick="showGenerateOptions()">
+            <div class="feature-card rounded-2xl shadow-lg p-8 text-center card-hover cursor-pointer" onclick="showGenerateOptions()">
                 <div class="w-16 h-16 bg-purple-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
                     <i data-feather="image" class="w-8 h-8 text-white"></i>
                 </div>
@@ -176,7 +176,7 @@
             </div>
 
             <!-- Image Tools -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/tools'">
+            <div class="feature-card rounded-2xl shadow-lg p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/tools'">
                 <div class="w-16 h-16 bg-green-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
                     <i data-feather="settings" class="w-8 h-8 text-white"></i>
                 </div>
@@ -193,7 +193,7 @@
             <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-8 text-center font-inter">Quick Actions</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
                 <!-- View Account Details -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-6 flex items-center space-x-4 card-hover cursor-pointer" onclick="window.location.href='/account'">
+                <div class="feature-card rounded-xl shadow-md p-6 flex items-center space-x-4 card-hover cursor-pointer" onclick="window.location.href='/account'">
                     <div class="w-12 h-12 bg-surface border-app border rounded-lg flex items-center justify-center">
                         <i data-feather="user" class="w-6 h-6 link-brand"></i>
                     </div>
@@ -220,17 +220,17 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-20">
+    <footer class="feature-card border-t mt-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
                 <!-- Left Side - ImageGene Info -->
                 <div class="mb-6 md:mb-0">
                     <div class="flex items-center mb-4">
-                        <div class="w-8 h-8 bg-gradient-to-br from-sukusuku-500 to-sukusuku-700 rounded-lg flex items-center justify-center mr-3">
+                        <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
                         <h3 class="text-xl font-bold text-gray-900 dark:text-white font-inter">
-                            <span class="text-sukusuku-600">Image</span><span class="text-gray-800 dark:text-gray-200">Gene</span>
+                            <span class="link-brand">Image</span><span class="text-gray-900 dark:text-white">Gene</span>
                         </h3>
                     </div>
                     <p class="text-gray-600 dark:text-gray-400 max-w-md">
@@ -241,7 +241,7 @@
                 <!-- Right Side - Powered by -->
                 <div class="text-center md:text-right">
                     <p class="text-gray-600 dark:text-gray-400">
-                        Powered by <a href="https://sukusuku.ai" target="_blank" class="text-sukusuku-500 hover:text-sukusuku-600 dark:text-sukusuku-400 dark:hover:text-sukusuku-300 font-medium transition-colors">sukusuku.ai</a>
+                        Powered by <a href="https://sukusuku.ai" target="_blank" class="link-brand hover:opacity-80 font-medium transition-colors">sukusuku.ai</a>
                     </p>
                 </div>
             </div>
@@ -249,9 +249,9 @@
     </footer>
 
     <!-- Generate Options Modal -->
-    <div id="generate-options-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl p-8 max-w-md mx-4 w-full">
-            <h3 class="text-xl font-bold text-gray-900 mb-6 text-center">Choose Generation Type</h3>
+    <div id="generate-options-modal" class="hidden fixed inset-0 modal-overlay flex items-center justify-center z-50">
+        <div class="modal-content rounded-2xl p-8 max-w-md mx-4 w-full">
+            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-6 text-center">Choose Generation Type</h3>
             
             <div class="space-y-4">
                 <!-- Text to Image -->
@@ -277,7 +277,7 @@
                 </button>
             </div>
 
-            <button onclick="closeGenerateModal()" class="w-full mt-6 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+            <button onclick="closeGenerateModal()" class="w-full mt-6 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                 Cancel
             </button>
         </div>
