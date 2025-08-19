@@ -821,8 +821,38 @@ def api_img2img():
         orig_w, orig_h = dims(img_bytes)
         input_hash = sha256_bytes(img_bytes)
         
-        # Use DeepInfra API directly for img2img
-        result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
+        # Try local diffusers first, then fallback to DeepInfra
+        try:
+            from services.diffusers_img2img import diffusers_img2img_transform
+            
+            # Attempt local diffusers transformation
+            diffusers_result = diffusers_img2img_transform(
+                img_bytes, 
+                prompt, 
+                strength=strength,
+                guidance_scale=7.5,
+                num_inference_steps=20
+            )
+            
+            if diffusers_result["success"]:
+                result_bytes = diffusers_result["image_data"]
+                provider_info = diffusers_result["metadata"]
+                provider_info["provider_used"] = "local_diffusers"
+                provider_info["model_or_space"] = diffusers_result["metadata"]["model"]
+                logging.info("Successfully used local diffusers for img2img transformation")
+            else:
+                # Fallback to DeepInfra
+                logging.warning(f"Local diffusers failed: {diffusers_result.get('error')}, falling back to DeepInfra")
+                result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
+                
+        except ImportError:
+            # Diffusers not available, use DeepInfra
+            logging.info("Diffusers not available, using DeepInfra for img2img")
+            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
+        except Exception as e:
+            # Any other error, fallback to DeepInfra
+            logging.error(f"Unexpected error with diffusers: {e}, falling back to DeepInfra")
+            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
         
         # Validate transformation occurred (more lenient check)
         try:
