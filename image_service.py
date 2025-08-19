@@ -119,54 +119,60 @@ class ImageService:
             prompt_lower = prompt.lower()
             
             # Always apply at least some transformation to ensure change
-            base_strength = max(0.2, strength)
+            base_strength = max(0.4, strength)  # Increased minimum strength
             
+            # Apply keyword-based transformations with stronger effects
             if 'bright' in prompt_lower or 'light' in prompt_lower:
                 enhancer = ImageEnhance.Brightness(result_image)
-                result_image = enhancer.enhance(1.0 + base_strength * 0.8)
+                result_image = enhancer.enhance(1.0 + base_strength * 1.2)
                 
             elif 'dark' in prompt_lower or 'shadow' in prompt_lower:
                 enhancer = ImageEnhance.Brightness(result_image)
-                result_image = enhancer.enhance(1.0 - base_strength * 0.5)
+                result_image = enhancer.enhance(1.0 - base_strength * 0.7)
                 
             if 'vibrant' in prompt_lower or 'colorful' in prompt_lower:
                 enhancer = ImageEnhance.Color(result_image)
-                result_image = enhancer.enhance(1.0 + base_strength * 1.0)
+                result_image = enhancer.enhance(1.0 + base_strength * 1.5)
                 
             elif 'muted' in prompt_lower or 'desaturated' in prompt_lower:
                 enhancer = ImageEnhance.Color(result_image)
-                result_image = enhancer.enhance(1.0 - base_strength * 0.7)
+                result_image = enhancer.enhance(1.0 - base_strength * 0.8)
                 
             if 'sharp' in prompt_lower or 'clear' in prompt_lower:
                 enhancer = ImageEnhance.Sharpness(result_image)
-                result_image = enhancer.enhance(1.0 + base_strength * 1.2)
+                result_image = enhancer.enhance(1.0 + base_strength * 1.5)
                 
             elif 'soft' in prompt_lower or 'blur' in prompt_lower:
-                result_image = result_image.filter(ImageFilter.GaussianBlur(radius=base_strength * 2))
+                result_image = result_image.filter(ImageFilter.GaussianBlur(radius=base_strength * 3))
                 
             if 'contrast' in prompt_lower:
                 enhancer = ImageEnhance.Contrast(result_image)
-                result_image = enhancer.enhance(1.0 + base_strength * 0.8)
+                result_image = enhancer.enhance(1.0 + base_strength * 1.2)
             
-            # Always apply some color enhancement to ensure visible change
+            # Always apply stronger enhancements to ensure visible change
             enhancer = ImageEnhance.Color(result_image)
-            result_image = enhancer.enhance(1.0 + base_strength * 0.3)
+            result_image = enhancer.enhance(1.0 + base_strength * 0.6)
             
-            # Always apply slight brightness adjustment
             enhancer = ImageEnhance.Brightness(result_image) 
-            result_image = enhancer.enhance(1.0 + base_strength * 0.2)
+            result_image = enhancer.enhance(1.0 + base_strength * 0.4)
             
-            # Apply stronger color tint based on prompt with visible overlay
+            enhancer = ImageEnhance.Contrast(result_image)
+            result_image = enhancer.enhance(1.0 + base_strength * 0.5)
+            
+            # Apply stronger color tint based on prompt with more visible overlay
             color_overlays = {
-                'warm': (255, 200, 150, int(40 * strength)),
-                'cool': (150, 200, 255, int(40 * strength)),
-                'sepia': (255, 220, 150, int(50 * strength)),
-                'vintage': (255, 230, 200, int(45 * strength)),
-                'blue': (100, 150, 255, int(50 * strength)),
-                'red': (255, 150, 150, int(50 * strength)),
-                'green': (150, 255, 150, int(50 * strength)),
-                'purple': (200, 150, 255, int(50 * strength)),
-                'orange': (255, 180, 100, int(50 * strength))
+                'warm': (255, 200, 150, int(70 * strength)),
+                'cool': (150, 200, 255, int(70 * strength)),
+                'sepia': (255, 220, 150, int(80 * strength)),
+                'vintage': (255, 230, 200, int(75 * strength)),
+                'blue': (100, 150, 255, int(80 * strength)),
+                'red': (255, 150, 150, int(80 * strength)),
+                'green': (150, 255, 150, int(80 * strength)),
+                'purple': (200, 150, 255, int(80 * strength)),
+                'orange': (255, 180, 100, int(80 * strength)),
+                'cyberpunk': (0, 255, 255, int(90 * strength)),  # Cyan for cyberpunk
+                'neon': (255, 0, 255, int(90 * strength)),       # Magenta for neon
+                'cityscape': (100, 100, 255, int(70 * strength)) # Blue tint for cityscape
             }
             
             overlay_applied = False
@@ -175,19 +181,19 @@ class ImageService:
                     if result_image.mode != 'RGBA':
                         result_image = result_image.convert('RGBA')
                     overlay = Image.new('RGBA', result_image.size, color)
-                    blend_strength = min(0.25, 0.1 + strength * 0.2)
+                    blend_strength = min(0.35, 0.15 + strength * 0.3)
                     result_image = Image.blend(result_image.convert('RGBA'), overlay, blend_strength)
                     overlay_applied = True
                     break
             
             # If no specific color overlay, apply a subtle generic transformation
             if not overlay_applied:
-                # Apply a subtle warm tint as default transformation
+                # Apply a more noticeable default transformation
                 if result_image.mode != 'RGBA':
                     result_image = result_image.convert('RGBA')
-                default_color = (255, 240, 220, int(25 * strength))
+                default_color = (255, 240, 220, int(50 * strength))
                 overlay = Image.new('RGBA', result_image.size, default_color)
-                result_image = Image.blend(result_image.convert('RGBA'), overlay, 0.08)
+                result_image = Image.blend(result_image.convert('RGBA'), overlay, 0.15)
             
             # Save result
             output_buffer = io.BytesIO()
