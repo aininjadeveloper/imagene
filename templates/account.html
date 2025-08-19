@@ -36,8 +36,8 @@
                         <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h1 class="text-2xl font-bold text-gray-900">
-                            <span class="link-brand">Image</span><span class="text-gray-900">Gene</span>
+                        <h1 class="text-2xl font-bold text-app">
+                            <span class="link-brand">Image</span><span class="text-app">Gene</span>
                         </h1>
                     </a>
                 </div>
@@ -69,9 +69,9 @@
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <!-- Profile Info -->
                 <div>
-                    <h2 class="text-xl font-semibold text-gray-900 mb-4">{{ user.username or user.first_name or "User" }}</h2>
-                    <p class="text-gray-600 mb-2">{{ user.email }}</p>
-                    <p class="text-sm text-gray-500">{{ user.username or user.first_name or "User" }} - from database</p>
+                    <h2 class="text-xl font-semibold text-app mb-4">{{ user.username or user.first_name or "User" }}</h2>
+                    <p class="text-muted mb-2">{{ user.email }}</p>
+                    <p class="text-sm text-muted">{{ user.username or user.first_name or "User" }} - from database</p>
                 </div>
                 
                 <!-- Credit Stats -->
@@ -80,19 +80,19 @@
                         <div class="text-3xl font-bold text-green-600">
                             {{ credit_info.credits if credit_info.success else user.credits }}
                         </div>
-                        <div class="text-sm text-gray-500">Remaining</div>
+                        <div class="text-sm text-muted">Remaining</div>
                     </div>
                     <div class="text-center">
                         <div class="text-3xl font-bold text-blue-600">
                             {{ credit_info.used_credits if credit_info.success else 0 }}
                         </div>
-                        <div class="text-sm text-gray-500">Used</div>
+                        <div class="text-sm text-muted">Used</div>
                     </div>
                     <div class="text-center">
                         <div class="text-3xl font-bold text-purple-600">
                             {{ credit_info.original_credits if credit_info.success else user.credits }}
                         </div>
-                        <div class="text-sm text-gray-500">Original</div>
+                        <div class="text-sm text-muted">Original</div>
                     </div>
                 </div>
             </div>
@@ -106,8 +106,8 @@
                         <i data-feather="image" class="w-6 h-6 text-primary-600"></i>
                     </div>
                     <div>
-                        <h3 class="font-semibold text-gray-900">Start Generating</h3>
-                        <p class="text-sm text-gray-500">Create images</p>
+                        <h3 class="font-semibold text-app">Start Generating</h3>
+                        <p class="text-sm text-muted">Create images</p>
                     </div>
                 </div>
             </a>
@@ -162,8 +162,8 @@
         </div>
 
         <!-- Recent Transactions -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-            <h2 class="text-2xl font-bold text-gray-900 mb-6">Recent Transactions</h2>
+        <div class="feature-card rounded-xl shadow-sm p-8">
+            <h2 class="text-2xl font-bold text-app mb-6">Recent Transactions</h2>
             
             {% if transactions %}
             <div class="overflow-x-auto">
@@ -220,13 +220,13 @@
 
         <!-- Recent Generations -->
         <div class="feature-card rounded-xl shadow-sm p-8 mt-8">
-            <h2 class="text-2xl font-bold text-gray-900 mb-6">Recent Generations</h2>
+            <h2 class="text-2xl font-bold text-app mb-6">Recent Generations</h2>
             
             <div class="text-center py-8">
                 <i data-feather="image" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
-                <h3 class="text-lg font-medium text-gray-900 mb-2">No content generated yet</h3>
-                <p class="text-gray-500 mb-4">Your generated images will appear here</p>
-                <a href="/" class="bg-primary-600 hover:bg-primary-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                <h3 class="text-lg font-medium text-app mb-2">No content generated yet</h3>
+                <p class="text-muted mb-4">Your generated images will appear here</p>
+                <a href="/" class="btn-brand px-6 py-2 rounded-lg font-medium transition-colors">
                     Create Your First Generation
                 </a>
             </div>
