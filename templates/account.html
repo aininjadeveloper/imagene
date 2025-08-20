@@ -181,25 +181,25 @@
                         {% for transaction in transactions %}
                         <tr class="border-b border-gray-100 hover:bg-gray-50">
                             <td class="py-3 px-4">
-                                <div class="font-medium text-gray-900">{{ transaction.date }}</div>
-                                <div class="text-xs text-gray-500">{{ transaction.time }}</div>
+                                <div class="font-medium text-gray-900">{{ transaction.get('date', 'N/A') }}</div>
+                                <div class="text-xs text-gray-500">{{ transaction.get('time', '') }}</div>
                             </td>
                             <td class="py-3 px-4">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
-                                    {% if transaction.type == 'Used' %}bg-red-100 text-red-800
-                                    {% elif transaction.type == 'Purchase' %}bg-green-100 text-green-800
+                                    {% if transaction.get('type') == 'Used' %}bg-red-100 text-red-800
+                                    {% elif transaction.get('type') == 'Purchase' %}bg-green-100 text-green-800
                                     {% else %}bg-blue-100 text-blue-800{% endif %}">
-                                    {{ transaction.type }}
+                                    {{ transaction.get('type', 'Unknown') }}
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-gray-600">{{ transaction.description }}</td>
+                            <td class="py-3 px-4 text-gray-600">{{ transaction.get('description', 'No description') }}</td>
                             <td class="py-3 px-4 text-right">
-                                <span class="font-medium {% if transaction.credits < 0 %}text-red-600{% else %}text-green-600{% endif %}">
-                                    {{ transaction.credits }}
+                                <span class="font-medium {% if transaction.get('amount', 0) < 0 %}text-red-600{% else %}text-green-600{% endif %}">
+                                    {{ transaction.get('amount', 0) }}
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-right text-gray-900">
-                                {% if transaction.price %}₹{{ "%.2f"|format(transaction.price) }}{% else %}-{% endif %}
+                                {% if transaction.get('price') %}₹{{ "%.2f"|format(transaction.price) }}{% else %}-{% endif %}
                             </td>
                         </tr>
                         {% endfor %}
