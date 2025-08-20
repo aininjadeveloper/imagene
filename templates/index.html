@@ -1228,7 +1228,7 @@
                     
                     const result = await response.json();
                     
-                    if (response.ok) {
+                    if (response.ok && result.success) {
                         addAIResult(result, tool);
                         updateCreditsDisplay(result.remaining_credits || 0);
                         showToast(`${tool.replace('-', ' ')} completed successfully!`, 'success');
@@ -1524,20 +1524,20 @@
 
                 const result = await response.json();
 
-                if (result.ok) {
+                if (result.success) {
                     // Update credits
-                    updateCredits(currentCredits - 3);
+                    updateCredits(result.remaining_credits || (currentCredits - 3));
                     
                     // Show result
                     displayGenerationResult([{
-                        url: result.url,
+                        url: result.output_url || result.image_url,
                         filename: result.filename,
-                        metadata: result.metadata || {}
+                        metadata: result.meta || result.metadata || {}
                     }]);
                     
                     showToast('Image transformation completed!', 'success');
                 } else {
-                    throw new Error(result.message || 'Transformation failed');
+                    throw new Error(result.error || 'Transformation failed');
                 }
             } catch (error) {
                 console.error('Error:', error);
