@@ -2,7 +2,7 @@ import uuid
 import os
 import logging
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, send_file
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, send_file, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from functools import wraps
@@ -77,9 +77,9 @@ def handle_404(error):
             'message': f'API endpoint {request.path} not found'
         }), 404
     else:
-        response = render_template('404.html')
+        response = make_response(render_template('404.html'), 404)
         response.headers['Cache-Control'] = 'no-store'
-        return response, 404
+        return response
 
 @app.errorhandler(500)
 def handle_500(error):
@@ -90,9 +90,9 @@ def handle_500(error):
             'message': 'Internal server error'
         }), 500
     else:
-        response = render_template('500.html')
+        response = make_response(render_template('500.html'), 500)
         response.headers['Cache-Control'] = 'no-store'
-        return response, 500
+        return response
 
 # Legacy JSON error handler for other exceptions
 @app.errorhandler(Exception)
