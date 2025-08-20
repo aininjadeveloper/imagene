@@ -56,6 +56,10 @@ from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 from credit_service import credit_service
 from storage_service import storage_service
+from unified_service import get_unified_service
+
+# Initialize unified service after import
+unified_service = get_unified_service()
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -335,6 +339,13 @@ def index():
         # Sync user to database
         sync_sukusuku_user_to_database(user_data)
         
+        # Initialize/sync user in unified credit system
+        unified_service.create_or_update_user(
+            user_data['user_id'], 
+            user_data['username'], 
+            user_data['email']
+        )
+        
         return redirect(url_for('index'))
     
     # Check existing session
@@ -490,9 +501,12 @@ def generate_image():
                 logging.error(f"Error creating user: {e}")
                 db.session.rollback()
         
-        # Check if user has sufficient credits (2 credits per generation)
-        if user_data.get('credits', 0) < 2:
-            return jsonify({'error': 'Insufficient credits. You need at least 2 credits to generate an image.'}), 402
+        # Check if user has sufficient credits using unified system (2 credits per generation)
+        if not unified_service.check_credits_available(user_data['user_id'], 2):
+            current_credits = unified_service.get_user_credits(user_data['user_id'])
+            return jsonify({
+                'error': f'Insufficient credits. You have {current_credits} KU coins but need 2 for image generation.'
+            }), 402
         
         # Validate Penora referral code if provided
         referral_code = data.get('referral_code', '').strip()
@@ -591,20 +605,19 @@ def generate_image():
                     processing_time=result.get('processing_time')
                 )
                 
-                # Deduct 2 credits after successful generation using Penora credit system
+                # Deduct 2 credits after successful generation using unified system
                 description = f"Image generation: {prompt[:50]}..."
-                credit_result = credit_service.deduct_credits(
+                credit_result = unified_service.deduct_credits(
                     user_data['user_id'],
                     amount=2,
                     description=description
                 )
                 
-                remaining_credits = user_data.get('credits', 0) - 2
-                if credit_result['success']:
-                    remaining_credits = credit_result['remaining_credits']
+                if credit_result.get('success'):
+                    remaining_credits = credit_result.get('new_balance', 0)
                 else:
-                    # Fallback: deduct from session if credit service fails
-                    session['user_data']['credits'] = max(0, remaining_credits)
+                    # This shouldn't happen as we checked credits above, but handle gracefully
+                    remaining_credits = unified_service.get_user_credits(user_data['user_id'])
                 
                 # Update session with new credit count
                 session['user_data']['credits'] = remaining_credits
@@ -646,17 +659,22 @@ def get_user_credits():
     if not user_data:
         return jsonify({'error': 'Authentication required'}), 401
     
-    # Get credits from Penora credit system
-    credit_result = credit_service.get_user_credits(user_data['user_id'])
-    if credit_result['success']:
-        return jsonify(credit_result)
-    else:
-        # Fallback to session data
+    # Get credits from unified system
+    user_info = unified_service.get_user_info(user_data['user_id'])
+    if user_info.get('success'):
         return jsonify({
             'success': True,
-            'credits': user_data.get('credits', 50),
-            'original_credits': user_data.get('credits', 50),
-            'used_credits': 0
+            'credits': user_info.get('credits', 0),
+            'storage': user_info.get('storage', {}),
+            'timestamp': user_info.get('timestamp')
+        })
+    else:
+        # Fallback to direct credit check
+        credits = unified_service.get_user_credits(user_data['user_id'])
+        return jsonify({
+            'success': True,
+            'credits': credits,
+            'storage': {'used_mb': 0, 'limit_mb': 1.0, 'available_mb': 1.0}
         })
 
 # Penora-style Credit Management Routes  
@@ -674,17 +692,17 @@ def account():
     """Penora-style account dashboard with credit info and transaction history"""
     user_data = session.get('user_data')
     
-    # Get user credit details
-    credit_info = credit_service.get_user_credits(user_data['user_id'])
+    # Get user credit details from unified system
+    credit_info = unified_service.get_user_info(user_data['user_id'])
     
-    # Get transaction history
-    transactions = credit_service.get_transaction_history(user_data['user_id'])
+    # Get transaction history from unified system
+    transactions = unified_service.get_transaction_history(user_data['user_id'])
     
     return render_template('account.html', 
                          user=user_data,
                          authenticated=True,
                          credit_info=credit_info,
-                         transactions=transactions.get('transactions', []))
+                         transactions=transactions)
 
 @app.route('/api/create-order', methods=['POST'])
 @require_auth
@@ -2238,3 +2256,78 @@ def api_account():
             "ok": False,
             "reason": "not_signed_in"
         })
+
+# Unified API endpoints
+@app.route('/api/unified/projects')
+@require_auth
+def get_unified_projects():
+    """Get all projects from both Penora and ImageGene using unified system"""
+    try:
+        user_data = session.get('user_data')
+        if not user_data:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        # Get all projects from unified system
+        projects = unified_service.get_all_projects(user_data['user_id'])
+        
+        # Format for dropdown
+        dropdown_options = unified_service.get_projects_for_dropdown(user_data['user_id'])
+        
+        # Get storage stats
+        storage_stats = unified_service.get_storage_stats(user_data['user_id'])
+        
+        return jsonify({
+            'success': True,
+            'projects': projects,
+            'dropdown_options': dropdown_options,
+            'storage_stats': storage_stats,
+            'total_count': len(projects)
+        })
+        
+    except Exception as e:
+        logging.error(f"Error getting unified projects: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/unified/save-project', methods=['POST'])
+@require_auth
+def save_unified_project():
+    """Save project to unified workspace"""
+    try:
+        user_data = session.get('user_data')
+        if not user_data:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        data = request.get_json()
+        
+        result = unified_service.save_project(
+            user_data['user_id'],
+            data.get('project_type', 'ai_art'),
+            data.get('title', 'Untitled Project'),
+            data.get('content', ''),
+            data.get('metadata', {})
+        )
+        
+        return jsonify(result)
+        
+    except Exception as e:
+        logging.error(f"Error saving unified project: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/unified/storage-stats')
+@require_auth
+def get_unified_storage_stats():
+    """Get storage statistics from unified system"""
+    try:
+        user_data = session.get('user_data')
+        if not user_data:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        storage_stats = unified_service.get_storage_stats(user_data['user_id'])
+        return jsonify({
+            'success': True,
+            'storage_stats': storage_stats
+        })
+        
+    except Exception as e:
+        logging.error(f"Error getting storage stats: {e}")
+        return jsonify({'error': str(e)}), 500

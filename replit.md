@@ -1,6 +1,6 @@
 # Overview
 
-ImageGene is a Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API, now fully integrated with SukuSuku.ai authentication and real-time Penora project fetching. The application features a complete KU coins credit system replacing all previous "credits" references, allowing users to generate images for posters, thumbnails, concept art, and creative projects. It maintains a professional Penora-inspired dark theme with seamless integration to the broader SukuSuku.ai ecosystem, including real-time project synchronization and cross-app authentication.
+ImageGene is a Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API, now fully integrated with SukuSuku.ai authentication and unified Penora credit/workspace system. The application features seamless credit and project sharing between Penora and ImageGene through a unified API system, allowing users to access their content across both applications with a shared 1MB storage limit. It maintains a professional Penora-inspired dark theme with complete cross-app integration including real-time credit synchronization, unified project management, and shared workspace functionality.
 
 # User Preferences
 
@@ -26,8 +26,10 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
     - `fileio.py`: Centralizes file validation, conversion, and metadata handling.
 - **Provider Abstraction**: A clean wrapper layer for AI services (DeepInfra, HuggingFace) allows for easy switching.
 - **Authentication**: JWT token validation, session management, and `sukusuku.ai` API integration.
-- **KU Coins System**: Complete KU coins integration replacing all "credits" references. Real-time KU coin balance checking, deduction, and synchronization with Penora's architecture, including KU coin packages and Razorpay integration.
-- **Penora Integration**: Real-time project fetching from production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) with cross-app authentication and user project synchronization.
+- **Unified Credit System**: Complete integration with Penora's unified credit system through `unified_service.py`. Credits are shared between both apps with real-time synchronization. Users have a single credit pool that works across Penora and ImageGene with immediate balance updates.
+- **Unified Workspace**: Shared 1MB storage limit across both applications. Projects from both Penora and ImageGene are accessible in either app. Users can save images to the unified workspace and access them from both platforms.
+- **Cross-App Project Management**: Projects created in either app are accessible in both. Unified project codes work across platforms. Merged project display shows content from both applications in one interface.
+- **Penora API Integration**: Uses production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) for unified endpoints including `/api/unified/user-info`, `/api/unified/projects`, `/api/unified/deduct-credits`, and `/api/unified/save-project`.
 - **Security**: Implements protected routes, token validation, and proper session handling.
 - **File Handling**: Static file serving for generated images with secure download endpoints.
 
@@ -65,7 +67,21 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 
 ## Other Libraries
 - **torch, torchvision, scikit-image**: For local U2Net and diffusers processing.
-- **Requests**: HTTP client for API communication.
+- **Requests**: HTTP client for API communication and unified system integration.
 - **Razorpay**: For credit purchase processing.
 - **UUID**: For unique file naming.
 - **Base64**: For image data encoding/decoding.
+
+# Recent Changes (August 2025)
+
+## Unified Credit and Workspace Integration
+- **Date**: August 20, 2025
+- **Changes Made**:
+  - Integrated `unified_service.py` for seamless credit and workspace sharing with Penora
+  - Updated all credit checking and deduction to use unified API endpoints
+  - Added unified project management endpoints (`/api/unified/projects`, `/api/unified/save-project`)
+  - Implemented shared 1MB storage limit across both applications
+  - Credit system now uses single pool shared between Penora and ImageGene
+  - Users can access projects from both apps through unified workspace
+  - Real-time credit synchronization ensures balance updates across both platforms
+- **Impact**: Users now have seamless experience between Penora and ImageGene with shared credits and projects
