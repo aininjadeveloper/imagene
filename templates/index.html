@@ -1586,6 +1586,234 @@
             link.click();
         }
 
+        async function downloadImageAs(imageUrl, format) {
+            try {
+                // Create a canvas to convert the image
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                
+                img.crossOrigin = 'anonymous';
+                img.onload = function() {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    
+                    // For JPG, fill with white background
+                    if (format === 'jpg') {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    }
+                    
+                    ctx.drawImage(img, 0, 0);
+                    
+                    // Convert to desired format
+                    const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+                    const quality = format === 'jpg' ? 0.9 : undefined;
+                    
+                    canvas.toBlob(function(blob) {
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(blob);
+                        link.download = `generated_image.${format}`;
+                        link.click();
+                        URL.revokeObjectURL(link.href);
+                    }, mimeType, quality);
+                };
+                
+                img.src = imageUrl;
+            } catch (error) {
+                showToast(`Failed to download as ${format.toUpperCase()}`, 'error');
+            }
+        }
+
+        function addPhotoOverlay(backgroundImageUrl) {
+            // Create modal for photo overlay
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-gray-800 rounded-lg p-6 w-full max-w-2xl mx-4 max-h-screen overflow-y-auto">
+                    <h3 class="text-lg font-semibold text-white mb-4">Add Author Photo Overlay</h3>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Upload Author Photo</label>
+                        <input type="file" id="author-photo-input" accept="image/*" 
+                               class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-gray-700 file:text-white hover:file:bg-gray-600">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <canvas id="overlay-canvas" class="w-full border border-gray-600 rounded max-h-96"></canvas>
+                    </div>
+                    
+                    <div class="mb-4 grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm text-gray-300 mb-1">Position</label>
+                            <select id="overlay-position" class="w-full p-2 bg-gray-700 text-white rounded">
+                                <option value="bottom-right">Bottom Right</option>
+                                <option value="bottom-left">Bottom Left</option>
+                                <option value="top-right">Top Right</option>
+                                <option value="top-left">Top Left</option>
+                                <option value="center">Center</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-gray-300 mb-1">Size</label>
+                            <input type="range" id="overlay-size" min="50" max="300" value="120" 
+                                   class="w-full">
+                            <div class="text-xs text-gray-400 text-center mt-1">
+                                <span id="overlay-size-value">120px</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button id="cancel-overlay" class="flex-1 px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700">
+                            Cancel
+                        </button>
+                        <button id="download-overlay-png" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                            Download PNG
+                        </button>
+                        <button id="download-overlay-jpg" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                            Download JPG
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            const canvas = document.getElementById('overlay-canvas');
+            const ctx = canvas.getContext('2d');
+            const photoInput = document.getElementById('author-photo-input');
+            const positionSelect = document.getElementById('overlay-position');
+            const sizeSlider = document.getElementById('overlay-size');
+            const sizeValue = document.getElementById('overlay-size-value');
+            
+            let backgroundImg = new Image();
+            let authorImg = null;
+            
+            // Load background image
+            backgroundImg.crossOrigin = 'anonymous';
+            backgroundImg.onload = function() {
+                canvas.width = Math.min(backgroundImg.width, 800);
+                canvas.height = Math.min(backgroundImg.height, 600);
+                drawOverlay();
+            };
+            backgroundImg.src = backgroundImageUrl;
+            
+            function drawOverlay() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw background
+                const scale = Math.min(canvas.width / backgroundImg.width, canvas.height / backgroundImg.height);
+                const scaledWidth = backgroundImg.width * scale;
+                const scaledHeight = backgroundImg.height * scale;
+                const x = (canvas.width - scaledWidth) / 2;
+                const y = (canvas.height - scaledHeight) / 2;
+                
+                ctx.drawImage(backgroundImg, x, y, scaledWidth, scaledHeight);
+                
+                // Draw author photo if loaded
+                if (authorImg) {
+                    const size = parseInt(sizeSlider.value);
+                    const position = positionSelect.value;
+                    let authorX, authorY;
+                    
+                    switch(position) {
+                        case 'bottom-right':
+                            authorX = canvas.width - size - 20;
+                            authorY = canvas.height - size - 20;
+                            break;
+                        case 'bottom-left':
+                            authorX = 20;
+                            authorY = canvas.height - size - 20;
+                            break;
+                        case 'top-right':
+                            authorX = canvas.width - size - 20;
+                            authorY = 20;
+                            break;
+                        case 'top-left':
+                            authorX = 20;
+                            authorY = 20;
+                            break;
+                        case 'center':
+                            authorX = (canvas.width - size) / 2;
+                            authorY = (canvas.height - size) / 2;
+                            break;
+                    }
+                    
+                    // Draw circular author photo
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(authorX + size/2, authorY + size/2, size/2, 0, Math.PI * 2);
+                    ctx.clip();
+                    ctx.drawImage(authorImg, authorX, authorY, size, size);
+                    ctx.restore();
+                    
+                    // Draw border
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(authorX + size/2, authorY + size/2, size/2, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            // Handle author photo upload
+            photoInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        authorImg = new Image();
+                        authorImg.onload = drawOverlay;
+                        authorImg.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // Handle size changes
+            sizeSlider.addEventListener('input', function() {
+                sizeValue.textContent = this.value + 'px';
+                drawOverlay();
+            });
+            
+            // Handle position changes
+            positionSelect.addEventListener('change', drawOverlay);
+            
+            // Handle downloads
+            document.getElementById('download-overlay-png').addEventListener('click', function() {
+                canvas.toBlob(function(blob) {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'image_with_author.png';
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                }, 'image/png');
+            });
+            
+            document.getElementById('download-overlay-jpg').addEventListener('click', function() {
+                canvas.toBlob(function(blob) {
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = 'image_with_author.jpg';
+                    link.click();
+                    URL.revokeObjectURL(link.href);
+                }, 'image/jpeg', 0.9);
+            });
+            
+            // Handle cancel
+            document.getElementById('cancel-overlay').addEventListener('click', function() {
+                document.body.removeChild(modal);
+            });
+            
+            // Click outside to close
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    document.body.removeChild(modal);
+                }
+            });
+        }
+
         function getCurrentCredits() {
             // Get from session or user data
             return parseInt(document.querySelector('[data-credits]')?.dataset.credits) || 0;
@@ -1640,11 +1868,23 @@
                     </div>
                 </div>
                 <div class="p-3">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between mb-2">
                         <span class="text-sm text-gray-300">${result.filename || 'generated.png'}</span>
-                        <button onclick="downloadAIResult('${result.url}', '${result.filename || 'generated.png'}')" 
-                                class="text-blue-400 hover:text-blue-300 text-xs">
-                            Download
+                        <div class="flex space-x-1">
+                            <button onclick="downloadImageAs('${result.url}', 'png')" 
+                                    class="text-blue-400 hover:text-blue-300 text-xs px-2 py-1 bg-gray-700 rounded">
+                                PNG
+                            </button>
+                            <button onclick="downloadImageAs('${result.url}', 'jpg')" 
+                                    class="text-blue-400 hover:text-blue-300 text-xs px-2 py-1 bg-gray-700 rounded">
+                                JPG
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="addPhotoOverlay('${result.url}')" 
+                                class="flex-1 text-green-400 hover:text-green-300 text-xs px-2 py-1 bg-gray-700 rounded">
+                            + Add Author Photo
                         </button>
                     </div>
                 </div>
