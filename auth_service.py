@@ -290,7 +290,10 @@ class AuthService:
         """
         Generate redirect URL to sukusuku.ai login with return parameter
         """
+        # For production, use actual SukuSuku.ai login URL
+        sukusuku_login_url = "https://sukusuku.ai/login"
+        
         if return_url:
-            return f"{self.sukusuku_base_url}/login?return_to={return_url}&app=imagegene"
+            return f"{sukusuku_login_url}?return_to={return_url}&app=imagegene"
         else:
-            return f"{self.sukusuku_base_url}/login?app=imagegene"
+            return f"{sukusuku_login_url}?app=imagegene"

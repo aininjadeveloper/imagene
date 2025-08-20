@@ -240,71 +240,114 @@ def validate_penora_referral(referral_code):
         return {'valid': False, 'error': 'Validation failed'}
 
 def require_auth(f):
-    """Simplified decorator for sukusuku.ai authentication"""
+    """Authentication decorator that integrates with SukuSuku.ai directly"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # Check if user is already logged in
+        # Check for SukuSuku.ai authentication token in headers
+        auth_header = request.headers.get('Authorization')
+        if auth_header and auth_header.startswith('Bearer '):
+            token = auth_header.replace('Bearer ', '')
+            auth_result = auth_service.validate_token(token)
+            
+            if auth_result.get('valid'):
+                # Store validated user data in session
+                session['user_data'] = auth_result
+                session.permanent = True
+                return f(*args, **kwargs)
+        
+        # Check if user is already logged in via session
         if 'user_data' in session and session['user_data'].get('valid'):
             return f(*args, **kwargs)
         
-        # Check for sukusuku.ai redirect parameters
+        # Check for SukuSuku.ai redirect parameters (direct app access)
         user_id = request.args.get('user_id')
-        username = request.args.get('username')
+        username = request.args.get('username') or request.args.get('name')
         email = request.args.get('email')
-        credits = request.args.get('credits')
+        credits = request.args.get('credits') or request.args.get('imagegene_credits')
+        token = request.args.get('token')
         
-        if user_id and username and email:
-            # Store user data from sukusuku.ai
+        # If we have a token, validate it
+        if token:
+            auth_result = auth_service.validate_token(token)
+            if auth_result.get('valid'):
+                session['user_data'] = auth_result
+                session.permanent = True
+                return f(*args, **kwargs)
+        
+        # If we have user parameters directly from SukuSuku.ai
+        if user_id and (username or email):
             session['user_data'] = {
                 'valid': True,
                 'user_id': user_id,
-                'username': username,
-                'email': email,
-                'credits': int(credits) if credits else 50,
-                'plan': 'free',
-                'first_name': username.split()[0] if username else 'User',
-                'last_name': username.split()[-1] if len(username.split()) > 1 else '',
+                'username': username or email.split('@')[0] if email else 'User',
+                'email': email or '',
+                'credits': int(credits) if credits else 1000,
+                'plan': request.args.get('plan', 'free'),
+                'first_name': request.args.get('first_name') or (username.split()[0] if username else 'User'),
+                'last_name': request.args.get('last_name') or (username.split()[-1] if username and len(username.split()) > 1 else ''),
+                'profile_image': request.args.get('profile_image'),
             }
             session.permanent = True
-            return redirect(url_for('index'))
+            return f(*args, **kwargs)
         
-        # No valid session, redirect to test auth for development
-        return redirect(url_for('test_auth'))
+        # No valid authentication, redirect to SukuSuku.ai
+        sukusuku_login_url = auth_service.get_login_redirect_url()
+        return redirect(sukusuku_login_url)
     
     return decorated_function
 
 @app.route('/')
 def index():
-    # Check for sukusuku.ai redirect parameters
-    user_id = request.args.get('user_id')
-    username = request.args.get('username') 
-    email = request.args.get('email')
-    credits = request.args.get('credits')
+    # Check for SukuSuku.ai authentication token in headers or parameters
+    auth_token = request.headers.get('Authorization', '').replace('Bearer ', '') or request.args.get('token')
     
-    # Handle direct parameter-based auth from sukusuku.ai
-    if user_id and username and email:
-        logging.info(f"Direct auth params received: user_id={user_id}, username={username}, email={email}")
+    if auth_token:
+        auth_result = auth_service.validate_token(auth_token)
+        if auth_result.get('valid'):
+            session['user_data'] = auth_result
+            session.permanent = True
+            return redirect(url_for('index'))
+    
+    # Check for SukuSuku.ai redirect parameters
+    user_id = request.args.get('user_id')
+    username = request.args.get('username') or request.args.get('name')
+    email = request.args.get('email')
+    credits = request.args.get('credits') or request.args.get('imagegene_credits')
+    
+    # Handle direct parameter-based auth from SukuSuku.ai
+    if user_id and (username or email):
+        logging.info(f"SukuSuku.ai auth params: user_id={user_id}, username={username}, email={email}")
         
-        session['user_data'] = {
+        user_data = {
             'valid': True,
             'user_id': user_id,
-            'username': username,
-            'email': email,
-            'credits': int(credits) if credits else 50,
-            'plan': 'free',
-            'first_name': username.split()[0] if username else 'User',
-            'last_name': username.split()[-1] if len(username.split()) > 1 else '',
+            'username': username or email.split('@')[0] if email else 'User',
+            'email': email or '',
+            'credits': int(credits) if credits else 1000,
+            'plan': request.args.get('plan', 'free'),
+            'first_name': request.args.get('first_name') or (username.split()[0] if username else 'User'),
+            'last_name': request.args.get('last_name') or (username.split()[-1] if username and len(username.split()) > 1 else ''),
+            'profile_image': request.args.get('profile_image'),
         }
+        
+        session['user_data'] = user_data
         session.permanent = True
+        
+        # Sync user to database
+        sync_sukusuku_user_to_database(user_data)
+        
         return redirect(url_for('index'))
     
-    # Check existing session - only use real sukusuku.ai data
+    # Check existing session
     user_data = session.get('user_data', {})
     if not user_data.get('valid'):
-        # For development/testing, redirect to test auth
-        return redirect(url_for('test_auth'))
+        # Show landing page with SukuSuku.ai login option instead of immediate redirect
+        return render_template('landing.html', 
+                             user=None, 
+                             authenticated=False,
+                             projects=[])
     
-    # Get Penora projects
+    # Get Penora projects for authenticated users
     penora_result = get_penora_projects()
     projects = penora_result.get('projects', [])
     
@@ -313,12 +356,45 @@ def index():
                          authenticated=True,
                          projects=projects)
 
+def sync_sukusuku_user_to_database(user_data):
+    """Sync SukuSuku.ai user data to local database"""
+    try:
+        from models import User
+        user_id = user_data.get('user_id')
+        
+        if user_id:
+            user = User.query.filter_by(id=user_id).first()
+            if not user:
+                user = User(
+                    id=user_id,
+                    email=user_data.get('email'),
+                    first_name=user_data.get('first_name'),
+                    last_name=user_data.get('last_name'),
+                    profile_image_url=user_data.get('profile_image'),
+                    credits=user_data.get('credits', 1000),
+                    original_credits=user_data.get('credits', 1000)
+                )
+                db.session.add(user)
+            else:
+                # Update existing user data from SukuSuku.ai
+                user.email = user_data.get('email', user.email)
+                user.first_name = user_data.get('first_name', user.first_name)
+                user.last_name = user_data.get('last_name', user.last_name)
+                user.profile_image_url = user_data.get('profile_image', user.profile_image_url)
+                # Only update credits if SukuSuku.ai provides them
+                if user_data.get('credits'):
+                    user.credits = user_data.get('credits')
+            
+            db.session.commit()
+            logging.info(f"Synced user {user_id} to database")
+    except Exception as e:
+        logging.error(f"Error syncing user to database: {e}")
+        db.session.rollback()
+
 @app.route('/generate')
+@require_auth
 def generate_page():
     user_data = session.get('user_data')
-    if not user_data:
-        return redirect(url_for('test_auth'))
-    
     generation_type = request.args.get('type', 'text-to-image')
     penora_result = get_penora_projects()
     projects = penora_result.get('projects', [])
@@ -330,10 +406,9 @@ def generate_page():
                          generation_type=generation_type)
 
 @app.route('/workspace')
+@require_auth
 def workspace():
     user_data = session.get('user_data')
-    if not user_data:
-        return redirect(url_for('test_auth'))
     
     # Get user's generated images from database
     try:
@@ -354,7 +429,22 @@ def workspace():
                          authenticated=True,
                          generations=generations_data)
 
+@app.route('/logout')
+def logout():
+    """Logout route that clears session and redirects to SukuSuku.ai"""
+    # Clear the user session
+    session.pop('user_data', None)
+    session.clear()
+    
+    # Redirect to SukuSuku.ai logout or main page
+    return redirect('https://sukusuku.ai/logout?app=imagegene')
 
+@app.route('/auth/callback')
+def auth_callback():
+    """Handle SukuSuku.ai authentication callback"""
+    # This route handles the callback from SukuSuku.ai after authentication
+    # The main index route already handles the authentication parameters
+    return redirect(url_for('index'))
 
 @app.route('/generate', methods=['POST'])
 @require_auth
@@ -1948,11 +2038,7 @@ def api_user_credits():
         'plan': user_data.get('plan', 'free')
     })
 
-@app.route('/logout')
-def logout():
-    """Clear session and redirect to sukusuku.ai"""
-    session.clear()
-    return redirect('https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/logout')
+# Logout route is defined earlier in the file at line 430
 
 
 

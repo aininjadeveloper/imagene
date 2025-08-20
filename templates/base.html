@@ -56,43 +56,62 @@
                 
                 <!-- Header Actions -->
                 <div class="flex items-center space-x-3">
-                    {% if current_user.is_authenticated %}
+                    {% if authenticated %}
                         <!-- Credits Display -->
                         <div class="flex items-center space-x-2 credits-display px-3 py-1.5 rounded-full">
                             <i data-feather="zap" class="w-4 h-4 text-white"></i>
                             <span id="credits-display" class="text-sm font-medium text-white">
-                                {{ current_user.credits }}
+                                {{ user.credits or 0 }}
                             </span>
                         </div>
                         
                         <!-- User Menu -->
                         <div class="relative">
                             <button id="user-menu-button" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-surface transition-colors">
-                                {% if current_user.profile_image_url %}
-                                    <img src="{{ current_user.profile_image_url }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
+                                {% if user.profile_image %}
+                                    <img src="{{ user.profile_image }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
                                 {% else %}
                                     <div class="w-6 h-6 gradient-brand text-white rounded-full flex items-center justify-center">
-                                        <span class="text-xs font-semibold">{{ current_user.get_display_name()[0].upper() }}</span>
+                                        <span class="text-xs font-semibold">{{ (user.username or user.email.split('@')[0] if user.email else 'U')[0].upper() }}</span>
                                     </div>
                                 {% endif %}
-                                <span class="hidden md:block text-sm font-medium text-gray-700">{{ current_user.get_display_name() }}</span>
-                                <i data-feather="chevron-down" class="w-4 h-4 text-gray-500"></i>
+                                <span class="hidden md:block text-sm font-medium text-app">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</span>
+                                <i data-feather="chevron-down" class="w-4 h-4 text-muted"></i>
                             </button>
                             
                             <!-- Dropdown Menu -->
-                            <div id="user-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-                                <a href="{{ url_for('profile') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile</a>
-                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Settings</a>
-                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Buy Credits</a>
-                                <div class="border-t border-gray-100"></div>
-                                <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign Out</a>
+                            <div id="user-menu" class="hidden absolute right-0 mt-2 w-56 bg-surface rounded-lg shadow-lg border border-app py-1 z-50">
+                                <div class="p-3 border-b border-app">
+                                    <p class="text-sm font-medium text-app">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</p>
+                                    <p class="text-xs text-muted">{{ user.email or 'No email available' }}</p>
+                                    <p class="text-xs text-muted mt-1">{{ user.plan|title or 'Free' }} Plan</p>
+                                </div>
+                                <div class="py-1">
+                                    <a href="/account" class="block px-4 py-2 text-sm text-app hover:bg-hover">
+                                        <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                        Account Details
+                                    </a>
+                                    <a href="https://sukusuku.ai/workspace" target="_blank" class="block px-4 py-2 text-sm text-app hover:bg-hover">
+                                        <i data-feather="briefcase" class="w-4 h-4 inline mr-2"></i>
+                                        My Workspace
+                                    </a>
+                                    <a href="https://sukusuku.ai/apps" target="_blank" class="block px-4 py-2 text-sm text-app hover:bg-hover">
+                                        <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                        All Apps
+                                    </a>
+                                    <div class="border-t border-app"></div>
+                                    <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-red-500 hover:bg-red-50">
+                                        <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                        Sign Out
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     {% else %}
-                        <!-- Sign In/Sign Up Buttons -->
+                        <!-- Sign In Button -->
                         <div class="flex items-center space-x-3">
-                            <a href="{{ url_for('auth_page') }}" class="text-gray-600 hover:text-primary-600 font-medium transition-colors">Sign In</a>
-                            <a href="{{ url_for('auth_page') }}" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                            <a href="https://sukusuku.ai/login?app=imagegene" class="text-muted hover:text-primary font-medium transition-colors">Sign In</a>
+                            <a href="https://sukusuku.ai/login?app=imagegene" class="bg-primary hover:bg-primary-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
                                 Get Started
                             </a>
                         </div>

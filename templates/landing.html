@@ -63,15 +63,21 @@
 
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
-
-                    
+                    {% if authenticated %}
                     <!-- Credits Display -->
                     <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
                         <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }}</span>
                         <span class="text-xs text-white">credits</span>
                     </div>
+                    {% else %}
+                    <!-- Sign In Button for Unauthenticated Users -->
+                    <a href="https://sukusuku.ai/login?app=imagegene" class="bg-primary hover:bg-primary-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                        Sign In with SukuSuku.ai
+                    </a>
+                    {% endif %}
                     
+                    {% if authenticated %}
                     <!-- User Menu -->
                     <div class="relative">
                         <button id="user-menu" class="flex items-center space-x-2 p-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
@@ -113,6 +119,7 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -122,6 +129,7 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <!-- Welcome Section -->
         <div class="text-center mb-12">
+            {% if authenticated %}
             <div class="mb-6">
                 <span class="inline-flex items-center px-4 py-2 bg-surface border-app text-muted text-sm font-medium rounded-full border">
                     <i data-feather="user" class="w-4 h-4 mr-2"></i>
@@ -134,9 +142,29 @@
             <p class="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
                 Create stunning visuals with AI-powered tools designed for writers and creators
             </p>
+            {% else %}
+            <div class="mb-6">
+                <span class="inline-flex items-center px-4 py-2 bg-surface border-app text-muted text-sm font-medium rounded-full border">
+                    <i data-feather="image" class="w-4 h-4 mr-2"></i>
+                    AI-Powered Image Generation
+                </span>
+            </div>
+            <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-4 font-inter">
+                Welcome to <span class="link-brand">ImageGene</span>
+            </h1>
+            <p class="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+                Create stunning visuals with AI-powered tools designed for writers and creators. Sign in with SukuSuku.ai to get started.
+            </p>
+            <div class="mt-8">
+                <a href="https://sukusuku.ai/login?app=imagegene" class="bg-primary hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-lg text-lg transition-colors">
+                    Get Started with SukuSuku.ai
+                </a>
+            </div>
+            {% endif %}
         </div>
 
-        <!-- Main Feature Cards -->
+        {% if authenticated %}
+        <!-- Main Feature Cards for Authenticated Users -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
             <!-- My Workspace -->
             <div class="feature-card rounded-2xl shadow-lg p-8 text-center card-hover cursor-pointer" onclick="window.location.href='/workspace'">
@@ -174,6 +202,40 @@
                 </button>
             </div>
         </div>
+        {% else %}
+        <!-- Feature Preview for Unauthenticated Users -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <!-- Text to Image -->
+            <div class="feature-card rounded-2xl shadow-lg p-8 text-center">
+                <div class="w-16 h-16 bg-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <i data-feather="type" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-3 font-inter">Text to Image</h3>
+                <p class="text-gray-600 dark:text-gray-400 mb-6">Generate stunning visuals from text descriptions using AI</p>
+                <span class="text-rose-600 dark:text-rose-400 font-medium">Sign in to start creating</span>
+            </div>
+
+            <!-- Image Enhancement -->
+            <div class="feature-card rounded-2xl shadow-lg p-8 text-center">
+                <div class="w-16 h-16 gradient-brand rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <i data-feather="image" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-3 font-inter">Image Enhancement</h3>
+                <p class="text-gray-600 dark:text-gray-400 mb-6">Upscale, remove backgrounds, and enhance your images with AI</p>
+                <span class="text-rose-600 dark:text-rose-400 font-medium">Professional AI tools</span>
+            </div>
+
+            <!-- Workspace -->
+            <div class="feature-card rounded-2xl shadow-lg p-8 text-center">
+                <div class="w-16 h-16 bg-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                    <i data-feather="folder" class="w-8 h-8 text-white"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-3 font-inter">Your Workspace</h3>
+                <p class="text-gray-600 dark:text-gray-400 mb-6">Manage and organize your AI-generated creations</p>
+                <span class="text-rose-600 dark:text-rose-400 font-medium">Secure cloud storage</span>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Quick Actions -->
         <div class="mb-16">
@@ -274,44 +336,18 @@
     <div id="toast-container" class="fixed top-4 right-4 space-y-2 z-50"></div>
 
     <script>
-        // Theme Management
+        // Force Dark Theme (permanent)
         function initializeTheme() {
-            const theme = sessionStorage.getItem('theme');
-            if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-            }
+            document.documentElement.classList.add('dark');
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
             initializeTheme();
-            initializeThemeToggle();
             initializeUserMenu();
             fetchUserCredits();
         });
-        
-        function initializeThemeToggle() {
-            const themeToggle = document.getElementById('theme-toggle');
-            if (themeToggle) {
-                themeToggle.addEventListener('click', function() {
-                    const isDark = document.documentElement.classList.contains('dark');
-                    
-                    if (isDark) {
-                        document.documentElement.classList.remove('dark');
-                        sessionStorage.setItem('theme', 'light');
-                    } else {
-                        document.documentElement.classList.add('dark');
-                        sessionStorage.setItem('theme', 'dark');
-                    }
-                    
-                    // Update icons
-                    feather.replace();
-                });
-            }
-        }
 
         function initializeUserMenu() {
             const userMenu = document.getElementById('user-menu');
