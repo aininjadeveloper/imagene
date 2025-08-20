@@ -694,36 +694,47 @@ def account():
         user_data = session.get('user_data')
         
         # Get user credit details from unified system
-        user_info = unified_service.get_user_info(user_data['user_id'])
-        
-        if user_info.get('success'):
+        try:
+            current_credits = unified_service.get_user_credits(user_data['user_id'])
+            logging.info(f"Retrieved {current_credits} credits for user {user_data['user_id']}")
+            
             credit_info = {
                 'success': True,
-                'credits': user_info.get('credits', 0),
-                'original_credits': user_info.get('credits', 0),
+                'credits': current_credits,
+                'original_credits': current_credits,
                 'used_credits': 0
             }
+            
             # Update session with real-time credits
-            session['user_data']['credits'] = user_info.get('credits', 0)
-        else:
-            # Fallback to direct credit check
-            credits = unified_service.get_user_credits(user_data['user_id'])
+            user_data['credits'] = current_credits
+            session['user_data'] = user_data  # Update the entire session
+            session.permanent = True
+            
+        except Exception as e:
+            logging.error(f"Error getting credits from unified service: {e}")
+            # Use session data as fallback
+            credits = user_data.get('credits', 0)
             credit_info = {
                 'success': True,
                 'credits': credits,
                 'original_credits': credits,
                 'used_credits': 0
             }
-            session['user_data']['credits'] = credits
         
         # Get transaction history from unified system
-        transactions = unified_service.get_transaction_history(user_data['user_id'])
+        try:
+            transactions = unified_service.get_transaction_history(user_data['user_id'])
+            if not isinstance(transactions, list):
+                transactions = []
+        except Exception as e:
+            logging.error(f"Error getting transactions from unified service: {e}")
+            transactions = []
         
         return render_template('account.html', 
                              user=user_data,
                              authenticated=True,
                              credit_info=credit_info,
-                             transactions=transactions or [])
+                             transactions=transactions)
                              
     except Exception as e:
         logging.error(f"Error in account page: {e}")
