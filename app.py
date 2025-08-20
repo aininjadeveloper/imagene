@@ -691,12 +691,28 @@ def pricing():
 def account():
     """Penora-style account dashboard with credit info and transaction history"""
     try:
-        user_data = session.get('user_data')
+        user_data = session.get('user_data', {})
+        logging.info(f"Account page - user_data: {user_data}")
         
-        # Get user credit details from unified system
+        # Ensure we have user_id
+        user_id = user_data.get('user_id')
+        if not user_id:
+            logging.error("No user_id found in session")
+            return render_template('error.html', 
+                                 error="User session invalid. Please log in again.",
+                                 authenticated=False,
+                                 user={}), 401
+        
+        # Get current credits from unified system
         try:
-            current_credits = unified_service.get_user_credits(user_data['user_id'])
-            logging.info(f"Retrieved {current_credits} credits for user {user_data['user_id']}")
+            current_credits = unified_service.get_user_credits(user_id)
+            logging.info(f"Retrieved {current_credits} credits for user {user_id}")
+            
+            # Update user_data with current credits
+            user_data = dict(user_data)  # Make a copy to avoid dict mutation issues
+            user_data['credits'] = current_credits
+            session['user_data'] = user_data
+            session.permanent = True
             
             credit_info = {
                 'success': True,
@@ -705,29 +721,23 @@ def account():
                 'used_credits': 0
             }
             
-            # Update session with real-time credits
-            user_data['credits'] = current_credits
-            session['user_data'] = user_data  # Update the entire session
-            session.permanent = True
-            
         except Exception as e:
-            logging.error(f"Error getting credits from unified service: {e}")
-            # Use session data as fallback
-            credits = user_data.get('credits', 0)
+            logging.error(f"Error getting credits: {e}")
+            current_credits = user_data.get('credits', 0)
             credit_info = {
                 'success': True,
-                'credits': credits,
-                'original_credits': credits,
+                'credits': current_credits,
+                'original_credits': current_credits,
                 'used_credits': 0
             }
         
-        # Get transaction history from unified system
+        # Get transaction history
         try:
-            transactions = unified_service.get_transaction_history(user_data['user_id'])
+            transactions = unified_service.get_transaction_history(user_id)
             if not isinstance(transactions, list):
                 transactions = []
         except Exception as e:
-            logging.error(f"Error getting transactions from unified service: {e}")
+            logging.error(f"Error getting transactions: {e}")
             transactions = []
         
         return render_template('account.html', 
@@ -738,6 +748,8 @@ def account():
                              
     except Exception as e:
         logging.error(f"Error in account page: {e}")
+        import traceback
+        logging.error(f"Full traceback: {traceback.format_exc()}")
         return render_template('error.html', 
                              error="Account information temporarily unavailable",
                              authenticated=True,
@@ -2253,6 +2265,15 @@ def landing_redirect():
 def healthz():
     """Health check endpoint"""
     return "ok"
+
+@app.route("/debug/session")
+def debug_session():
+    """Debug session data"""
+    return jsonify({
+        'session_data': dict(session),
+        'user_data': session.get('user_data'),
+        'authenticated': session.get('user_data', {}).get('valid', False)
+    })
 
 # API endpoints for credits and account
 @app.route("/api/credits")
