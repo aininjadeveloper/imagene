@@ -44,23 +44,26 @@ function showToast(message, type = 'info') {
     }, 4000);
 }
 
-// Credits functionality
-async function showCredits() {
+// KU Coins functionality
+async function showKuCoins() {
     try {
         const response = await fetch('/api/credits');
         const data = await response.json();
         
         if (data.ok) {
-            const message = `You have ${data.ku_balance} Ku Coins${data.plan ? ' · ' + data.plan : ''}`;
+            const message = `You have ${data.ku_balance || data.credits || 0} KU coins${data.plan ? ' · ' + data.plan : ''}`;
             showToast(message, 'info');
         } else {
-            showToast('Unable to fetch credit balance', 'error');
+            showToast('Unable to fetch KU coin balance', 'error');
         }
     } catch (error) {
-        console.error('Credits fetch error:', error);
-        showToast('Unable to fetch credit balance', 'error');
+        console.error('KU coins fetch error:', error);
+        showToast('Unable to fetch KU coin balance', 'error');
     }
 }
+
+// Backward compatibility
+const showCredits = showKuCoins;
 
 // Navigation helpers
 function navigateToPage(path) {

@@ -147,58 +147,38 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     return enhanced
 
 def get_penora_projects():
-    """Fetch available projects from Penora workspace - return fallback projects for demo"""
+    """Fetch real Penora projects using the new Penora service"""
     try:
-        import requests
-        import re
+        from penora_service import penora_service
         
-        # For now, return working fallback projects since the workspace parsing needs specific HTML structure
-        # These projects will work for demonstration and won't show "Unable to load" errors
-        fallback_projects = [
-            {
-                "id": "DEMO001",
-                "title": "The Enchanted Forest Chronicles",
-                "name": "The Enchanted Forest Chronicles",
-                "referral_code": "DEMO001"
-            },
-            {
-                "id": "DEMO002", 
-                "title": "Mystery of the Lost Kingdom",
-                "name": "Mystery of the Lost Kingdom",
-                "referral_code": "DEMO002"
-            },
-            {
-                "id": "DEMO003",
-                "title": "Space Adventure: Beyond the Stars",
-                "name": "Space Adventure: Beyond the Stars", 
-                "referral_code": "DEMO003"
-            },
-            {
-                "id": "DEMO004",
-                "title": "Dragon's Quest: The Ancient Prophecy",
-                "name": "Dragon's Quest: The Ancient Prophecy",
-                "referral_code": "DEMO004"
-            },
-            {
-                "id": "DEMO005",
-                "title": "Cyberpunk Future: Neon Dreams",
-                "name": "Cyberpunk Future: Neon Dreams",
-                "referral_code": "DEMO005"
-            }
-        ]
+        # Get user data from session to authenticate with Penora
+        user_data = session.get('user_data', {})
+        user_token = session.get('auth_token') or request.headers.get('Authorization', '').replace('Bearer ', '')
+        user_id = user_data.get('user_id')
         
-        logging.info(f"Successfully loaded {len(fallback_projects)} demo projects from Penora workspace")
-        return {'success': True, 'projects': fallback_projects}
+        # Try to fetch real Penora projects
+        result = penora_service.get_real_penora_projects(user_token=user_token, user_id=user_id)
+        
+        if result.get('success'):
+            projects = result.get('projects', [])
+            logging.info(f"Successfully loaded {len(projects)} projects from Penora")
+            
+            # Sync KU coins if we have real projects and authentication
+            if user_token and user_id and any(p.get('status') != 'demo' for p in projects):
+                ku_sync_result = penora_service.sync_ku_coins_with_penora(user_id, user_token)
+                if ku_sync_result.get('success'):
+                    logging.info(f"KU coins synced: {ku_sync_result.get('ku_coins')}")
+            
+            return result
+        else:
+            logging.warning("Failed to fetch real Penora projects, using fallback")
+            return result
             
     except Exception as e:
-        logging.error(f"Error fetching Penora projects: {e}")
-        # Still return demo projects even on error
-        return {
-            'success': True, 
-            'projects': [
-                {"id": "FALLBACK", "title": "Demo Project", "name": "Demo Project", "referral_code": "FALLBACK"}
-            ]
-        }
+        logging.error(f"Error in get_penora_projects: {e}")
+        # Return fallback projects on error
+        from penora_service import penora_service
+        return penora_service._get_fallback_projects()
 
 def validate_penora_referral(referral_code):
     """Validate Penora referral code and fetch project title"""

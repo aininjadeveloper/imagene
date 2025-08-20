@@ -44,7 +44,7 @@ class CreditService:
             return {'success': False, 'error': str(e)}
     
     def deduct_credits(self, user_id, amount, description):
-        """Deduct credits from user account and log transaction"""
+        """Deduct KU coins from user account and log transaction"""
         try:
             from app import db
             from models import User, CreditTransaction
@@ -54,9 +54,9 @@ class CreditService:
                 return {'success': False, 'error': 'User not found'}
             
             if user.credits < amount:
-                return {'success': False, 'error': 'Insufficient credits'}
+                return {'success': False, 'error': 'Insufficient KU coins'}
             
-            # Deduct credits
+            # Deduct KU coins
             user.credits -= amount
             
             # Log transaction
@@ -79,6 +79,7 @@ class CreditService:
             }
             
         except Exception as e:
+            from app import db
             db.session.rollback()
             logging.error(f"Error deducting credits: {str(e)}")
             return {'success': False, 'error': str(e)}
@@ -120,6 +121,7 @@ class CreditService:
             }
             
         except Exception as e:
+            from app import db
             db.session.rollback()
             logging.error(f"Error adding credits: {str(e)}")
             return {'success': False, 'error': str(e)}

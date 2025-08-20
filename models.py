@@ -28,9 +28,9 @@ class User(UserMixin, db.Model):
     last_name = db.Column(db.String, nullable=True)
     profile_image_url = db.Column(db.String, nullable=True)
     
-    # Credit system fields matching Penora architecture
-    credits = db.Column(db.Integer, default=50)
-    original_credits = db.Column(db.Integer, default=50)
+    # KU coins system fields matching Penora architecture
+    credits = db.Column(db.Integer, default=50)  # KU coins balance
+    original_credits = db.Column(db.Integer, default=50)  # Original KU coins purchased
 
     created_at = db.Column(db.DateTime, default=datetime.now)
     updated_at = db.Column(db.DateTime,
@@ -49,14 +49,20 @@ class User(UserMixin, db.Model):
             return self.email.split('@')[0]
         return "User"
 
-    def has_credits(self, amount=1):
+    def has_ku_coins(self, amount=1):
+        """Check if user has enough KU coins"""
         return self.credits >= amount
 
-    def deduct_credits(self, amount=1):
-        if self.has_credits(amount):
+    def deduct_ku_coins(self, amount=1):
+        """Deduct KU coins from user balance"""
+        if self.has_ku_coins(amount):
             self.credits -= amount
             return True
         return False
+    
+    def get_ku_coin_balance(self):
+        """Get current KU coin balance"""
+        return self.credits
 
 
 # (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
@@ -105,8 +111,8 @@ class ImageGeneration(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Credits used
-    credits_used = db.Column(db.Integer, default=2)
+    # KU coins used for this generation
+    credits_used = db.Column(db.Integer, default=2)  # KU coins cost
     
     # AI processing history
     processing_time = db.Column(db.Float, nullable=True)  # seconds
