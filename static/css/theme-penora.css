@@ -1,25 +1,25 @@
 /* Penora Black/White/Red Theme for ImageGene */
 :root {
-  /* Core Penora Color Palette - Black/White/Red */
-  --bg: #ffffff;              /* Pure white page background */
-  --surface: #ffffff;         /* Pure white for cards/surfaces */
-  --text: #000000;            /* Pure black for primary text */
-  --muted: #6b7280;           /* Gray for secondary text */
-  --primary: #000000;         /* Black for primary elements */
-  --border: #e5e7eb;          /* Light gray for borders */
+  /* Core Penora Dark Color Palette */
+  --bg: #0B0B0D;              /* Dark background */
+  --surface: #141416;         /* Dark cards/surfaces */
+  --text: #f5f5f7;            /* Light text */
+  --muted: #8b8b8f;           /* Muted gray text */
+  --primary: #f5f5f7;         /* Light for primary elements */
+  --border: #2c2c2e;          /* Dark gray borders */
   --accent: #E11D48;          /* Penora red accent for feature cards */
   --brand: #E11D48;           /* Penora red for branding */
   --success: #10b981;         /* Green for success states */
   --warning: #f59e0b;         /* Amber for warnings */
   --error: #ef4444;           /* Red for errors */
   
-  /* Dark mode variants - Black/White/Red */
-  --dark-bg: #000000;         /* Pure black background */
-  --dark-surface: #1a1a1a;    /* Dark gray surface for cards */
-  --dark-text: #ffffff;       /* Pure white text for dark mode */
-  --dark-muted: #9ca3af;      /* Gray for muted text in dark */
-  --dark-border: #374151;     /* Gray for borders in dark */
-  --dark-primary: #ffffff;    /* White for primary elements in dark */
+  /* Keep same dark mode variants */
+  --dark-bg: #0B0B0D;         /* Dark background */
+  --dark-surface: #141416;    /* Dark gray surface for cards */
+  --dark-text: #f5f5f7;       /* Light text for dark mode */
+  --dark-muted: #8b8b8f;      /* Muted gray for dark */
+  --dark-border: #2c2c2e;     /* Dark gray for borders */
+  --dark-primary: #f5f5f7;    /* Light for primary elements in dark */
 }
 
 /* Semantic utility classes layered over Tailwind */
@@ -175,27 +175,26 @@
 
 /* Penora-specific component styles */
 .penora-nav {
-  background-color: var(--surface);
+  background-color: rgba(11, 11, 13, 0.9);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(8px);
-  background-color: rgba(255, 255, 255, 0.9);
 }
 .dark .penora-nav {
-  background-color: rgba(0, 0, 0, 0.9);
+  background-color: rgba(11, 11, 13, 0.9);
   border-bottom-color: var(--dark-border);
 }
 
 .penora-card {
-  background-color: var(--surface);
+  background-color: #141416;
   border: 1px solid var(--border);
   border-radius: 12px;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 .dark .penora-card {
-  background-color: var(--dark-surface);
+  background-color: #141416;
   border-color: var(--dark-border);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 .penora-card:hover {
   transform: translateY(-2px);
@@ -245,12 +244,12 @@
   outline-color: var(--dark-primary);
 }
 
-/* Feature card styling with proper Penora colors */
-.feature-card{background:#ffffff!important;border:1px solid var(--border);color:var(--text)!important}
-.dark .feature-card{background:#1a1a1a!important;border:1px solid var(--dark-border);color:var(--dark-text)!important}
+/* Feature card styling with Penora dark colors */
+.feature-card{background:#141416!important;border:1px solid var(--border);color:var(--text)!important;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+.dark .feature-card{background:#141416!important;border:1px solid var(--dark-border);color:var(--dark-text)!important}
 
-footer{background:#000000!important;border-top:1px solid var(--border);color:#ffffff!important}
-.dark footer{background:#1a1a1a!important}
+footer{background:#0B0B0D!important;border-top:1px solid var(--border);color:#f5f5f7!important}
+.dark footer{background:#0B0B0D!important}
 
 /* Unified feature card styling with accent colors */
 .feature-card {
@@ -260,26 +259,30 @@ footer{background:#000000!important;border-top:1px solid var(--border);color:#ff
   color: var(--dark-text) !important;
 }
 
-/* Gallery cards - Penora styling */
+/* Gallery cards - Penora dark styling */
 .generation-card {
-  background: #ffffff !important;
+  background: #141416 !important;
   border: 1px solid var(--border);
   color: var(--text) !important;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 .dark .generation-card {
-  background: #1a1a1a !important;
+  background: #141416 !important;
   border: 1px solid var(--dark-border);
   color: var(--dark-text) !important;
 }
 
-/* Pricing cards - Penora styling */
+/* Pricing cards - Penora dark styling */
 .pricing-card {
-  background: #ffffff !important;
+  background: #141416 !important;
   border: 1px solid var(--border);
   color: var(--text) !important;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 .dark .pricing-card {
-  background: #1a1a1a !important;
+  background: #141416 !important;
   border: 1px solid var(--dark-border);
   color: var(--dark-text) !important;
 }
