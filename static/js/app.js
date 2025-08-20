@@ -51,8 +51,15 @@ async function showKuCoins() {
         const data = await response.json();
         
         if (data.ok) {
-            const message = `You have ${data.ku_balance || data.credits || 0} KU coins${data.plan ? ' · ' + data.plan : ''}`;
+            const kuCoins = data.ku_balance || data.ku_coins || data.credits || 0;
+            const message = `You have ${kuCoins} KU coins${data.plan ? ' · ' + data.plan : ''}`;
             showToast(message, 'info');
+            
+            // Update the display if element exists
+            const creditsElement = document.getElementById('credits-count');
+            if (creditsElement) {
+                creditsElement.textContent = `${kuCoins} KU`;
+            }
         } else {
             showToast('Unable to fetch KU coin balance', 'error');
         }
@@ -64,6 +71,24 @@ async function showKuCoins() {
 
 // Backward compatibility
 const showCredits = showKuCoins;
+
+// Load KU coins balance and update display
+async function loadKuCoins() {
+    try {
+        const response = await fetch('/api/credits');
+        const data = await response.json();
+        
+        if (data.ok) {
+            const kuCoins = data.ku_balance || data.ku_coins || data.credits || 0;
+            const creditsElement = document.getElementById('credits-count');
+            if (creditsElement) {
+                creditsElement.textContent = `${kuCoins} KU`;
+            }
+        }
+    } catch (error) {
+        console.error('Error loading KU coins:', error);
+    }
+}
 
 // Navigation helpers
 function navigateToPage(path) {
@@ -84,12 +109,16 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize theme
     initTheme();
     
-    // Theme toggle buttons removed - permanent dark theme
+    // Load KU coins immediately
+    loadKuCoins();
+    
+    // Auto-refresh KU coins every 30 seconds
+    setInterval(loadKuCoins, 30000);
     
     // Wire up credits buttons
     const creditsButtons = document.querySelectorAll('[data-credits-action], .credits-display');
     creditsButtons.forEach(button => {
-        button.addEventListener('click', showCredits);
+        button.addEventListener('click', showKuCoins);
     });
     
     // Fix navigation links to use proper URLs

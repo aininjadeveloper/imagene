@@ -66,11 +66,10 @@
                     
                     <!-- User Info -->
                     <div class="flex items-center space-x-3">
-                        <!-- Credits Display -->
+                        <!-- KU Coins Display -->
                         <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
                             <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                            <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits }}</span>
-                            <span class="text-xs text-white">credits</span>
+                            <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
                         </div>
                         
                         <!-- User Menu -->
@@ -101,7 +100,7 @@
                                     </a>
                                     <a href="/pricing" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
                                         <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
-                                        Buy Credits
+                                        Buy KU Coins
                                     </a>
                                     <a href="https://sukusuku.ai/apps" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
                                         <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>

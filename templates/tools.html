@@ -45,9 +45,9 @@
                 <div class="flex items-center space-x-4">
 
                     
-                    <div class="flex items-center space-x-2">
-                        <span class="text-sm text-muted">Credits:</span>
-                        <span id="credits-count" class="credits-display px-2 py-1 rounded-full text-sm font-medium text-white">{{ user.credits or 0 }}</span>
+                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
+                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
                     </div>
                     
                     <!-- User Menu -->
@@ -120,7 +120,7 @@
                         </div>
                         <div>
                             <h4 class="font-semibold text-app">Remove BG</h4>
-                            <p class="text-xs text-muted">2 credits</p>
+                            <p class="text-xs text-muted">2 KU</p>
                         </div>
                     </div>
                     <p class="text-sm text-muted">Remove backgrounds with AI precision</p>
@@ -134,7 +134,7 @@
                         </div>
                         <div>
                             <h4 class="font-semibold text-app">Upscale</h4>
-                            <p class="text-xs text-muted">3 credits</p>
+                            <p class="text-xs text-muted">3 KU</p>
                         </div>
                     </div>
                     <p class="text-sm text-muted">Enhance resolution with AI upscaling</p>
@@ -148,7 +148,7 @@
                         </div>
                         <div>
                             <h4 class="font-semibold text-app">Transform</h4>
-                            <p class="text-xs text-muted">4 credits</p>
+                            <p class="text-xs text-muted">4 KU</p>
                         </div>
                     </div>
                     <p class="text-sm text-muted">Transform images with AI using text prompts</p>
@@ -217,16 +217,16 @@
 
         async function fetchUserCredits() {
             try {
-                const response = await fetch('/api/user/credits');
+                const response = await fetch('/api/credits');
                 if (response.ok) {
                     const data = await response.json();
                     const creditsElement = document.getElementById('credits-count');
                     if (creditsElement) {
-                        creditsElement.textContent = data.credits || 0;
+                        creditsElement.textContent = `${data.ku_balance || data.credits || 0} KU`;
                     }
                 }
             } catch (error) {
-                console.log('Could not fetch user credits');
+                console.log('Could not fetch user KU coins');
             }
         }
 
@@ -315,12 +315,13 @@
                     return;
                 }
                 
-                // Check credits for other tools
+                // Check KU coins for other tools
                 const creditsNeeded = getCreditsNeeded(tool);
-                const currentCredits = parseInt(document.getElementById('credits-count')?.textContent) || 0;
+                const currentCreditsText = document.getElementById('credits-count')?.textContent || '0';
+                const currentCredits = parseInt(currentCreditsText.replace(' KU', '')) || 0;
                 
                 if (currentCredits < creditsNeeded) {
-                    showToast(`Not enough credits. Need ${creditsNeeded} credits for this tool.`, 'error');
+                    showToast(`Not enough KU coins. Need ${creditsNeeded} KU for this tool.`, 'error');
                     return;
                 }
                 
@@ -548,7 +549,7 @@
         function updateCreditsDisplay(newCredits) {
             const creditsElement = document.getElementById('credits-count');
             if (creditsElement) {
-                creditsElement.textContent = newCredits;
+                creditsElement.textContent = `${newCredits} KU`;
             }
         }
 

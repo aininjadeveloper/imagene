@@ -45,9 +45,9 @@
                 <div class="flex items-center space-x-4">
 
                     
-                    <div class="flex items-center space-x-2">
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Credits:</span>
-                        <span id="credits-count" class="credits-display px-2 py-1 rounded-full text-sm font-medium text-white">{{ user.credits or 0 }}</span>
+                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
+                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
                     </div>
                     
                     <!-- User Menu -->

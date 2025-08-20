@@ -2179,19 +2179,23 @@ def healthz():
 # API endpoints for credits and account
 @app.route("/api/credits")
 def api_credits():
-    """Get user credit balance and plan"""
+    """Get user KU coins balance and plan"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
         return jsonify({
             "ok": True,
+            "credits": user_data.get("credits", 0),  # For backward compatibility
             "ku_balance": user_data.get("credits", 0),
+            "ku_coins": user_data.get("credits", 0),
             "plan": user_data.get("plan", "Free").title()
         })
     else:
         # Return test data for non-authenticated users
         return jsonify({
             "ok": True,
-            "ku_balance": 100,
+            "credits": 50,
+            "ku_balance": 50,
+            "ku_coins": 50,
             "plan": "Free"
         })
 
@@ -2204,7 +2208,9 @@ def api_account():
             "ok": True,
             "email": user_data.get("email"),
             "display_name": user_data.get("username", user_data.get("first_name", "User")),
-            "ku_balance": user_data.get("credits", 0)
+            "credits": user_data.get("credits", 0),
+            "ku_balance": user_data.get("credits", 0),
+            "ku_coins": user_data.get("credits", 0)
         })
     else:
         return jsonify({
