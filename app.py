@@ -619,7 +619,7 @@ def generate_image():
                     # This shouldn't happen as we checked credits above, but handle gracefully
                     remaining_credits = unified_service.get_user_credits(user_data['user_id'])
                 
-                # Update session with new credit count
+                # Update session with new credit count from unified system
                 session['user_data']['credits'] = remaining_credits
                 
                 return jsonify({
@@ -690,19 +690,47 @@ def pricing():
 @require_auth
 def account():
     """Penora-style account dashboard with credit info and transaction history"""
-    user_data = session.get('user_data')
-    
-    # Get user credit details from unified system
-    credit_info = unified_service.get_user_info(user_data['user_id'])
-    
-    # Get transaction history from unified system
-    transactions = unified_service.get_transaction_history(user_data['user_id'])
-    
-    return render_template('account.html', 
-                         user=user_data,
-                         authenticated=True,
-                         credit_info=credit_info,
-                         transactions=transactions)
+    try:
+        user_data = session.get('user_data')
+        
+        # Get user credit details from unified system
+        user_info = unified_service.get_user_info(user_data['user_id'])
+        
+        if user_info.get('success'):
+            credit_info = {
+                'success': True,
+                'credits': user_info.get('credits', 0),
+                'original_credits': user_info.get('credits', 0),
+                'used_credits': 0
+            }
+            # Update session with real-time credits
+            session['user_data']['credits'] = user_info.get('credits', 0)
+        else:
+            # Fallback to direct credit check
+            credits = unified_service.get_user_credits(user_data['user_id'])
+            credit_info = {
+                'success': True,
+                'credits': credits,
+                'original_credits': credits,
+                'used_credits': 0
+            }
+            session['user_data']['credits'] = credits
+        
+        # Get transaction history from unified system
+        transactions = unified_service.get_transaction_history(user_data['user_id'])
+        
+        return render_template('account.html', 
+                             user=user_data,
+                             authenticated=True,
+                             credit_info=credit_info,
+                             transactions=transactions or [])
+                             
+    except Exception as e:
+        logging.error(f"Error in account page: {e}")
+        return render_template('error.html', 
+                             error="Account information temporarily unavailable",
+                             authenticated=True,
+                             user=session.get('user_data', {})), 500
 
 @app.route('/api/create-order', methods=['POST'])
 @require_auth
@@ -2218,16 +2246,32 @@ def healthz():
 # API endpoints for credits and account
 @app.route("/api/credits")
 def api_credits():
-    """Get user KU coins balance and plan"""
+    """Get user KU coins balance and plan from unified system"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
-        return jsonify({
-            "ok": True,
-            "credits": user_data.get("credits", 0),  # For backward compatibility
-            "ku_balance": user_data.get("credits", 0),
-            "ku_coins": user_data.get("credits", 0),
-            "plan": user_data.get("plan", "Free").title()
-        })
+        try:
+            # Get real-time credits from unified system
+            current_credits = unified_service.get_user_credits(user_data['user_id'])
+            # Update session with real-time data
+            session['user_data']['credits'] = current_credits
+            
+            return jsonify({
+                "ok": True,
+                "credits": current_credits,
+                "ku_balance": current_credits,
+                "ku_coins": current_credits,
+                "plan": user_data.get("plan", "Free").title()
+            })
+        except Exception as e:
+            logging.error(f"Error fetching credits: {e}")
+            # Fallback to session data
+            return jsonify({
+                "ok": True,
+                "credits": user_data.get("credits", 0),
+                "ku_balance": user_data.get("credits", 0),
+                "ku_coins": user_data.get("credits", 0),
+                "plan": user_data.get("plan", "Free").title()
+            })
     else:
         # Return test data for non-authenticated users
         return jsonify({
@@ -2240,17 +2284,34 @@ def api_credits():
 
 @app.route("/api/account")
 def api_account():
-    """Get user account details"""
+    """Get user account details with real-time credits"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
-        return jsonify({
-            "ok": True,
-            "email": user_data.get("email"),
-            "display_name": user_data.get("username", user_data.get("first_name", "User")),
-            "credits": user_data.get("credits", 0),
-            "ku_balance": user_data.get("credits", 0),
-            "ku_coins": user_data.get("credits", 0)
-        })
+        try:
+            # Get real-time credits from unified system
+            current_credits = unified_service.get_user_credits(user_data['user_id'])
+            # Update session with real-time data
+            session['user_data']['credits'] = current_credits
+            
+            return jsonify({
+                "ok": True,
+                "email": user_data.get("email"),
+                "display_name": user_data.get("username", user_data.get("first_name", "User")),
+                "credits": current_credits,
+                "ku_balance": current_credits,
+                "ku_coins": current_credits
+            })
+        except Exception as e:
+            logging.error(f"Error fetching account data: {e}")
+            # Fallback to session data
+            return jsonify({
+                "ok": True,
+                "email": user_data.get("email"),
+                "display_name": user_data.get("username", user_data.get("first_name", "User")),
+                "credits": user_data.get("credits", 0),
+                "ku_balance": user_data.get("credits", 0),
+                "ku_coins": user_data.get("credits", 0)
+            })
     else:
         return jsonify({
             "ok": False,

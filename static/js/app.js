@@ -72,6 +72,40 @@ async function showKuCoins() {
 // Backward compatibility
 const showCredits = showKuCoins;
 
+// Refresh credits from server (real-time sync)
+async function refreshCredits() {
+    try {
+        const response = await fetch('/api/credits');
+        const data = await response.json();
+        
+        if (data.ok) {
+            const credits = data.ku_balance || data.ku_coins || data.credits || 0;
+            
+            // Update all credit displays on the page
+            const creditElements = document.querySelectorAll('[id*="credit"], [id*="ku"], .credits-display');
+            creditElements.forEach(element => {
+                if (element.id === 'credits-count') {
+                    element.textContent = `${credits} KU`;
+                } else if (element.textContent.includes('KU') || element.textContent.includes('credit')) {
+                    element.textContent = `${credits}`;
+                }
+            });
+            
+            return credits;
+        }
+    } catch (error) {
+        console.error('Credit refresh error:', error);
+    }
+    return null;
+}
+
+// Auto-refresh credits every 30 seconds to sync with Penora
+setInterval(refreshCredits, 30000);
+
+// Refresh credits after any credit-consuming action
+window.addEventListener('imageGenerated', refreshCredits);
+window.addEventListener('creditsDeducted', refreshCredits);
+
 // Load KU coins balance and update display
 async function loadKuCoins() {
     try {
