@@ -103,7 +103,7 @@ class ImageService:
         logging.warning(error_msg)
         return {"error": error_msg}
     
-    def img2img_deepinfra(self, image_bytes: bytes, prompt: str, strength: float = 0.7) -> tuple:
+    def img2img_deepinfra(self, image_bytes: bytes, prompt: str, strength: float = 0.7, shape: str = "original") -> tuple:
         """Image-to-image transformation using local processing"""
         import io
         from PIL import Image, ImageEnhance, ImageFilter

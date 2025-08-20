@@ -918,6 +918,7 @@ def api_img2img():
             return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
         prompt = request.form.get('prompt', '')
         strength = float(request.form.get('strength', 0.7))
+        shape = request.form.get('shape', 'original')  # Get shape parameter
         
         if not prompt:
             return jsonify({'error': 'Prompt is required'}), 400
@@ -949,7 +950,8 @@ def api_img2img():
                 prompt, 
                 strength=strength,
                 guidance_scale=7.5,
-                num_inference_steps=20
+                num_inference_steps=20,
+                shape=shape  # Pass shape parameter
             )
             
             if diffusers_result["success"]:
@@ -961,16 +963,16 @@ def api_img2img():
             else:
                 # Fallback to DeepInfra
                 logging.warning(f"Local diffusers failed: {diffusers_result.get('error')}, falling back to DeepInfra")
-                result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
+                result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength, shape)
                 
         except ImportError:
             # Diffusers not available, use DeepInfra
             logging.info("Diffusers not available, using DeepInfra for img2img")
-            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
+            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength, shape)
         except Exception as e:
             # Any other error, fallback to DeepInfra
             logging.error(f"Unexpected error with diffusers: {e}, falling back to DeepInfra")
-            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength)
+            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength, shape)
         
         # Ensure we have valid result bytes
         if not result_bytes:

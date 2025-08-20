@@ -355,10 +355,10 @@
         </div>
 
         <!-- Image to Image Form -->
-        <div id="image-to-image-form" class="bg-white rounded-2xl shadow-lg p-8 mb-8 hidden">
+        <div id="image-to-image-form" class="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-8 mb-8 hidden">
             <div class="flex items-center justify-between mb-6">
-                <h2 class="text-2xl font-bold text-gray-900">Image to Image Transformation</h2>
-                <button type="button" id="back-to-selection-img2img" class="text-blue-600 hover:text-blue-700 font-medium flex items-center">
+                <h2 class="text-2xl font-bold text-white">Image to Image Transformation</h2>
+                <button type="button" id="back-to-selection-img2img" class="text-red-400 hover:text-red-300 font-medium flex items-center">
                     <i data-feather="arrow-left" class="w-4 h-4 mr-1"></i>
                     Change Type
                 </button>
@@ -366,18 +366,18 @@
             <form id="img2img-form" class="space-y-6">
                 <!-- Base Image Upload -->
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Base Image</label>
-                    <div id="img2img-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-blue-400 transition-colors">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Base Image</label>
+                    <div id="img2img-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-red-400 transition-colors">
                         <input type="file" id="img2img-input" class="hidden" accept="image/*" required>
                         <div id="img2img-upload-content">
-                            <i data-feather="upload" class="w-10 h-10 text-gray-400 mx-auto mb-3"></i>
-                            <p class="text-gray-600 mb-2">Upload your base image</p>
-                            <p class="text-sm text-gray-400">PNG, JPG up to 10MB</p>
+                            <i data-feather="upload" class="w-10 h-10 text-gray-500 mx-auto mb-3"></i>
+                            <p class="text-gray-300 mb-2">Upload your base image</p>
+                            <p class="text-sm text-gray-500">PNG, JPG up to 10MB</p>
                         </div>
                         <div id="img2img-preview" class="hidden">
                             <img id="img2img-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-3">
-                            <p id="img2img-preview-name" class="text-sm text-gray-600 mb-2"></p>
-                            <button type="button" id="img2img-change" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors">
+                            <p id="img2img-preview-name" class="text-sm text-gray-300 mb-2"></p>
+                            <button type="button" id="img2img-change" class="px-3 py-1 bg-gray-700 text-gray-300 text-sm rounded-lg hover:bg-gray-600 transition-colors">
                                 Change Image
                             </button>
                         </div>
@@ -386,7 +386,7 @@
 
                 <!-- Transformation Prompt -->
                 <div>
-                    <label for="img2img-prompt" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="img2img-prompt" class="block text-sm font-medium text-gray-300 mb-2">
                         Transformation Description
                     </label>
                     <textarea 
@@ -394,25 +394,60 @@
                         name="prompt" 
                         rows="3" 
                         required
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+                        class="w-full px-4 py-3 border border-gray-600 bg-gray-700 text-gray-100 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none"
                         placeholder="Transform this image into a cyberpunk cityscape with neon lights..."
                         maxlength="500"></textarea>
-                    <div class="text-xs text-gray-500 mt-2">
+                    <div class="text-xs text-gray-400 mt-2">
                         <span id="img2img-char-count">0</span>/500 characters
+                    </div>
+                </div>
+
+                <!-- Image Shape Options -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Output Shape</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <label class="relative">
+                            <input type="radio" name="img2img-shape" value="square" class="peer sr-only" checked>
+                            <div class="w-full aspect-square bg-gray-700 border-2 border-gray-600 rounded-lg cursor-pointer hover:border-gray-500 transition-colors peer-checked:border-red-500 peer-checked:bg-gray-600 flex items-center justify-center">
+                                <div class="w-8 h-8 bg-gray-400 rounded"></div>
+                            </div>
+                            <span class="block text-center text-xs text-gray-400 mt-1">Square</span>
+                        </label>
+                        <label class="relative">
+                            <input type="radio" name="img2img-shape" value="portrait" class="peer sr-only">
+                            <div class="w-full aspect-square bg-gray-700 border-2 border-gray-600 rounded-lg cursor-pointer hover:border-gray-500 transition-colors peer-checked:border-red-500 peer-checked:bg-gray-600 flex items-center justify-center">
+                                <div class="w-6 h-10 bg-gray-400 rounded"></div>
+                            </div>
+                            <span class="block text-center text-xs text-gray-400 mt-1">Portrait</span>
+                        </label>
+                        <label class="relative">
+                            <input type="radio" name="img2img-shape" value="landscape" class="peer sr-only">
+                            <div class="w-full aspect-square bg-gray-700 border-2 border-gray-600 rounded-lg cursor-pointer hover:border-gray-500 transition-colors peer-checked:border-red-500 peer-checked:bg-gray-600 flex items-center justify-center">
+                                <div class="w-10 h-6 bg-gray-400 rounded"></div>
+                            </div>
+                            <span class="block text-center text-xs text-gray-400 mt-1">Landscape</span>
+                        </label>
+                        <label class="relative">
+                            <input type="radio" name="img2img-shape" value="original" class="peer sr-only">
+                            <div class="w-full aspect-square bg-gray-700 border-2 border-gray-600 rounded-lg cursor-pointer hover:border-gray-500 transition-colors peer-checked:border-red-500 peer-checked:bg-gray-600 flex items-center justify-center">
+                                <div class="w-8 h-7 bg-gray-400 rounded border-2 border-dashed border-gray-500"></div>
+                            </div>
+                            <span class="block text-center text-xs text-gray-400 mt-1">Original</span>
+                        </label>
                     </div>
                 </div>
 
                 <!-- Transformation Strength -->
                 <div>
-                    <label for="img2img-strength" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="img2img-strength" class="block text-sm font-medium text-gray-300 mb-2">
                         Transformation Strength
                     </label>
                     <div class="flex items-center space-x-4">
-                        <span class="text-sm text-gray-500">Subtle</span>
+                        <span class="text-sm text-gray-400">Subtle</span>
                         <input type="range" id="img2img-strength" min="0.3" max="0.9" step="0.1" value="0.7" class="flex-1">
-                        <span class="text-sm text-gray-500">Strong</span>
+                        <span class="text-sm text-gray-400">Strong</span>
                     </div>
-                    <div class="text-xs text-gray-500 mt-1">Current: <span id="img2img-strength-value">0.7</span></div>
+                    <div class="text-xs text-gray-400 mt-1">Current: <span id="img2img-strength-value">0.7</span></div>
                 </div>
 
                 <!-- Generate Button -->
@@ -420,9 +455,9 @@
                     <button 
                         type="submit" 
                         id="img2img-generate-btn"
-                        class="inline-flex items-center px-8 py-3 bg-gradient-to-r from-green-500 to-teal-600 text-white font-semibold rounded-lg hover:from-green-600 hover:to-teal-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                        class="inline-flex items-center px-8 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg hover:from-red-600 hover:to-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
                         <i data-feather="image" class="w-5 h-5 mr-2"></i>
-                        <span id="img2img-generate-text">Transform Image (3 credits)</span>
+                        <span id="img2img-generate-text">Transform Image (4 KU coins)</span>
                     </button>
                 </div>
             </form>
@@ -1522,10 +1557,15 @@
             generateText.textContent = 'Transforming...';
 
             try {
+                // Get shape selection
+                const shapeRadio = document.querySelector('input[name="img2img-shape"]:checked');
+                const shape = shapeRadio ? shapeRadio.value : 'original';
+                
                 const formData = new FormData();
                 formData.append('image', fileInput.files[0]);
                 formData.append('prompt', prompt);
                 formData.append('strength', strength);
+                formData.append('shape', shape);
 
                 const response = await fetch('/api/img2img', {
                     method: 'POST',
