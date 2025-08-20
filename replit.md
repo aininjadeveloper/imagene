@@ -1,6 +1,6 @@
 # Overview
 
-ImageGene is a simplified Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. The application focuses on ease of use without authentication requirements, allowing anyone to generate images for posters, thumbnails, concept art, and creative projects. It features a clean single-page interface with real-time generation, creative type selection, and professional styling, now featuring a cohesive Penora-inspired color scheme with minimalist design principles. It also integrates advanced AI editing tools like background removal, upscaling, image-to-image transformation, and inpainting.
+ImageGene is a Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API, now fully integrated with SukuSuku.ai authentication and real-time Penora project fetching. The application features a complete KU coins credit system replacing all previous "credits" references, allowing users to generate images for posters, thumbnails, concept art, and creative projects. It maintains a professional Penora-inspired dark theme with seamless integration to the broader SukuSuku.ai ecosystem, including real-time project synchronization and cross-app authentication.
 
 # User Preferences
 
@@ -26,7 +26,8 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
     - `fileio.py`: Centralizes file validation, conversion, and metadata handling.
 - **Provider Abstraction**: A clean wrapper layer for AI services (DeepInfra, HuggingFace) allows for easy switching.
 - **Authentication**: JWT token validation, session management, and `sukusuku.ai` API integration.
-- **Credit System**: Real-time credit checking, deduction, and balance synchronization, mirroring Penora's credit architecture, including credit packages and Razorpay integration.
+- **KU Coins System**: Complete KU coins integration replacing all "credits" references. Real-time KU coin balance checking, deduction, and synchronization with Penora's architecture, including KU coin packages and Razorpay integration.
+- **Penora Integration**: Real-time project fetching from production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) with cross-app authentication and user project synchronization.
 - **Security**: Implements protected routes, token validation, and proper session handling.
 - **File Handling**: Static file serving for generated images with secure download endpoints.
 

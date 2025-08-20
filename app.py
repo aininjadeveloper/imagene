@@ -147,28 +147,42 @@ def enhance_prompt_with_style(prompt, style, creative_type):
     return enhanced
 
 def get_penora_projects():
-    """Fetch real Penora projects using the new Penora service"""
+    """Fetch real Penora projects using the updated Penora API"""
     try:
         from penora_service import penora_service
         
         # Get user data from session to authenticate with Penora
         user_data = session.get('user_data', {})
-        user_token = session.get('auth_token') or request.headers.get('Authorization', '').replace('Bearer ', '')
         user_id = user_data.get('user_id')
         
-        # Try to fetch real Penora projects
-        result = penora_service.get_real_penora_projects(user_token=user_token, user_id=user_id)
+        if not user_id:
+            logging.warning("No user_id available for Penora API request")
+            return {
+                'success': True,
+                'projects': penora_service._get_demo_projects(),
+                'source': 'demo_no_auth',
+                'count': 5
+            }
+        
+        # Prepare user info for API call
+        user_info = {
+            'first_name': user_data.get('first_name'),
+            'last_name': user_data.get('last_name'),
+            'email': user_data.get('email'),
+        }
+        
+        # Add JWT token if available
+        jwt_token = session.get('auth_token') or request.headers.get('Authorization', '').replace('Bearer ', '')
+        if jwt_token:
+            user_info['jwt_token'] = jwt_token
+        
+        # Try to fetch real Penora projects using new API
+        result = penora_service.get_user_projects(user_id, user_info)
         
         if result.get('success'):
             projects = result.get('projects', [])
-            logging.info(f"Successfully loaded {len(projects)} projects from Penora")
-            
-            # Sync KU coins if we have real projects and authentication
-            if user_token and user_id and any(p.get('status') != 'demo' for p in projects):
-                ku_sync_result = penora_service.sync_ku_coins_with_penora(user_id, user_token)
-                if ku_sync_result.get('success'):
-                    logging.info(f"KU coins synced: {ku_sync_result.get('ku_coins')}")
-            
+            source = result.get('source', 'unknown')
+            logging.info(f"Successfully loaded {len(projects)} projects from {source}")
             return result
         else:
             logging.warning("Failed to fetch real Penora projects, using fallback")
@@ -178,7 +192,12 @@ def get_penora_projects():
         logging.error(f"Error in get_penora_projects: {e}")
         # Return fallback projects on error
         from penora_service import penora_service
-        return penora_service._get_fallback_projects()
+        return {
+            'success': True,
+            'projects': penora_service._get_demo_projects(),
+            'source': 'demo_error_fallback',
+            'count': 5
+        }
 
 def validate_penora_referral(referral_code):
     """Validate Penora referral code and fetch project title"""
