@@ -6,7 +6,7 @@ ImageGene is a simplified Flask-based AI image generator that creates high-quali
 
 Preferred communication style: Simple, everyday language.
 Design Quality: User wants the application to match the design quality of their "Penora" app with professional UI/UX.
-Color Scheme: Updated to Penora dark theme with #0B0B0D background, #f5f5f7 text, #141416 cards/sections with rounded corners and soft shadows, Penora red (#E11D48) accents, and #2c2c2e borders. Footer uses #0B0B0D with 1px solid border-top. All pages now use consistent dark Penora theme instead of light theme.
+Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text, #141416 cards/sections with rounded corners and soft shadows, Penora red (#E11D48) accents, and #2c2c2e borders. NO LIGHT THEME - removed all theme toggle functionality and buttons. App enforces dark theme permanently via JavaScript and CSS.
 
 # System Architecture
 
@@ -14,7 +14,7 @@ Color Scheme: Updated to Penora dark theme with #0B0B0D background, #f5f5f7 text
 - **Frameworks/Libraries**: Vanilla JavaScript and Tailwind CSS for a responsive, modern design. Jinja2 templating is used for dynamic content.
 - **User Interface**: Features a professional header with credit display, user menu, and seamless navigation.
 - **Authentication**: Token-based authentication integrated with `sukusuku.ai`, including automatic redirects for login/logout and real-time user data display.
-- **Design System**: Now features a comprehensive Penora-inspired theme with professional color palette (#4f46e5 primary, #8b5cf6 accent, #fefefe backgrounds) matching minimalist design principles. Typography uses the Inter font family. Dark/light theme preferences are persistent.
+- **Design System**: Features a permanent Penora-inspired dark theme with professional color palette (Penora red #E11D48 accent, #0B0B0D background, #f5f5f7 text) matching minimalist design principles. Typography uses the Inter font family. Theme toggle functionality completely removed - app uses ONLY dark theme.
 
 ## Backend Architecture
 - **Framework**: Flask, leveraging a shared authentication system compatible with Penora.

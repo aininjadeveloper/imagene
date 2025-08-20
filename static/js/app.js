@@ -69,56 +69,19 @@ function navigateToPage(path) {
 
 // Theme management
 function initTheme() {
-    // Get theme from localStorage or default to light
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-    
-    // Update theme toggle buttons
-    updateThemeToggleButtons(savedTheme);
+    // Force permanent dark theme
+    document.documentElement.classList.add('dark');
+    localStorage.setItem('theme', 'dark');
 }
 
-function toggleTheme() {
-    const isDark = document.documentElement.classList.contains('dark');
-    const newTheme = isDark ? 'light' : 'dark';
-    
-    document.documentElement.classList.toggle('dark', newTheme === 'dark');
-    localStorage.setItem('theme', newTheme);
-    
-    // Save to server session as well
-    fetch('/api/theme', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ theme: newTheme })
-    }).catch(console.error);
-    
-    updateThemeToggleButtons(newTheme);
-}
-
-function updateThemeToggleButtons(theme) {
-    const sunIcons = document.querySelectorAll('[data-feather="sun"]');
-    const moonIcons = document.querySelectorAll('[data-feather="moon"]');
-    
-    if (theme === 'dark') {
-        sunIcons.forEach(icon => icon.style.display = 'block');
-        moonIcons.forEach(icon => icon.style.display = 'none');
-    } else {
-        sunIcons.forEach(icon => icon.style.display = 'none');
-        moonIcons.forEach(icon => icon.style.display = 'block');
-    }
-}
+// Theme toggle functions removed - permanent dark theme only
 
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize theme
     initTheme();
     
-    // Wire up theme toggle buttons
-    const themeToggleButtons = document.querySelectorAll('#theme-toggle, [data-theme-toggle]');
-    themeToggleButtons.forEach(button => {
-        button.addEventListener('click', toggleTheme);
-    });
+    // Theme toggle buttons removed - permanent dark theme
     
     // Wire up credits buttons
     const creditsButtons = document.querySelectorAll('[data-credits-action], .credits-display');
@@ -149,4 +112,4 @@ document.addEventListener('DOMContentLoaded', function() {
 window.showToast = showToast;
 window.showCredits = showCredits;
 window.navigateToPage = navigateToPage;
-window.toggleTheme = toggleTheme;
+// toggleTheme function removed - permanent dark theme

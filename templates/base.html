@@ -9,7 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
+            darkMode: 'class',  // Permanent dark theme
             theme: {
                 extend: {
                     fontFamily: {
@@ -45,8 +45,8 @@
                         <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
-                            <span class="link-brand">Image</span><span class="text-gray-900 dark:text-white">Gene</span>
+                        <h1 class="text-2xl font-bold text-app">
+                            <span class="link-brand">Image</span><span class="text-app">Gene</span>
                         </h1>
                     </a>
                     <span class="hidden sm:inline-flex px-3 py-1 text-xs bg-surface border-app text-muted rounded-full font-medium border">
@@ -98,10 +98,7 @@
                         </div>
                     {% endif %}
                     
-                    <!-- Theme Toggle -->
-                    <button id="theme-toggle" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-                        <i data-feather="moon" class="w-4 h-4"></i>
-                    </button>
+
                     
                     <!-- Help Button -->
                     <button id="help-btn" class="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
