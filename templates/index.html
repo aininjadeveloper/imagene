@@ -1599,6 +1599,71 @@
             });
         }
 
+        function displayGenerationResult(results) {
+            // Show the generated image results
+            if (!results || results.length === 0) return;
+            
+            const result = results[0]; // Take first result
+            const resultsSection = document.getElementById('generation-results');
+            const resultsGrid = document.getElementById('results-grid');
+            
+            if (!resultsSection || !resultsGrid) {
+                // Create results section if it doesn't exist
+                const newSection = document.createElement('div');
+                newSection.id = 'generation-results';
+                newSection.className = 'mt-8';
+                newSection.innerHTML = `
+                    <h3 class="text-lg font-semibold text-white mb-4">Generated Results</h3>
+                    <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                `;
+                
+                // Insert after the img2img form
+                const img2imgSection = document.querySelector('.generation-section[data-type="img2img"]');
+                if (img2imgSection) {
+                    img2imgSection.parentNode.insertBefore(newSection, img2imgSection.nextSibling);
+                } else {
+                    // Fallback - add to the end of the main container
+                    const container = document.querySelector('.container') || document.body;
+                    container.appendChild(newSection);
+                }
+            }
+            
+            // Create result card
+            const resultCard = document.createElement('div');
+            resultCard.className = 'bg-gray-800 border border-gray-700 rounded-lg overflow-hidden hover:shadow-lg transition-all';
+            
+            resultCard.innerHTML = `
+                <div class="aspect-square overflow-hidden bg-gray-700 relative">
+                    <img src="${result.url}" alt="Generated result" class="w-full h-full object-cover">
+                    <div class="absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
+                        IMG2IMG
+                    </div>
+                </div>
+                <div class="p-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-300">${result.filename || 'generated.png'}</span>
+                        <button onclick="downloadAIResult('${result.url}', '${result.filename || 'generated.png'}')" 
+                                class="text-blue-400 hover:text-blue-300 text-xs">
+                            Download
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Add to results grid
+            const grid = document.getElementById('results-grid');
+            if (grid) {
+                grid.appendChild(resultCard);
+                
+                // Show results section
+                const section = document.getElementById('generation-results');
+                if (section) {
+                    section.classList.remove('hidden');
+                    section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
         function showToast(message, type = 'info') {
             // Simple toast implementation
             const toast = document.createElement('div');
