@@ -1002,9 +1002,19 @@
         }
 
         function updateCreditsDisplay(newCredits) {
-            const creditsElements = document.querySelectorAll('#credits-count');
-            creditsElements.forEach(el => {
+            // Update the main credits display
+            const creditsElement = document.getElementById('credits-count');
+            if (creditsElement) {
+                creditsElement.textContent = newCredits;
+                creditsElement.classList.add('animate-pulse');
+                setTimeout(() => creditsElement.classList.remove('animate-pulse'), 1000);
+            }
+            
+            // Also update any data-credits elements
+            const dataCreditsElements = document.querySelectorAll('[data-credits]');
+            dataCreditsElements.forEach(el => {
                 el.textContent = newCredits;
+                el.dataset.credits = newCredits;
             });
         }
 
@@ -1526,7 +1536,7 @@
 
                 if (result.success) {
                     // Update credits
-                    updateCredits(result.remaining_credits || (currentCredits - 3));
+                    updateCreditsDisplay(result.remaining_credits || (currentCredits - 3));
                     
                     // Show result
                     displayGenerationResult([{
