@@ -22,6 +22,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
+    
+    <!-- Alpine.js for dropdown functionality -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-app text-app min-h-screen transition-colors duration-200">
     <!-- Header -->
@@ -43,35 +46,46 @@
 
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
-
-                    
-                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                    <!-- KU Coins Button -->
+                    <a href="/pricing" class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
-                    </div>
+                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }}</span>
+                        <span class="text-xs text-white">KU coins</span>
+                    </a>
                     
-                    <!-- User Menu -->
-                    <div class="relative">
-                        <button id="user-menu" class="flex items-center space-x-2 text-app hover:text-brand transition-colors">
-                            <div class="w-8 h-8 bg-surface border border-app rounded-full flex items-center justify-center">
-                                <i data-feather="user" class="w-4 h-4"></i>
-                            </div>
-                            <span class="text-sm font-medium font-inter text-app">{{ user.first_name or user.username or 'User' }}</span>
-                            <span class="text-xs text-muted">#{{ user.user_id[:8] if user.user_id else '00000000' }}</span>
+                    <!-- Account Dropdown -->
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center space-x-2 text-white hover:text-gray-300 transition-colors">
+                            {% if user.profile_image %}
+                                <img src="{{ user.profile_image }}" alt="Profile" class="w-8 h-8 rounded-full object-cover">
+                            {% else %}
+                                <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center">
+                                    <i data-feather="user" class="w-4 h-4"></i>
+                                </div>
+                            {% endif %}
+                            <span class="text-sm font-medium">{{ user.username or user.first_name or "User" }}</span>
                             <i data-feather="chevron-down" class="w-4 h-4"></i>
                         </button>
                         
-                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-surface rounded-lg shadow-lg border border-app z-50">
-                            <div class="px-4 py-3 border-b border-app">
-                                <p class="text-sm font-medium text-app">{{ user.first_name or user.username or 'User' }}</p>
-                                <p class="text-xs text-muted">{{ user.email }}</p>
-                                <p class="text-xs text-muted">ID: {{ user.user_id[:12] if user.user_id else 'N/A' }}...</p>
-                            </div>
-                            <a href="/account" class="block px-4 py-2 text-sm text-app hover:bg-surface">Account Details</a>
-                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-app hover:bg-surface">My Workspace</a>
-                            <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-app hover:bg-surface">Penora Writer</a>
-                            <div class="border-t border-app"></div>
-                            <a href="/test_auth" class="block px-4 py-2 text-sm link-brand hover:bg-surface">Switch Account</a>
+                        <!-- Dropdown Menu -->
+                        <div x-show="open" @click.away="open = false" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-50">
+                            <a href="/account" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
+                                <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                Account Info
+                            </a>
+                            <a href="/pricing" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
+                                <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                                Buy KU Coins
+                            </a>
+                            <a href="/projects" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
+                                <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
+                                My Projects
+                            </a>
+                            <hr class="my-2">
+                            <a href="/sukusaku_logout" class="block px-4 py-2 text-red-600 hover:bg-red-50 transition-colors">
+                                <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                Logout
+                            </a>
                         </div>
                     </div>
                 </div>
