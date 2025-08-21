@@ -2278,13 +2278,35 @@ def debug_session():
 # API endpoints for credits and account
 @app.route("/api/credits")
 def api_credits():
-    """Get user KU coins balance and plan from unified system"""
+    """Get user KU coins balance and plan - prioritizes local database for reliability"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
         try:
-            # Get real-time credits from unified system
-            current_credits = unified_service.get_user_credits(user_data['user_id'])
-            # Update session with real-time data
+            user_id = user_data.get('user_id')
+            current_credits = 0
+            
+            # Prioritize local database first for reliable credit tracking
+            try:
+                from models import User
+                user = User.query.filter_by(id=user_id).first()
+                if user and user.credits is not None:
+                    current_credits = user.credits
+                    logging.info(f"Using local database credits: {current_credits} for user {user_id}")
+                else:
+                    # Fallback to unified system
+                    current_credits = unified_service.get_user_credits(user_id)
+                    logging.info(f"Using unified system credits: {current_credits} for user {user_id}")
+            except Exception as e:
+                logging.error(f"Error getting local credits: {e}")
+                # Fallback to unified system
+                current_credits = unified_service.get_user_credits(user_id)
+            
+            # If still 0, use session fallback
+            if current_credits <= 0:
+                current_credits = user_data.get('credits', 50)
+                logging.info(f"Using session fallback credits: {current_credits}")
+            
+            # Update session with current data
             session['user_data']['credits'] = current_credits
             
             return jsonify({
@@ -2296,7 +2318,7 @@ def api_credits():
             })
         except Exception as e:
             logging.error(f"Error fetching credits: {e}")
-            # Fallback to session data
+            # Safe fallback to session data
             return jsonify({
                 "ok": True,
                 "credits": user_data.get("credits", 0),
