@@ -25,7 +25,7 @@ class CreditService:
             logging.warning("Razorpay credentials not found")
         
     def get_user_credits(self, user_id):
-        """Get current user credit balance"""
+        """Get current user credit balance with enhanced Penora-style analytics"""
         try:
             from app import db
             from models import User
@@ -36,18 +36,29 @@ class CreditService:
                     'success': True,
                     'credits': user.credits,
                     'original_credits': user.original_credits or 0,
-                    'used_credits': (user.original_credits or 0) - user.credits
+                    'used_credits': user.total_used or 0,
+                    'total_purchased': user.total_purchased or 0,
+                    'plan_type': user.plan_type or 'free',
+                    'subscription_id': user.subscription_id,
+                    'plan_expires_at': user.plan_expires_at.isoformat() if user.plan_expires_at else None,
+                    'usage_stats': {
+                        'lifetime_purchased': user.total_purchased or 0,
+                        'lifetime_used': user.total_used or 0,
+                        'current_balance': user.credits,
+                        'efficiency_ratio': round((user.total_used or 0) / max(user.total_purchased or 1, 1) * 100, 1)
+                    }
                 }
             return {'success': False, 'error': 'User not found'}
         except Exception as e:
             logging.error(f"Error getting user credits: {str(e)}")
             return {'success': False, 'error': str(e)}
     
-    def deduct_credits(self, user_id, amount, description):
-        """Deduct KU coins from user account and log transaction"""
+    def deduct_credits(self, user_id, amount, description, metadata=None):
+        """Deduct KU coins from user account and log transaction with enhanced tracking"""
         try:
             from app import db
             from models import User, CreditTransaction
+            from flask import request
             
             user = User.query.filter_by(id=user_id).first()
             if not user:
@@ -56,17 +67,21 @@ class CreditService:
             if user.credits < amount:
                 return {'success': False, 'error': 'Insufficient KU coins'}
             
-            # Deduct KU coins
+            # Deduct KU coins with enhanced tracking
             user.credits -= amount
+            user.total_used = (user.total_used or 0) + amount
             
-            # Log transaction
+            # Enhanced transaction logging with Penora-style metadata
             transaction = CreditTransaction(
                 user_id=user_id,
                 type='Used',
                 description=description,
                 credits_changed=-amount,
                 credits_after=user.credits,
-                timestamp=datetime.utcnow()
+                timestamp=datetime.utcnow(),
+                ip_address=request.remote_addr if request else None,
+                user_agent=request.headers.get('User-Agent', '')[:255] if request else None,
+                api_source='imagegene'
             )
             
             db.session.add(transaction)
@@ -75,7 +90,9 @@ class CreditService:
             return {
                 'success': True,
                 'remaining_credits': user.credits,
-                'transaction_id': transaction.id
+                'transaction_id': transaction.id,
+                'new_balance': user.credits,
+                'total_used': user.total_used
             }
             
         except Exception as e:
@@ -154,48 +171,80 @@ class CreditService:
             return {'success': False, 'error': str(e)}
     
     def get_credit_packages(self):
-        """Get available credit packages with Penora pricing"""
+        """Get available credit packages with enhanced Penora-style pricing tiers"""
         return {
             'packages': [
                 {
-                    'id': 'package_100',
+                    'id': 'starter_50',
+                    'credits': 50,
+                    'price': 2.99,
+                    'currency': '₹',
+                    'per_credit': 0.06,
+                    'description': 'Perfect for trying out ImageGene',
+                    'popular': False,
+                    'discount': None,
+                    'tier': 'starter',
+                    'features': ['Text-to-Image generation', 'Basic image tools', 'Standard quality']
+                },
+                {
+                    'id': 'basic_100',
                     'credits': 100,
                     'price': 5.99,
                     'currency': '₹',
                     'per_credit': 0.06,
-                    'description': '~10000 words of content',
+                    'description': 'Ideal for small creative projects',
                     'popular': False,
-                    'discount': None
+                    'discount': None,
+                    'tier': 'basic',
+                    'features': ['All starter features', 'Image enhancement', 'Background removal']
                 },
                 {
-                    'id': 'package_250', 
+                    'id': 'popular_250', 
                     'credits': 250,
                     'price': 12.99,
                     'currency': '₹',
                     'per_credit': 0.05,
-                    'description': '~25000 words of content',
+                    'description': 'Most popular for content creators',
                     'popular': True,
-                    'discount': '13% OFF'
+                    'discount': '13% OFF',
+                    'tier': 'popular',
+                    'features': ['All basic features', 'AI upscaling', 'Bulk processing', 'Priority support']
                 },
                 {
-                    'id': 'package_500',
+                    'id': 'pro_500',
                     'credits': 500, 
                     'price': 23.99,
                     'currency': '₹',
                     'per_credit': 0.05,
-                    'description': '~50000 words of content',
+                    'description': 'Professional content production',
                     'popular': False,
-                    'discount': '20% OFF'
+                    'discount': '20% OFF',
+                    'tier': 'pro',
+                    'features': ['All popular features', 'Face restoration', 'Advanced models', 'Commercial license']
                 },
                 {
-                    'id': 'package_1000',
+                    'id': 'enterprise_1000',
                     'credits': 1000,
                     'price': 44.99,
                     'currency': '₹', 
                     'per_credit': 0.04,
-                    'description': '~100000 words of content',
+                    'description': 'Enterprise-grade image generation',
                     'popular': False,
-                    'discount': '25% OFF'
+                    'discount': '25% OFF',
+                    'tier': 'enterprise',
+                    'features': ['All pro features', 'API access', 'Custom models', 'Dedicated support']
+                },
+                {
+                    'id': 'mega_2500',
+                    'credits': 2500,
+                    'price': 99.99,
+                    'currency': '₹',
+                    'per_credit': 0.04,
+                    'description': 'Maximum value for heavy users',
+                    'popular': False,
+                    'discount': '33% OFF',
+                    'tier': 'mega',
+                    'features': ['All enterprise features', 'Unlimited storage', 'White-label option', 'SLA guarantee']
                 }
             ]
         }

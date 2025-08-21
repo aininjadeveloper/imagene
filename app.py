@@ -2367,12 +2367,13 @@ def refresh_credits():
 
 @app.route("/api/account")
 def api_account():
-    """Get user account details with real-time credits"""
+    """Get enhanced user account details with Penora-style analytics"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
         try:
-            # Get real-time credits from unified system
-            current_credits = unified_service.get_user_credits(user_data['user_id'])
+            # Get enhanced credit info from credit service
+            from credit_service import credit_service
+            credit_info = credit_service.get_user_credits(user_data['user_id'])
             # Update session with real-time data
             session['user_data']['credits'] = current_credits
             

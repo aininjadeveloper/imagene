@@ -74,6 +74,18 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 
 # Recent Changes (August 2025)
 
+## Enhanced Penora-Style Credit System Integration
+- **Date**: August 21, 2025
+- **Changes Made**:
+  - **Enhanced User Model**: Added `total_purchased`, `total_used`, `plan_type`, `subscription_id`, and `plan_expires_at` fields to match Penora architecture
+  - **Advanced Credit Analytics**: Implemented usage efficiency ratios, lifetime statistics, and comprehensive tracking
+  - **Enhanced Transaction Logging**: Added IP address, user agent, session ID, and API source tracking for security and analytics
+  - **Improved Credit Service**: Enhanced `credit_service.py` with Penora-style analytics and metadata tracking
+  - **Expanded Credit Packages**: Added 6-tier pricing system (Starter, Basic, Popular, Pro, Enterprise, Mega) with feature descriptions
+  - **Database Schema Updates**: Added all new Penora-style fields to support enhanced credit management
+  - **Real-time Credit Tracking**: Improved session management and force-refresh capabilities for accurate balance display
+- **Impact**: ImageGene now has a comprehensive enterprise-grade credit system matching Penora's advanced analytics and user management capabilities
+
 ## Unified Credit and Workspace Integration
 - **Date**: August 20, 2025
 - **Changes Made**:

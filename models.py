@@ -31,6 +31,13 @@ class User(UserMixin, db.Model):
     # KU coins system fields matching Penora architecture
     credits = db.Column(db.Integer, default=50)  # KU coins balance
     original_credits = db.Column(db.Integer, default=50)  # Original KU coins purchased
+    total_purchased = db.Column(db.Integer, default=0)  # Total KU coins ever purchased
+    total_used = db.Column(db.Integer, default=0)  # Total KU coins ever used
+    
+    # Plan and billing information
+    plan_type = db.Column(db.String, default='free')  # 'free', 'basic', 'pro', 'enterprise'
+    subscription_id = db.Column(db.String, nullable=True)  # External subscription ID
+    plan_expires_at = db.Column(db.DateTime, nullable=True)  # For paid plans
 
     created_at = db.Column(db.DateTime, default=datetime.now)
     updated_at = db.Column(db.DateTime,
@@ -57,8 +64,20 @@ class User(UserMixin, db.Model):
         """Deduct KU coins from user balance"""
         if self.has_ku_coins(amount):
             self.credits -= amount
+            self.total_used += amount
             return True
         return False
+    
+    def add_ku_coins(self, amount=1, is_purchase=True):
+        """Add KU coins to user balance"""
+        self.credits += amount
+        if is_purchase:
+            self.total_purchased += amount
+            if not self.original_credits:
+                self.original_credits = amount
+            else:
+                self.original_credits += amount
+        return True
     
     def get_ku_coin_balance(self):
         """Get current KU coin balance"""
@@ -192,3 +211,9 @@ class CreditTransaction(db.Model):
     # Additional metadata
     order_id = db.Column(db.String(100), nullable=True)  # For payment orders
     payment_id = db.Column(db.String(100), nullable=True)  # For payment tracking
+    
+    # Enhanced tracking - Penora style
+    ip_address = db.Column(db.String(45), nullable=True)  # IPv4/IPv6 address
+    user_agent = db.Column(db.String(255), nullable=True)  # Browser/device info
+    session_id = db.Column(db.String(100), nullable=True)  # Session tracking
+    api_source = db.Column(db.String(50), default='imagegene')  # Source app
