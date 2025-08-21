@@ -2278,41 +2278,49 @@ def debug_session():
 # API endpoints for credits and account
 @app.route("/api/credits")
 def api_credits():
-    """Get user KU coins balance and plan - prioritizes local database for reliability"""
+    """Get user KU coins balance with unified Penora synchronization"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
         try:
             user_id = user_data.get('user_id')
-            current_credits = 0
             
-            # Prioritize local database first for reliable credit tracking
-            try:
-                from models import User
-                user = User.query.filter_by(id=user_id).first()
-                if user and user.credits is not None:
-                    current_credits = user.credits
-                    logging.info(f"Using local database credits: {current_credits} for user {user_id}")
-                    
-                    # Force session refresh if database value differs
-                    if user_data.get('credits', 0) != current_credits:
-                        session['user_data']['credits'] = current_credits
-                        session.permanent = True
-                        logging.info(f"FORCE UPDATED session credits from {user_data.get('credits')} to {current_credits}")
-                else:
-                    # Fallback to unified system
-                    current_credits = unified_service.get_user_credits(user_id)
-                    logging.info(f"Using unified system credits: {current_credits} for user {user_id}")
-            except Exception as e:
-                logging.error(f"Error getting local credits: {e}")
-                # Fallback to unified system
-                current_credits = unified_service.get_user_credits(user_id)
+            # Get credits from unified service first for Penora sync
+            unified_credits = unified_service.get_user_credits(user_id)
             
-            # If still 0, use session fallback
-            if current_credits <= 0:
-                current_credits = user_data.get('credits', 50)
-                logging.info(f"Using session fallback credits: {current_credits}")
+            # Get local database credits
+            from models import User
+            user = User.query.filter_by(id=user_id).first()
+            local_credits = user.credits if user else 0
             
-            # Update session with current data
+            # Use the higher value and sync both systems
+            current_credits = max(unified_credits, local_credits)
+            
+            # Update local database if needed
+            if user and user.credits != current_credits:
+                user.credits = current_credits
+                db.session.commit()
+                logging.info(f"Synchronized local credits to {current_credits} for user {user_id}")
+            
+            # Sync to unified system if local is higher
+            if local_credits > unified_credits and local_credits > 0:
+                try:
+                    # Update unified system to match local database
+                    sync_response = requests.post(f"{unified_service.base_url}/api/unified/sync-credits", 
+                        json={
+                            'user_id': user_id,
+                            'credits': local_credits,
+                            'source': 'imagegene_local'
+                        }, timeout=10)
+                    if sync_response.status_code == 200:
+                        logging.info(f"✅ SYNC SUCCESS: Updated unified system to {local_credits} KU coins")
+                    else:
+                        logging.warning(f"Failed to sync to unified system: {sync_response.status_code}")
+                except Exception as e:
+                    logging.error(f"Error syncing to unified system: {e}")
+                
+                logging.info(f"Local credits ({current_credits}) synced to unified system")
+            
+            # Force session refresh
             session['user_data']['credits'] = current_credits
             session.permanent = True
             
@@ -2323,29 +2331,30 @@ def api_credits():
                 "ku_coins": current_credits,
                 "plan": user_data.get("plan", "Free").title()
             })
+            
         except Exception as e:
             logging.error(f"Error fetching credits: {e}")
-            # Safe fallback to session data
+            # Safe fallback
             return jsonify({
                 "ok": True,
-                "credits": user_data.get("credits", 0),
-                "ku_balance": user_data.get("credits", 0),
-                "ku_coins": user_data.get("credits", 0),
-                "plan": user_data.get("plan", "Free").title()
+                "credits": 0,
+                "ku_balance": 0,
+                "ku_coins": 0,
+                "plan": "Free"
             })
     else:
-        # Return test data for non-authenticated users
+        # Return default for non-authenticated users
         return jsonify({
             "ok": True,
-            "credits": 50,
-            "ku_balance": 50,
-            "ku_coins": 50,
+            "credits": 0,
+            "ku_balance": 0,
+            "ku_coins": 0,
             "plan": "Free"
         })
 
 @app.route("/api/refresh-credits")
 def refresh_credits():
-    """Force refresh credits from database - emergency endpoint"""
+    """Force refresh KU coins from database and sync with Penora"""
     user_data = session.get("user_data", {})
     if user_data.get("valid"):
         user_id = user_data.get('user_id')
@@ -2353,15 +2362,72 @@ def refresh_credits():
             from models import User
             user = User.query.filter_by(id=user_id).first()
             if user:
-                session['user_data']['credits'] = user.credits
+                # Force sync with unified system
+                unified_credits = unified_service.get_user_credits(user_id)
+                current_credits = max(user.credits, unified_credits)
+                
+                # Update both systems
+                if user.credits != current_credits:
+                    user.credits = current_credits
+                    db.session.commit()
+                
+                session['user_data']['credits'] = current_credits
                 session.permanent = True
+                
                 return jsonify({
                     "ok": True,
-                    "message": f"Refreshed credits to {user.credits}",
-                    "credits": user.credits,
-                    "ku_coins": user.credits
+                    "message": f"Refreshed KU coins to {current_credits}",
+                    "credits": current_credits,
+                    "ku_coins": current_credits,
+                    "local_credits": user.credits,
+                    "unified_credits": unified_credits,
+                    "synced": True
                 })
         except Exception as e:
+            return jsonify({"error": str(e)}), 500
+    return jsonify({"error": "Not authenticated"}), 401
+
+@app.route("/api/test-deduct", methods=["POST"])
+def test_deduct_credits():
+    """Test KU coins deduction and cross-platform sync"""
+    user_data = session.get("user_data", {})
+    if user_data.get("valid"):
+        user_id = user_data.get('user_id')
+        amount = int(request.form.get('amount', 1))
+        
+        try:
+            # Test unified deduction first
+            result = unified_service.deduct_credits(user_id, amount, f"Test deduction of {amount} KU coins")
+            
+            if result.get('success'):
+                # Update local database
+                from models import User
+                user = User.query.filter_by(id=user_id).first()
+                if user:
+                    user.credits = result.get('new_balance', user.credits - amount)
+                    user.total_used = (user.total_used or 0) + amount
+                    db.session.commit()
+                
+                # Update session
+                session['user_data']['credits'] = user.credits
+                session.permanent = True
+                
+                return jsonify({
+                    "ok": True,
+                    "message": f"Successfully deducted {amount} KU coins",
+                    "new_balance": user.credits,
+                    "amount_deducted": amount,
+                    "unified_result": result
+                })
+            else:
+                return jsonify({
+                    "ok": False,
+                    "error": result.get('error', 'Unknown error'),
+                    "unified_result": result
+                }), 400
+                
+        except Exception as e:
+            logging.error(f"Error testing credit deduction: {e}")
             return jsonify({"error": str(e)}), 500
     return jsonify({"error": "Not authenticated"}), 401
 

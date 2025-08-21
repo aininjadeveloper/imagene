@@ -64,7 +64,7 @@ class UnifiedService:
             return False
     
     def deduct_credits(self, user_id: str, amount: int, description: str, project_code: str = None) -> Dict[str, Any]:
-        """Deduct credits from unified system"""
+        """Deduct KU coins from unified system and sync both Penora and ImageGene"""
         try:
             response = requests.post(
                 f"{self.base_url}/api/unified/deduct-credits",
@@ -72,7 +72,7 @@ class UnifiedService:
                     'user_id': user_id,
                     'amount': amount,
                     'app_name': self.app_name,
-                    'description': description,
+                    'description': f"KU coins: {description}",
                     'project_code': project_code
                 },
                 timeout=10
