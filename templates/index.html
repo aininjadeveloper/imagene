@@ -28,6 +28,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
+    
+    <!-- Alpine.js for dropdown functionality -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-app text-app min-h-screen transition-colors duration-200">
     <!-- Toast Container -->
@@ -66,11 +69,12 @@
                     
                     <!-- User Info -->
                     <div class="flex items-center space-x-3">
-                        <!-- KU Coins Display -->
-                        <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                        <!-- KU Coins Button -->
+                        <a href="/pricing" class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer">
                             <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                            <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
-                        </div>
+                            <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }}</span>
+                            <span class="text-xs text-white">KU coins</span>
+                        </a>
                         
                         <!-- User Menu -->
                         <div class="relative">
