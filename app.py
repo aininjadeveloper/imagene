@@ -2292,6 +2292,12 @@ def api_credits():
                 if user and user.credits is not None:
                     current_credits = user.credits
                     logging.info(f"Using local database credits: {current_credits} for user {user_id}")
+                    
+                    # Force session refresh if database value differs
+                    if user_data.get('credits', 0) != current_credits:
+                        session['user_data']['credits'] = current_credits
+                        session.permanent = True
+                        logging.info(f"FORCE UPDATED session credits from {user_data.get('credits')} to {current_credits}")
                 else:
                     # Fallback to unified system
                     current_credits = unified_service.get_user_credits(user_id)
@@ -2336,6 +2342,28 @@ def api_credits():
             "ku_coins": 50,
             "plan": "Free"
         })
+
+@app.route("/api/refresh-credits")
+def refresh_credits():
+    """Force refresh credits from database - emergency endpoint"""
+    user_data = session.get("user_data", {})
+    if user_data.get("valid"):
+        user_id = user_data.get('user_id')
+        try:
+            from models import User
+            user = User.query.filter_by(id=user_id).first()
+            if user:
+                session['user_data']['credits'] = user.credits
+                session.permanent = True
+                return jsonify({
+                    "ok": True,
+                    "message": f"Refreshed credits to {user.credits}",
+                    "credits": user.credits,
+                    "ku_coins": user.credits
+                })
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+    return jsonify({"error": "Not authenticated"}), 401
 
 @app.route("/api/account")
 def api_account():
