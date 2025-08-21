@@ -1,7 +1,6 @@
 import uuid
 import os
 import logging
-import requests
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, send_file, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
