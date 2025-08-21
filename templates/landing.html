@@ -27,9 +27,6 @@
         }
     </script>
     
-    <!-- Alpine.js for dropdown functionality -->
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    
     <style>
         .gradient-bg {
             background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
@@ -67,47 +64,10 @@
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
                     {% if authenticated %}
-                    <!-- KU Coins Button -->
-                    <a href="/pricing" class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer">
+                    <!-- KU Coins Display - Single Line -->
+                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }}</span>
-                        <span class="text-xs text-white">KU coins</span>
-                    </a>
-                    
-                    <!-- Account Dropdown -->
-                    <div class="relative" x-data="{ open: false }">
-                        <button @click="open = !open" class="flex items-center space-x-2 text-white hover:text-gray-300 transition-colors">
-                            {% if user.profile_image %}
-                                <img src="{{ user.profile_image }}" alt="Profile" class="w-8 h-8 rounded-full object-cover">
-                            {% else %}
-                                <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center">
-                                    <i data-feather="user" class="w-4 h-4"></i>
-                                </div>
-                            {% endif %}
-                            <span class="text-sm font-medium">{{ user.username or user.first_name or "User" }}</span>
-                            <i data-feather="chevron-down" class="w-4 h-4"></i>
-                        </button>
-                        
-                        <!-- Dropdown Menu -->
-                        <div x-show="open" @click.away="open = false" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-50">
-                            <a href="/account" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
-                                <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
-                                Account Info
-                            </a>
-                            <a href="/pricing" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
-                                <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
-                                Buy KU Coins
-                            </a>
-                            <a href="/projects" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
-                                <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
-                                My Projects
-                            </a>
-                            <hr class="my-2">
-                            <a href="/sukusaku_logout" class="block px-4 py-2 text-red-600 hover:bg-red-50 transition-colors">
-                                <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
-                                Logout
-                            </a>
-                        </div>
+                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
                     </div>
                     {% else %}
                     <!-- Sign In Button for Unauthenticated Users -->

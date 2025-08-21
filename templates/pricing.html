@@ -27,9 +27,6 @@
     
     <!-- Penora Theme -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
-    
-    <!-- Alpine.js for dropdown functionality -->
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </head>
 <body class="bg-app text-app min-h-screen">
     <!-- Header -->
@@ -48,48 +45,11 @@
                 </div>
                 
                 <!-- User Info -->
-                <div class="flex items-center space-x-4">
-                    <!-- KU Coins Button -->
-                    <a href="/pricing" class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg hover:bg-gray-600 transition-colors cursor-pointer">
+                <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
                         <span class="text-sm font-medium text-white">{{ user.credits }}</span>
-                        <span class="text-xs text-white">KU coins</span>
-                    </a>
-                    
-                    <!-- Account Dropdown -->
-                    <div class="relative" x-data="{ open: false }">
-                        <button @click="open = !open" class="flex items-center space-x-2 text-white hover:text-gray-300 transition-colors">
-                            {% if user.profile_image %}
-                                <img src="{{ user.profile_image }}" alt="Profile" class="w-8 h-8 rounded-full object-cover">
-                            {% else %}
-                                <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center">
-                                    <i data-feather="user" class="w-4 h-4"></i>
-                                </div>
-                            {% endif %}
-                            <span class="text-sm font-medium">{{ user.username or user.first_name or "User" }}</span>
-                            <i data-feather="chevron-down" class="w-4 h-4"></i>
-                        </button>
-                        
-                        <!-- Dropdown Menu -->
-                        <div x-show="open" @click.away="open = false" x-transition class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-50">
-                            <a href="/account" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
-                                <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
-                                Account Info
-                            </a>
-                            <a href="/pricing" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
-                                <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
-                                Buy KU Coins
-                            </a>
-                            <a href="/projects" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors">
-                                <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
-                                My Projects
-                            </a>
-                            <hr class="my-2">
-                            <a href="/sukusaku_logout" class="block px-4 py-2 text-red-600 hover:bg-red-50 transition-colors">
-                                <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
-                                Logout
-                            </a>
-                        </div>
+                        <span class="text-xs text-white">credits</span>
                     </div>
                 </div>
             </div>
@@ -100,10 +60,10 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <!-- Header -->
         <div class="text-center mb-12">
-            <h1 class="text-4xl font-bold text-app mb-4">Get More KU Coins</h1>
-            <p class="text-xl text-muted mb-2">Top up your KU coins to continue creating amazing content!</p>
+            <h1 class="text-4xl font-bold text-app mb-4">Get More Credits</h1>
+            <p class="text-xl text-muted mb-2">You're out of credits! Choose a package to continue creating amazing content.</p>
             <p class="text-lg font-medium text-brand">
-                <strong>KU Coins System:</strong> 1 KU coin = one AI image generation or enhancement
+                <strong>Credit System:</strong> 1 credit = approximately 100 words of generated content
             </p>
         </div>
 
@@ -124,9 +84,9 @@
                 {% endif %}
                 
                 <div class="text-center">
-                    <h3 class="text-2xl font-bold text-app mb-2">{{ package.credits }} KU Coins</h3>
+                    <h3 class="text-2xl font-bold text-app mb-2">{{ package.credits }} Credits</h3>
                     <div class="text-3xl font-bold text-brand mb-1">{{ package.currency }}{{ package.price }}</div>
-                    <div class="text-sm text-muted mb-4">{{ package.currency }}{{ "%.2f"|format(package.per_credit) }} per KU coin</div>
+                    <div class="text-sm text-muted mb-4">{{ package.currency }}{{ "%.2f"|format(package.per_credit) }} per credit</div>
                     
                     <div class="bg-surface rounded-lg p-3 mb-6">
                         <p class="text-sm text-muted">{{ package.description }}</p>
