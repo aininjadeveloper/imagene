@@ -2308,6 +2308,7 @@ def api_credits():
             
             # Update session with current data
             session['user_data']['credits'] = current_credits
+            session.permanent = True
             
             return jsonify({
                 "ok": True,
