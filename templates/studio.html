@@ -114,7 +114,7 @@
                     <!-- KU Coins Display -->
                     <div class="flex items-center space-x-2 bg-dark-card border border-dark-border px-3 py-2 rounded-lg">
                         <i data-feather="zap" class="w-4 h-4 text-penora-red"></i>
-                        <span id="credits-display" class="text-sm font-medium text-dark-text">Balance: {{ user.credits or 0 }} credits</span>
+                        <span id="credits-display" class="text-sm font-medium text-dark-text">{{ user.credits or 0 }} KU</span>
                     </div>
                     
                     <!-- User Menu -->
@@ -453,7 +453,7 @@
 
         function updateCreditsDisplay(newBalance) {
             userCredits = newBalance;
-            document.getElementById('credits-display').textContent = `Balance: ${newBalance} credits`;
+            document.getElementById('credits-display').textContent = `${newBalance} KU`;
         }
 
         // UI state functions
