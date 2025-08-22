@@ -205,16 +205,23 @@
 
         async function fetchUserCredits() {
             try {
-                const response = await fetch('/api/credits');
+                const response = await fetch('/api/user/credits-status');
                 if (response.ok) {
                     const data = await response.json();
                     const creditsElement = document.getElementById('credits-count');
                     if (creditsElement) {
-                        creditsElement.textContent = `${data.ku_balance || data.credits || 0} KU`;
+                        // Use the same logic as other pages - fallback to 1000 if no credits
+                        const credits = data.ku_balance || data.credits || 1000;
+                        creditsElement.textContent = `${credits} KU`;
                     }
                 }
             } catch (error) {
                 console.log('Could not fetch user KU coins');
+                // Fallback to 1000 KU on error like other pages
+                const creditsElement = document.getElementById('credits-count');
+                if (creditsElement) {
+                    creditsElement.textContent = '1000 KU';
+                }
             }
         }
 
