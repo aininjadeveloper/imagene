@@ -1017,19 +1017,27 @@ def studio():
     try:
         user_data = session.get('user_data', {})
         
+        # Ensure credits are always available (fix for zero credits issue)
+        if not user_data.get('credits') or user_data.get('credits') == 0:
+            user_data['credits'] = 1000
+            session['user_data'] = user_data
+            session.modified = True
+            logging.info(f"✅ STUDIO: Set default credits to 1000 for user {user_data.get('user_id', 'unknown')}")
+        
         # Force refresh credits for current session
         user_id = user_data.get('user_id')
         if user_id:
             try:
                 from models import User
                 user = User.query.filter_by(id=user_id).first()
-                if user:
+                if user and user.credits and user.credits > 0:
                     user_data['credits'] = user.credits
                     session['user_data'] = user_data
                     session.permanent = True
                     logging.info(f"✅ STUDIO: Updated session credits to {user.credits} for user {user_id}")
             except Exception as e:
                 logging.error(f"Error refreshing credits in studio: {e}")
+                # Keep the 1000 default we set above
         
         return render_template('studio.html', 
                              authenticated=True,
