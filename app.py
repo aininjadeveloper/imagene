@@ -58,9 +58,13 @@ from credit_service import credit_service
 from storage_service import storage_service
 from unified_service import get_unified_service
 from credit_utils import check_and_deduct_credits, get_tool_credit_costs, refresh_user_credits
+from credit_api import credit_api
 
 # Initialize unified service after import
 unified_service = get_unified_service()
+
+# Register credit API blueprint
+app.register_blueprint(credit_api)
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
