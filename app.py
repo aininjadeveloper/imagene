@@ -295,13 +295,15 @@ def require_auth(f):
         
         # Check if user is already logged in via session
         if 'user_data' in session and session['user_data'].get('valid'):
-            # Sync credits with new KU system
+            # Force sync credits with Penora on every request
             user_data = session['user_data']
             if user_data.get('user_id'):
-                current_credits = credit_system.sync_session_credits(user_data['user_id'])
-                user_data['credits'] = current_credits
+                # Get real credits from Penora (not cached)
+                penora_credits = credit_system.get_user_credits(user_data['user_id'])
+                user_data['credits'] = penora_credits
                 session['user_data'] = user_data
                 session.modified = True
+                logging.info(f"🔄 AUTH: Synced user {user_data['user_id']} credits to {penora_credits} KU")
             return f(*args, **kwargs)
         
         # Check for SukuSuku.ai redirect parameters (direct app access)
@@ -1039,14 +1041,15 @@ def studio():
     try:
         user_data = session.get('user_data', {})
         
-        # Sync credits with new KU system
+        # Force sync credits with Penora API
         user_id = user_data.get('user_id')
         if user_id:
-            current_credits = credit_system.sync_session_credits(user_id)
-            user_data['credits'] = current_credits
+            # Get real-time credits from Penora
+            penora_credits = credit_system.get_user_credits(user_id)
+            user_data['credits'] = penora_credits
             session['user_data'] = user_data
             session.permanent = True
-            logging.info(f"✅ STUDIO: Synced credits to {current_credits} KU for user {user_id}")
+            logging.info(f"🎨 STUDIO: Loaded {penora_credits} KU from Penora for user {user_id}")
         
         return render_template('studio.html', 
                              authenticated=True,

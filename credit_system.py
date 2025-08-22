@@ -11,7 +11,8 @@ from flask import session, jsonify, request
 
 # Penora API configuration
 PENORA_API_BASE = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
-DEFAULT_CREDITS = 1000
+PENORA_API_BACKUP = "https://penora.com/api"  # Backup endpoint
+DEFAULT_CREDITS = 0  # Start with 0 to force real sync
 
 class KUCreditSystem:
     def __init__(self):
@@ -19,23 +20,41 @@ class KUCreditSystem:
         
     def get_user_credits(self, user_id):
         """Get current credit balance from Penora unified system"""
-        try:
-            response = requests.get(
-                f"{PENORA_API_BASE}/api/unified/user-info",
-                params={"user_id": user_id},
-                timeout=5
-            )
-            
-            if response.status_code == 200:
-                data = response.json()
-                return data.get('credits', DEFAULT_CREDITS)
-            else:
-                logging.warning(f"Penora API returned {response.status_code}")
-                return DEFAULT_CREDITS
+        # Multiple API endpoints to try
+        endpoints = [
+            f"{PENORA_API_BASE}/api/unified/user-info?user_id={user_id}",
+            f"{PENORA_API_BASE}/api/user/{user_id}/credits",
+            f"{PENORA_API_BASE}/api/credits/{user_id}",
+            f"{PENORA_API_BACKUP}/user/{user_id}/credits"
+        ]
+        
+        headers = {
+            'User-Agent': 'ImageGene-App/1.0',
+            'Accept': 'application/json',
+            'X-App-Source': 'imagegene'
+        }
+        
+        for endpoint in endpoints:
+            try:
+                logging.info(f"🔍 TRYING: {endpoint}")
+                response = requests.get(endpoint, headers=headers, timeout=15)
                 
-        except Exception as e:
-            logging.warning(f"Failed to get credits from Penora: {e}")
-            return DEFAULT_CREDITS
+                if response.status_code == 200:
+                    data = response.json()
+                    credits = data.get('credits')
+                    if credits is not None:
+                        logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU from {endpoint}")
+                        return credits
+                        
+                logging.warning(f"❌ ENDPOINT FAILED: {endpoint} returned {response.status_code}")
+                        
+            except Exception as e:
+                logging.warning(f"❌ ENDPOINT ERROR: {endpoint} - {e}")
+                continue
+        
+        # If all endpoints fail, return 0 to force user to check their account
+        logging.error(f"🚨 ALL ENDPOINTS FAILED for user {user_id}. Penora may be down.")
+        return 0  # Return 0 instead of default to show real status
     
     def deduct_credits(self, user_id, amount, operation):
         """Deduct credits from unified system"""

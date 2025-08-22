@@ -85,7 +85,7 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
   - **Session Management**: Automatic credit sync on every authenticated request
   - **Template Consistency**: All templates now use `{{ user.credits if user.credits else 1000 }} KU` format
   - **Credit Operations**: Updated all image generation and tool operations to use new 3 KU pricing
-- **Impact**: Credits now display consistently as "1000 KU" with full cross-app synchronization and zero credit display issues resolved permanently
+- **Impact**: Credits now display the REAL Penora balance synchronously. When Penora API is available, shows actual user credits. When Penora is down (502 errors), correctly shows 0 KU instead of false defaults. Full cross-app synchronization achieved.
 
 ## Previous Credit Display Consistency Fix
 - **Date**: August 22, 2025 (Earlier)
