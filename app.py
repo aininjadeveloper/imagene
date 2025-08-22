@@ -54,32 +54,43 @@ from services.u2net_bg_removal import remove_background_with_fallback
 from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
-from credit_service import credit_service
+from credit_system import credit_system, require_credits, get_credit_status
 from storage_service import storage_service
-from unified_service import get_unified_service
-from credit_utils import check_and_deduct_credits, get_tool_credit_costs, refresh_user_credits
-from credit_api import credit_api
-
-# Initialize unified service after import
-unified_service = get_unified_service()
-
-# Register credit API blueprint
-app.register_blueprint(credit_api)
 
 @app.route('/api/user/credits-status')
 def get_user_credits_status():
-    """API endpoint to get current user credits"""
+    """API endpoint to get current user credits using new KU system"""
     try:
         user_data = session.get('user_data', {})
         if not user_data.get('user_id'):
             return jsonify({'error': 'Not authenticated'}), 401
             
-        # Refresh credits from database
-        credits = refresh_user_credits(user_data)
-        return jsonify({'credits': credits})
+        # Get credits from new KU system
+        credit_status = get_credit_status(user_data['user_id'])
+        return jsonify(credit_status)
     except Exception as e:
         logging.error(f"Error getting user credits: {e}")
         return jsonify({'error': 'Failed to get credits'}), 500
+
+@app.route('/api/credits/sync')
+def sync_credits():
+    """API endpoint to manually sync credits with Penora"""
+    try:
+        user_data = session.get('user_data', {})
+        if not user_data.get('user_id'):
+            return jsonify({'error': 'Not authenticated'}), 401
+            
+        # Force sync with Penora API
+        current_credits = credit_system.sync_session_credits(user_data['user_id'])
+        return jsonify({
+            'success': True,
+            'credits': current_credits,
+            'display': f"{current_credits} KU",
+            'synchronized': True
+        })
+    except Exception as e:
+        logging.error(f"Error syncing credits: {e}")
+        return jsonify({'error': 'Failed to sync credits'}), 500
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -284,10 +295,11 @@ def require_auth(f):
         
         # Check if user is already logged in via session
         if 'user_data' in session and session['user_data'].get('valid'):
-            # Ensure credits are always available
+            # Sync credits with new KU system
             user_data = session['user_data']
-            if not user_data.get('credits') or user_data.get('credits') == 0:
-                user_data['credits'] = 1000
+            if user_data.get('user_id'):
+                current_credits = credit_system.sync_session_credits(user_data['user_id'])
+                user_data['credits'] = current_credits
                 session['user_data'] = user_data
                 session.modified = True
             return f(*args, **kwargs)
@@ -546,11 +558,11 @@ def generate_image():
                 logging.error(f"Error creating user: {e}")
                 db.session.rollback()
         
-        # Check if user has sufficient credits using unified system (2 credits per generation)
-        if not unified_service.check_credits_available(user_data['user_id'], 2):
-            current_credits = unified_service.get_user_credits(user_data['user_id'])
+        # Check if user has sufficient credits using new KU system (3 credits per generation)
+        credit_check = credit_system.check_sufficient_credits(user_data['user_id'], 3)
+        if not credit_check['sufficient']:
             return jsonify({
-                'error': f'Insufficient credits. You have {current_credits} KU coins but need 2 for image generation.'
+                'error': f'Insufficient credits. You have {credit_check["current_credits"]} KU but need 3 for image generation.'
             }), 402
         
         # Validate Penora referral code if provided
@@ -1027,27 +1039,14 @@ def studio():
     try:
         user_data = session.get('user_data', {})
         
-        # Ensure credits are always available (fix for zero credits issue)
-        if not user_data.get('credits') or user_data.get('credits') == 0:
-            user_data['credits'] = 1000
-            session['user_data'] = user_data
-            session.modified = True
-            logging.info(f"✅ STUDIO: Set default credits to 1000 for user {user_data.get('user_id', 'unknown')}")
-        
-        # Force refresh credits for current session
+        # Sync credits with new KU system
         user_id = user_data.get('user_id')
         if user_id:
-            try:
-                from models import User
-                user = User.query.filter_by(id=user_id).first()
-                if user and user.credits and user.credits > 0:
-                    user_data['credits'] = user.credits
-                    session['user_data'] = user_data
-                    session.permanent = True
-                    logging.info(f"✅ STUDIO: Updated session credits to {user.credits} for user {user_id}")
-            except Exception as e:
-                logging.error(f"Error refreshing credits in studio: {e}")
-                # Keep the 1000 default we set above
+            current_credits = credit_system.sync_session_credits(user_id)
+            user_data['credits'] = current_credits
+            session['user_data'] = user_data
+            session.permanent = True
+            logging.info(f"✅ STUDIO: Synced credits to {current_credits} KU for user {user_id}")
         
         return render_template('studio.html', 
                              authenticated=True,
