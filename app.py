@@ -642,7 +642,7 @@ def generate_image():
                     status='completed',
                     file_size=len(image_data),
                     dimensions=f"{w}x{h}" if storage_success else "1024x1024",
-                    credits_used=2,
+                    credits_used=3,
                     processing_time=result.get('processing_time'),
                     ai_provider='DeepInfra',
                     model_used='SD3.5-Medium'
@@ -664,19 +664,19 @@ def generate_image():
                     processing_time=result.get('processing_time')
                 )
                 
-                # Deduct 2 credits after successful generation using unified system
+                # Deduct 3 credits after successful generation using new KU system
                 description = f"Image generation: {prompt[:50]}..."
-                credit_result = unified_service.deduct_credits(
+                credit_result = credit_system.deduct_credits(
                     user_data['user_id'],
-                    amount=2,
-                    description=description
+                    amount=3,
+                    operation=description
                 )
                 
                 if credit_result.get('success'):
-                    remaining_credits = credit_result.get('new_balance', 0)
+                    remaining_credits = credit_result.get('remaining_credits', session['user_data']['credits'] - 3)
                 else:
                     # This shouldn't happen as we checked credits above, but handle gracefully
-                    remaining_credits = unified_service.get_user_credits(user_data['user_id'])
+                    remaining_credits = credit_system.get_user_credits(user_data['user_id'])
                 
                 # Update session with new credit count from unified system
                 session['user_data']['credits'] = remaining_credits
