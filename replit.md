@@ -74,6 +74,16 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 
 # Recent Changes (August 2025)
 
+## Credit Display Consistency Fix
+- **Date**: August 22, 2025
+- **Changes Made**:
+  - **Fixed Credit Display Inconsistency**: Standardized credit display format across all pages to show "X credits" instead of mixed "KU" and "credits" formats
+  - **Unified Credit API**: Fixed duplicate API endpoints that were causing server crashes
+  - **Template Updates**: Updated all template files (tools.html, workspace.html, gallery.html, landing.html, studio.html) to use consistent credit terminology
+  - **JavaScript Credit Updates**: Fixed all client-side credit update functions to use "credits" format consistently
+  - **Server-Side Credit Refresh**: Added `/api/user/credits-status` endpoint for proper credit balance refreshing
+- **Impact**: Credits now display consistently as "1000 credits" across all pages - landing, studio, tools, gallery, and workspace
+
 ## Enhanced Penora-Style Credit System Integration
 - **Date**: August 21, 2025
 - **Changes Made**:
