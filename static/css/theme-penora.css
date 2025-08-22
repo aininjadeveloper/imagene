@@ -69,6 +69,40 @@
   opacity: 0.8;
 }
 
+/* Penora Red Background */
+.bg-penora-red {
+  background-color: #E11D48 !important;
+}
+
+/* Force dark styling for select dropdowns */
+select {
+  background-color: #374151 !important;
+  color: white !important;
+  border-color: #4B5563 !important;
+}
+
+select option {
+  background-color: #374151 !important;
+  color: white !important;
+}
+
+/* Force dark mode and ensure dropdown styling */
+body {
+  background-color: #0B0B0D !important;
+  color: #f5f5f7 !important;
+}
+
+#penora-project {
+  background-color: #374151 !important;
+  color: white !important;
+  border-color: #4B5563 !important;
+}
+
+#penora-project option {
+  background-color: #374151 !important;
+  color: white !important;
+}
+
 .btn-brand { 
   background-color: var(--brand); 
   color: #ffffff;

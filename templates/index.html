@@ -29,7 +29,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
 </head>
-<body class="bg-app text-app min-h-screen transition-colors duration-200">
+<body class="dark bg-app text-app min-h-screen transition-colors duration-200">
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
     
@@ -294,8 +294,9 @@
                         <div>
                             <label for="penora-project" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Select Penora Project (Optional)</label>
                             <select id="penora-project" name="referral_code" 
-                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
-                                <option value="">Select a Penora project...</option>
+                                    class="w-full px-3 py-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                                    style="background-color: #374151 !important; color: white !important; border-color: #4B5563 !important;">
+                                <option value="" style="background-color: #374151 !important; color: white !important;">Select a Penora project...</option>
                                 <!-- Projects will be loaded here -->
                             </select>
                             <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -2433,6 +2434,8 @@
                         option.textContent = `${title} (${code})`;
                         option.dataset.title = title;
                         option.dataset.code = code;
+                        option.style.backgroundColor = '#374151';
+                        option.style.color = 'white';
                         projectSelect.appendChild(option);
                     });
                     
