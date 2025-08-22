@@ -23,17 +23,54 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
     <style>
-        /* Force complete dark mode */
-        body { background-color: #000000 !important; color: #ffffff !important; }
-        .feature-card { background-color: #1a1a1a !important; border: 1px solid #333333 !important; color: #ffffff !important; }
-        .ai-tool-card { background-color: #1a1a1a !important; border: 1px solid #333333 !important; color: #ffffff !important; }
+        /* Force complete dark mode styling */
+        * { box-sizing: border-box; }
+        html, body { background-color: #000000 !important; color: #ffffff !important; }
+        .feature-card, .ai-tool-card { 
+            background-color: #1a1a1a !important; 
+            border: 1px solid #333333 !important; 
+            color: #ffffff !important; 
+        }
         .ai-tool-card:hover { background-color: #2a2a2a !important; }
-        #ai-upload-area { background-color: #1a1a1a !important; border: 2px dashed #333333 !important; color: #ffffff !important; }
+        #ai-upload-area { 
+            background-color: #1a1a1a !important; 
+            border: 2px dashed #333333 !important; 
+            color: #ffffff !important; 
+        }
         #ai-upload-area:hover { border-color: #E11D48 !important; }
-        .text-gray-600 { color: #ffffff !important; }
-        .text-gray-500 { color: #cccccc !important; }
-        .bg-white { background-color: #1a1a1a !important; }
-        .bg-gray-50 { background-color: #1a1a1a !important; }
+        
+        /* Override all text colors */
+        .text-gray-600, .text-gray-500, .text-gray-400, .text-muted { color: #cccccc !important; }
+        .text-app { color: #ffffff !important; }
+        
+        /* Override all backgrounds */
+        .bg-white, .bg-gray-50, .bg-gray-100 { background-color: #1a1a1a !important; }
+        .bg-app, .bg-surface { background-color: #1a1a1a !important; }
+        
+        /* Force header styling */
+        .penora-nav { background-color: #000000 !important; border-bottom: 1px solid #333333 !important; }
+        
+        /* Tool cards specific styling */
+        .ai-tool-card h3 { color: #ffffff !important; }
+        .ai-tool-card p { color: #cccccc !important; }
+        
+        /* Upload area text */
+        #ai-upload-area * { color: #ffffff !important; }
+        
+        /* Processing overlay */
+        #ai-processing { background-color: rgba(0,0,0,0.8) !important; }
+        
+        /* Results section */
+        #ai-results { background-color: #000000 !important; }
+        .bg-gray-800 { background-color: #1a1a1a !important; }
+        .border-gray-700 { border-color: #333333 !important; }
+        
+        /* Force all containers to dark */
+        .container, main, section, div { background-color: inherit !important; }
+        
+        /* Force all icon backgrounds */
+        .bg-rose-100, .bg-gray-100 { background-color: #333333 !important; }
+        .text-rose-600, .text-gray-600 { color: #E11D48 !important; }
     </style>
 </head>
 <body class="bg-black text-white min-h-screen transition-colors duration-200">
@@ -192,6 +229,11 @@
     <div id="toast-container" class="fixed top-4 right-4 space-y-2 z-50"></div>
 
     <script>
+        // Force dark mode immediately on page load
+        document.documentElement.classList.add('dark');
+        document.body.style.backgroundColor = '#000000';
+        document.body.style.color = '#ffffff';
+        
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
