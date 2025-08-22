@@ -138,6 +138,17 @@
             background-color: #1a1a1a !important;
             color: #ffffff !important;
         }
+        
+        /* Direct targeting - force every single element */
+        .feature-card, .feature-card *, 
+        .ai-tool-card, .ai-tool-card *,
+        #ai-upload-area, #ai-upload-area *,
+        .rounded-2xl, .rounded-lg, .p-6, .p-4, .p-8 {
+            background-color: #1a1a1a !important;
+            background: #1a1a1a !important;
+            color: #ffffff !important;
+            border-color: #333333 !important;
+        }
     </style>
 </head>
 <body class="bg-black text-white min-h-screen transition-colors duration-200">
@@ -207,9 +218,9 @@
         </div>
 
         <!-- Upload Section -->
-        <div class="feature-card rounded-2xl p-6 mb-8">
-            <h2 class="text-xl font-bold text-app mb-4">Upload Image</h2>
-            <div id="ai-upload-area" class="border-2 border-dashed border-muted rounded-lg p-8 text-center hover:border-brand transition-colors cursor-pointer">
+        <div class="feature-card rounded-2xl p-6 mb-8" style="background-color: #1a1a1a !important; color: #ffffff !important; border-color: #333333 !important;">
+            <h2 class="text-xl font-bold text-app mb-4" style="color: #ffffff !important;">Upload Image</h2>
+            <div id="ai-upload-area" class="border-2 border-dashed border-muted rounded-lg p-8 text-center hover:border-brand transition-colors cursor-pointer" style="background-color: #1a1a1a !important; color: #ffffff !important; border-color: #333333 !important;">
                 <input type="file" id="ai-image-input" class="hidden" accept="image/*">
                 <div id="ai-upload-content">
                     <i data-feather="upload" class="w-12 h-12 text-muted mx-auto mb-4"></i>
@@ -226,13 +237,13 @@
         </div>
 
         <!-- AI Tools Grid -->
-        <div class="feature-card rounded-2xl shadow-lg p-6 mb-8">
-            <h2 class="text-xl font-bold text-app mb-6" style="text-align: center;">AI Enhancement Tools</h2>
+        <div class="feature-card rounded-2xl shadow-lg p-6 mb-8" style="background-color: #1a1a1a !important; color: #ffffff !important; border-color: #333333 !important;">
+            <h2 class="text-xl font-bold text-app mb-6" style="text-align: center; color: #ffffff !important;">AI Enhancement Tools</h2>
             <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center max-w-4xl mx-auto">
 
 
                 <!-- Upscale -->
-                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale" style="background-color: #1a1a1a !important; color: #ffffff !important; border: 1px solid #333333 !important;">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/20 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="maximize" class="w-5 h-5 text-rose-600 dark:text-rose-400"></i>
@@ -246,7 +257,7 @@
                 </div>
 
                 <!-- Image to Image -->
-                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img" style="background-color: #1a1a1a !important; color: #ffffff !important; border: 1px solid #333333 !important;">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/20 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-rose-600 dark:text-rose-400"></i>
@@ -260,7 +271,7 @@
                 </div>
 
                 <!-- Convert Format -->
-                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format" style="background-color: #1a1a1a !important; color: #ffffff !important; border: 1px solid #333333 !important;">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="refresh-cw" class="w-5 h-5 text-gray-600"></i>
