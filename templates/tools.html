@@ -71,6 +71,38 @@
         /* Force all icon backgrounds */
         .bg-rose-100, .bg-gray-100 { background-color: #333333 !important; }
         .text-rose-600, .text-gray-600 { color: #E11D48 !important; }
+        
+        /* Force complete dark styling for upload area and feature cards */
+        #ai-upload-area, #ai-upload-area *, .feature-card, .feature-card * {
+            background-color: #1a1a1a !important;
+            color: #ffffff !important;
+            border-color: #333333 !important;
+        }
+        
+        /* Override Tailwind's default gray text colors */
+        .text-gray-400, .text-gray-500, .text-gray-600, .text-muted {
+            color: #cccccc !important;
+        }
+        
+        /* Icons and visual elements */
+        i[data-feather], .feather {
+            color: #ffffff !important;
+        }
+        
+        /* Specific upload area styling */
+        #ai-upload-area h3, #ai-upload-area p {
+            color: #ffffff !important;
+        }
+        
+        /* Tool card specific overrides */
+        .ai-tool-card h4 {
+            color: #ffffff !important;
+        }
+        
+        /* Make sure all text is visible */
+        h1, h2, h3, h4, h5, h6, p, span, div {
+            color: inherit !important;
+        }
     </style>
 </head>
 <body class="bg-black text-white min-h-screen transition-colors duration-200">
@@ -233,6 +265,43 @@
         document.documentElement.classList.add('dark');
         document.body.style.backgroundColor = '#000000';
         document.body.style.color = '#ffffff';
+        
+        // Force all elements to inherit dark styling
+        function forceDarkMode() {
+            // Apply dark mode to all feature cards
+            const featureCards = document.querySelectorAll('.feature-card');
+            featureCards.forEach(card => {
+                card.style.backgroundColor = '#1a1a1a';
+                card.style.color = '#ffffff';
+                card.style.borderColor = '#333333';
+            });
+            
+            // Apply dark mode to upload area
+            const uploadArea = document.getElementById('ai-upload-area');
+            if (uploadArea) {
+                uploadArea.style.backgroundColor = '#1a1a1a';
+                uploadArea.style.color = '#ffffff';
+                uploadArea.style.borderColor = '#333333';
+            }
+            
+            // Apply dark mode to all text elements
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span');
+            textElements.forEach(el => {
+                if (!el.style.color || el.style.color.includes('gray')) {
+                    el.style.color = '#ffffff';
+                }
+            });
+            
+            // Apply dark mode to all icons
+            const icons = document.querySelectorAll('i[data-feather], .feather');
+            icons.forEach(icon => {
+                icon.style.color = '#ffffff';
+            });
+        }
+        
+        // Run immediately and after DOM loads
+        forceDarkMode();
+        document.addEventListener('DOMContentLoaded', forceDarkMode);
         
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
