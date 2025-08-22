@@ -112,17 +112,34 @@
                 <!-- User Info & Credits -->
                 <div class="flex items-center space-x-4">
                     <!-- KU Coins Display -->
-                    <div class="flex items-center space-x-2 bg-dark-card border border-dark-border px-3 py-2 rounded-lg">
-                        <i data-feather="zap" class="w-4 h-4 text-penora-red"></i>
-                        <span id="credits-display" class="text-sm font-medium text-dark-text">{{ user.credits if user.credits is not none else 1000 }} KU</span>
+                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
+                        <span id="credits-display" class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
                     </div>
                     
                     <!-- User Menu -->
-                    <div class="flex items-center space-x-2">
-                        <div class="w-8 h-8 gradient-brand rounded-full flex items-center justify-center">
-                            <i data-feather="user" class="w-4 h-4 text-white"></i>
+                    <div class="relative">
+                        <button id="user-menu" class="flex items-center space-x-2 text-dark-text hover:text-penora-red transition-colors">
+                            <div class="w-8 h-8 bg-dark-card border border-dark-border rounded-full flex items-center justify-center">
+                                <i data-feather="user" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-sm font-medium font-inter text-dark-text">{{ user.first_name or user.username or 'User' }}</span>
+                            <span class="text-xs text-gray-400">#{{ user.user_id[:8] if user.user_id else '00000000' }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                        
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-dark-card rounded-lg shadow-lg border border-dark-border z-50">
+                            <div class="px-4 py-3 border-b border-dark-border">
+                                <p class="text-sm font-medium text-dark-text">{{ user.first_name or user.username or 'User' }}</p>
+                                <p class="text-xs text-gray-400">{{ user.email }}</p>
+                                <p class="text-xs text-gray-400">ID: {{ user.user_id[:12] if user.user_id else 'N/A' }}...</p>
+                            </div>
+                            <a href="/account" class="block px-4 py-2 text-sm text-dark-text hover:bg-dark-bg">Account Details</a>
+                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-dark-text hover:bg-dark-bg">My Workspace</a>
+                            <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-dark-text hover:bg-dark-bg">Penora Writer</a>
+                            <div class="border-t border-dark-border"></div>
+                            <a href="/test_auth" class="block px-4 py-2 text-sm text-penora-red hover:bg-dark-bg">Switch Account</a>
                         </div>
-                        <span class="text-sm font-medium text-dark-text">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</span>
                     </div>
                 </div>
             </div>

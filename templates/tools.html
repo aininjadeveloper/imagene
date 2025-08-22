@@ -103,6 +103,41 @@
         h1, h2, h3, h4, h5, h6, p, span, div {
             color: inherit !important;
         }
+        
+        /* Nuclear option - force everything to be dark */
+        * {
+            background-color: inherit !important;
+            color: inherit !important;
+        }
+        
+        /* Override any remaining light backgrounds */
+        .bg-white, .bg-gray-50, .bg-gray-100, .bg-gray-200 {
+            background-color: #1a1a1a !important;
+            color: #ffffff !important;
+        }
+        
+        /* Ensure upload area is completely dark */
+        #ai-upload-area {
+            background: #1a1a1a !important;
+            border: 2px dashed #444444 !important;
+        }
+        
+        /* Force tool cards to be dark */
+        .ai-tool-card {
+            background: #1a1a1a !important;
+            border: 1px solid #444444 !important;
+        }
+        
+        /* Ultimate override - target every possible element */
+        body *, html *, div, section, main, header, p, h1, h2, h3, h4, span {
+            background-color: inherit !important;
+        }
+        
+        /* Specific overrides for stubborn elements */
+        .feature-card, .feature-card > *, .ai-tool-card > *, #ai-upload-area > * {
+            background-color: #1a1a1a !important;
+            color: #ffffff !important;
+        }
     </style>
 </head>
 <body class="bg-black text-white min-h-screen transition-colors duration-200">
@@ -285,10 +320,15 @@
             }
             
             // Apply dark mode to all text elements
-            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span');
+            const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span, div');
             textElements.forEach(el => {
                 if (!el.style.color || el.style.color.includes('gray')) {
                     el.style.color = '#ffffff';
+                }
+                // Force backgrounds to be dark
+                if (el.classList.contains('feature-card') || el.classList.contains('ai-tool-card') || el.id === 'ai-upload-area') {
+                    el.style.backgroundColor = '#1a1a1a';
+                    el.style.borderColor = '#444444';
                 }
             });
             
