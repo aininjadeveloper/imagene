@@ -2304,6 +2304,7 @@ def api_credits():
             # Sync to unified system if local is higher
             if local_credits > unified_credits and local_credits > 0:
                 try:
+                    import requests
                     # Update unified system to match local database
                     sync_response = requests.post(f"{unified_service.base_url}/api/unified/sync-credits", 
                         json={
@@ -2387,6 +2388,47 @@ def refresh_credits():
             return jsonify({"error": str(e)}), 500
     return jsonify({"error": "Not authenticated"}), 401
 
+@app.route("/api/streamlined-auth", methods=["POST"])
+def streamlined_auth():
+    """Streamlined user authentication and registration endpoint"""
+    try:
+        # Import the user manager
+        from user_management import user_manager
+        
+        # Get user data from request
+        user_data = {
+            'user_id': request.form.get('user_id') or request.json.get('user_id') if request.is_json else None,
+            'username': request.form.get('username') or request.json.get('username') if request.is_json else None,
+            'email': request.form.get('email') or request.json.get('email') if request.is_json else None,
+            'credits': int(request.form.get('credits', 1000) or request.json.get('credits', 1000) if request.is_json else 1000),
+            'first_name': request.form.get('first_name') or request.json.get('first_name') if request.is_json else None,
+            'last_name': request.form.get('last_name') or request.json.get('last_name') if request.is_json else None,
+            'plan_type': request.form.get('plan_type', 'free') or request.json.get('plan_type', 'free') if request.is_json else 'free'
+        }
+        
+        # Create or update user
+        result = user_manager.create_or_update_user(user_data)
+        
+        if result['success']:
+            # Setup session
+            session_success = user_manager.setup_user_session(user_data)
+            if session_success:
+                return jsonify({
+                    "success": True,
+                    "message": f"User {result['action']} successfully",
+                    "user_id": result['user_id'],
+                    "ku_coins": result['credits'],
+                    "action": result['action']
+                })
+            else:
+                return jsonify({"error": "Session setup failed"}), 500
+        else:
+            return jsonify({"error": result['error']}), 400
+            
+    except Exception as e:
+        logging.error(f"Streamlined auth error: {e}")
+        return jsonify({"error": str(e)}), 500
+
 @app.route("/api/test-deduct", methods=["POST"])
 def test_deduct_credits():
     """Test KU coins deduction and cross-platform sync"""
@@ -2396,7 +2438,7 @@ def test_deduct_credits():
         amount = int(request.form.get('amount', 1))
         
         try:
-            # Test unified deduction first
+            # Try unified deduction first
             result = unified_service.deduct_credits(user_id, amount, f"Test deduction of {amount} KU coins")
             
             if result.get('success'):
@@ -2414,17 +2456,32 @@ def test_deduct_credits():
                 
                 return jsonify({
                     "ok": True,
-                    "message": f"Successfully deducted {amount} KU coins",
+                    "message": f"Successfully deducted {amount} KU coins via unified system",
                     "new_balance": user.credits,
                     "amount_deducted": amount,
                     "unified_result": result
                 })
             else:
-                return jsonify({
-                    "ok": False,
-                    "error": result.get('error', 'Unknown error'),
-                    "unified_result": result
-                }), 400
+                # Fallback to local deduction if unified system fails
+                from user_management import user_manager
+                local_result = user_manager.deduct_credits(user_id, amount, f"Local deduction of {amount} KU coins")
+                
+                if local_result.get('success'):
+                    return jsonify({
+                        "ok": True,
+                        "message": f"Successfully deducted {amount} KU coins locally (unified system unavailable)",
+                        "new_balance": local_result['new_balance'],
+                        "amount_deducted": amount,
+                        "fallback_used": True,
+                        "local_result": local_result
+                    })
+                else:
+                    return jsonify({
+                        "ok": False,
+                        "error": local_result.get('error', 'Both unified and local deduction failed'),
+                        "unified_result": result,
+                        "local_result": local_result
+                    }), 400
                 
         except Exception as e:
             logging.error(f"Error testing credit deduction: {e}")
