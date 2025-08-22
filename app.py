@@ -357,6 +357,21 @@ def index():
                              authenticated=False,
                              projects=[])
     
+    # Force refresh credits for authenticated users to fix display
+    user_id = user_data.get('user_id')
+    if user_id:
+        try:
+            # Get fresh credits from database
+            from models import User
+            user = User.query.filter_by(id=user_id).first()
+            if user:
+                user_data['credits'] = user.credits
+                session['user_data'] = user_data
+                session.permanent = True
+                logging.info(f"✅ FRONTEND: Updated session credits to {user.credits} for user {user_id}")
+        except Exception as e:
+            logging.error(f"Error refreshing credits: {e}")
+    
     # Get Penora projects for authenticated users
     penora_result = get_penora_projects()
     projects = penora_result.get('projects', [])
