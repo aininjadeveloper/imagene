@@ -234,18 +234,7 @@ class SpacesClient:
             kwargs['scale'] = scale_or_none
         return self.call(space_id, kwargs)
     
-    def remove_bg(self, image_bytes: bytes, space_id: str) -> bytes:
-        """Background removal via Space"""
-        # Use a simpler, more reliable background removal space
-        if "Kolors" in space_id:
-            # Use RMBG-1.4 space which is more reliable
-            space_id = "briaai/RMBG-1.4"
-        elif "not-lain" in space_id:
-            # Use alternative reliable space
-            space_id = "briaai/RMBG-1.4"
-            
-        kwargs = {'image': image_bytes}
-        return self.call(space_id, kwargs)
+
 
 # Global instance
 spaces_client = SpacesClient()

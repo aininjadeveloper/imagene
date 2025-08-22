@@ -50,33 +50,7 @@ class SimpleSpacesClient:
         
         raise ProviderError(422, f"Could not extract bytes from result: {type(result)}")
     
-    def remove_bg(self, image_bytes: bytes) -> bytes:
-        """Background removal using working space"""
-        # Try multiple reliable background removal spaces
-        spaces_to_try = [
-            "not-lain/background-removal",
-            "ECCV2022/dis-background-removal", 
-            "Xenova/remove-background-web"
-        ]
-        
-        for space_id in spaces_to_try:
-            try:
-                client = self._get_client(space_id)
-                temp_file = self._bytes_to_tempfile(image_bytes)
-                
-                try:
-                    result = client.predict(file(temp_file))
-                    return self._extract_result(result)
-                finally:
-                    try:
-                        os.unlink(temp_file)
-                    except OSError:
-                        pass
-            except Exception as e:
-                logger.warning(f"Space {space_id} failed: {e}")
-                continue
-        
-        raise ProviderError(503, "All background removal spaces failed")
+
     
     def enhance(self, image_bytes: bytes, scale: int = 2) -> bytes:
         """Image enhancement using working spaces"""

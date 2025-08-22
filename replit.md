@@ -74,6 +74,18 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 
 # Recent Changes (August 2025)
 
+## Complete Remove Background Feature Removal
+- **Date**: August 22, 2025
+- **Changes Made**:
+  - **Feature Elimination**: Completely removed all Remove Background functionality from ImageGene
+  - **API Cleanup**: Removed `/api/remove-bg` route and `do_remove_bg` function from services/router.py
+  - **Provider Cleanup**: Removed `remove_bg` methods from DeepInfra, Spaces, and SimpleSpaces providers
+  - **Template Cleanup**: Removed all Remove Background UI cards from studio.html, tools.html, index.html, and landing.html
+  - **JavaScript Cleanup**: Removed all Remove Background handlers, endpoints, and credit cost mappings
+  - **Simplified Descriptions**: Updated all template descriptions to remove background removal mentions
+  - **App Focus**: Streamlined app to focus only on image generation, AI upscaling, and image-to-image transformation
+- **Impact**: ImageGene now has a cleaner, more focused interface with only core AI image generation and enhancement tools. Remove Background feature cards and functionality completely eliminated across all templates and backend services.
+
 ## Complete KU Credit System Re-Implementation
 - **Date**: August 22, 2025
 - **Changes Made**:

@@ -148,39 +148,7 @@ class DeepInfraClient:
         except requests.exceptions.RequestException as e:
             raise ProviderError(500, f"Network error: {str(e)}")
     
-    def remove_bg(self, model: str, image_b64: str) -> bytes:
-        """Background removal"""
-        # Use multipart form data for RMBG model
-        url = f"{self.base_url}/inference/{model}"
-        
-        # Decode base64 to bytes for file upload
-        import base64
-        image_bytes = base64.b64decode(image_b64)
-        
-        files = {
-            'image': ('image.png', image_bytes, 'image/png')
-        }
-        
-        headers = {
-            'Authorization': f'bearer {self.api_key}' if self.api_key else ''
-        }
-        
-        logger.info(f"DeepInfra remove_bg: {model}")
-        
-        try:
-            response = requests.post(url, headers=headers, files=files, timeout=120)
-            
-            if response.status_code == 200:
-                # Response should be image bytes directly
-                return response.content
-            else:
-                error_detail = response.text[:300] if response.text else "Unknown error"
-                raise ProviderError(response.status_code, error_detail)
-                
-        except requests.exceptions.Timeout:
-            raise ProviderError(504, "Request timed out")
-        except requests.exceptions.RequestException as e:
-            raise ProviderError(500, f"Network error: {str(e)}")
+
 
 # Global instance
 deepinfra_client = DeepInfraClient()
