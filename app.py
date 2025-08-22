@@ -66,6 +66,21 @@ unified_service = get_unified_service()
 # Register credit API blueprint
 app.register_blueprint(credit_api)
 
+@app.route('/api/user/credits-status')
+def get_user_credits_status():
+    """API endpoint to get current user credits"""
+    try:
+        user_data = session.get('user_data', {})
+        if not user_data.get('user_id'):
+            return jsonify({'error': 'Not authenticated'}), 401
+            
+        # Refresh credits from database
+        credits = refresh_user_credits(user_data)
+        return jsonify({'credits': credits})
+    except Exception as e:
+        logging.error(f"Error getting user credits: {e}")
+        return jsonify({'error': 'Failed to get credits'}), 500
+
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
 init_storage()
@@ -2144,17 +2159,7 @@ def set_current():
     except FileNotFoundError:
         return jsonify({"ok": False, "code": "NOT_FOUND", "message": "Image not found"}), 404
 
-@app.route('/api/user/credits')
-def api_user_credits():
-    """Get current user credits"""
-    user_data = session.get('user_data', {})
-    if not user_data.get('valid'):
-        return jsonify({'error': 'Not authenticated'}), 401
-    
-    return jsonify({
-        'credits': user_data.get('credits', 0),
-        'plan': user_data.get('plan', 'free')
-    })
+# Duplicate route removed - using the one with @require_auth decorator above
 
 # Logout route is defined earlier in the file at line 430
 
