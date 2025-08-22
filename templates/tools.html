@@ -319,16 +319,19 @@
                 uploadArea.style.borderColor = '#333333';
             }
             
+            // Apply dark mode to AI tool cards
+            const aiToolCards = document.querySelectorAll('.ai-tool-card');
+            aiToolCards.forEach(card => {
+                card.style.backgroundColor = '#1a1a1a';
+                card.style.color = '#ffffff';
+                card.style.borderColor = '#333333';
+            });
+            
             // Apply dark mode to all text elements
             const textElements = document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span, div');
             textElements.forEach(el => {
-                if (!el.style.color || el.style.color.includes('gray')) {
+                if (!el.style.color || el.style.color.includes('gray') || el.classList.contains('text-muted') || el.classList.contains('text-app')) {
                     el.style.color = '#ffffff';
-                }
-                // Force backgrounds to be dark
-                if (el.classList.contains('feature-card') || el.classList.contains('ai-tool-card') || el.id === 'ai-upload-area') {
-                    el.style.backgroundColor = '#1a1a1a';
-                    el.style.borderColor = '#444444';
                 }
             });
             
@@ -337,11 +340,27 @@
             icons.forEach(icon => {
                 icon.style.color = '#ffffff';
             });
+            
+            // Force all children of feature cards to be dark
+            const allCards = document.querySelectorAll('.feature-card, .ai-tool-card, #ai-upload-area');
+            allCards.forEach(card => {
+                const children = card.querySelectorAll('*');
+                children.forEach(child => {
+                    if (!child.style.color) {
+                        child.style.color = '#ffffff';
+                    }
+                });
+            });
         }
         
         // Run immediately and after DOM loads
         forceDarkMode();
-        document.addEventListener('DOMContentLoaded', forceDarkMode);
+        document.addEventListener('DOMContentLoaded', function() {
+            forceDarkMode();
+            // Run again after a short delay to catch any late-loading elements
+            setTimeout(forceDarkMode, 100);
+            setTimeout(forceDarkMode, 500);
+        });
         
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
