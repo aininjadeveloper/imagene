@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark:bg-gray-900">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,8 +22,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
+    <style>
+        /* Force complete dark mode */
+        body { background-color: #000000 !important; color: #ffffff !important; }
+        .feature-card { background-color: #1a1a1a !important; border: 1px solid #333333 !important; color: #ffffff !important; }
+        .ai-tool-card { background-color: #1a1a1a !important; border: 1px solid #333333 !important; color: #ffffff !important; }
+        .ai-tool-card:hover { background-color: #2a2a2a !important; }
+        #ai-upload-area { background-color: #1a1a1a !important; border: 2px dashed #333333 !important; color: #ffffff !important; }
+        #ai-upload-area:hover { border-color: #E11D48 !important; }
+        .text-gray-600 { color: #ffffff !important; }
+        .text-gray-500 { color: #cccccc !important; }
+        .bg-white { background-color: #1a1a1a !important; }
+        .bg-gray-50 { background-color: #1a1a1a !important; }
+    </style>
 </head>
-<body class="bg-app text-app min-h-screen transition-colors duration-200">
+<body class="bg-black text-white min-h-screen transition-colors duration-200">
     <!-- Header -->
     <header class="penora-nav">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -498,10 +511,15 @@
                     resultCard.className = 'bg-gray-800 border border-gray-700 rounded-lg overflow-hidden hover:shadow-md transition-all';
                     
                     resultCard.innerHTML = `
-                        <div class="aspect-square overflow-hidden bg-gray-900 relative">
-                            <img src="${result.image_url || result.output_url}" alt="${tool} result" class="w-full h-full object-cover">
+                        <div class="aspect-square overflow-hidden bg-gray-900 relative cursor-pointer" onclick="openImagePreview('${result.image_url || result.output_url}')">
+                            <img src="${result.image_url || result.output_url}" alt="${tool} result" class="w-full h-full object-cover hover:scale-105 transition-transform duration-200">
                             <div class="absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
                                 ${tool.replace('-', ' ').toUpperCase()}
+                            </div>
+                            <div class="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-10 transition-all duration-200 flex items-center justify-center">
+                                <div class="text-white opacity-0 hover:opacity-100 transition-opacity">
+                                    <i data-feather="eye" class="w-6 h-6"></i>
+                                </div>
                             </div>
                         </div>
                         <div class="p-4">
@@ -552,6 +570,57 @@
                     'convert-format': 0
                 };
                 return credits[tool] || 2;
+            }
+
+            function openImagePreview(imageUrl) {
+                // Create fullscreen overlay
+                const overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 cursor-pointer';
+                overlay.onclick = () => document.body.removeChild(overlay);
+                
+                const img = document.createElement('img');
+                img.src = imageUrl;
+                img.className = 'max-w-full max-h-full object-contain cursor-default';
+                img.onclick = (e) => e.stopPropagation();
+                
+                const closeBtn = document.createElement('button');
+                closeBtn.innerHTML = '×';
+                closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors';
+                closeBtn.onclick = () => document.body.removeChild(overlay);
+                
+                overlay.appendChild(img);
+                overlay.appendChild(closeBtn);
+                document.body.appendChild(overlay);
+            }
+
+            function addPhotoOverlay(imageUrl) {
+                // Store the image URL for canvas composer
+                window.pendingBaseImageUrl = imageUrl;
+                
+                // Show canvas composer section
+                const canvasSection = document.getElementById('canvas-composer-section');
+                if (canvasSection) {
+                    canvasSection.classList.remove('hidden');
+                    
+                    showToast('Canvas composer activated! Upload your author photo to start composing.', 'success');
+                    
+                    // Scroll to canvas composer section
+                    setTimeout(() => {
+                        canvasSection.scrollIntoView({ 
+                            behavior: 'smooth', 
+                            block: 'start' 
+                        });
+                    }, 100);
+                    
+                    // Try to load base image if composer is ready
+                    if (window.composer && window.composer.loadBaseImage) {
+                        window.composer.loadBaseImage(imageUrl).then(() => {
+                            showToast('Base image loaded! Now upload your author photo.', 'success');
+                        }).catch(console.error);
+                    }
+                } else {
+                    showToast('Canvas composer not available. Please refresh the page.', 'error');
+                }
             }
         }
 
