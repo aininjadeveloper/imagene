@@ -67,7 +67,7 @@
                     <!-- User Info -->
                     <div class="flex items-center space-x-3">
                         <!-- KU Coins Display -->
-                        <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
+                        <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors" onclick="window.location.href='/pricing'" title="Click to buy more KU credits">
                             <i data-feather="zap" class="w-4 h-4 text-white"></i>
                             <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits or 0 }} KU</span>
                         </div>
