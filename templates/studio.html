@@ -369,6 +369,35 @@
         </div>
     </div>
 
+    <!-- Image Preview Modal -->
+    <div id="image-preview-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+        <div class="bg-dark-card border border-dark-border rounded-lg p-6 max-w-4xl max-h-[90vh] overflow-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-dark-text">Image Preview</h3>
+                <button onclick="closeImagePreview()" class="text-gray-400 hover:text-white">
+                    <i data-feather="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="text-center">
+                <img id="preview-image" src="" alt="Processed Image" class="max-w-full max-h-[60vh] rounded-lg mb-4">
+                <div id="preview-info" class="text-sm text-gray-400 mb-4"></div>
+                <div class="flex justify-center space-x-4">
+                    <button onclick="downloadPreviewImage()" class="bg-penora-red hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors">
+                        <i data-feather="download" class="w-4 h-4 inline mr-2"></i>
+                        Download
+                    </button>
+                    <button onclick="usePreviewImage()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        <i data-feather="edit-3" class="w-4 h-4 inline mr-2"></i>
+                        Use for Editing
+                    </button>
+                    <button onclick="closeImagePreview()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Global state bus for image data
         let imageBus = {
@@ -640,6 +669,15 @@
                 const result = await apiResponse.json();
 
                 if (result.success) {
+                    // Show image preview after successful processing
+                    const toolNames = {
+                        'remove_bg': 'Background Removal',
+                        'upscale': `${selectedUpscaleFactor}x Upscaling`,
+                        'img2img': 'Image Transformation',
+                        'convert': 'Format Conversion'
+                    };
+                    showImagePreview(result.output_url, result.filename, toolNames[tool]);
+
                     // Deduct credits for paid tools
                     if (tool !== 'convert') {
                         const creditCosts = {'remove_bg': 2, 'upscale': 3, 'img2img': 3};
@@ -655,8 +693,14 @@
                     imageBus.imageId = result.image_id;
                     imageBus.filename = result.filename;
 
-                    updateImageBusDisplay();
-                    showToast('Image processed successfully!', 'success');
+                    // No automatic update to image bus - user chooses via preview modal
+                    const toolMessages = {
+                        'remove_bg': 'Background removed! Preview opened.',
+                        'upscale': `Image upscaled ${selectedUpscaleFactor}x! Preview opened.`,
+                        'img2img': 'Image transformed! Preview opened.',
+                        'convert': `Image converted to ${selectedFormat.toUpperCase()}! Preview opened.`
+                    };
+                    showToast(toolMessages[tool], 'success');
                 } else {
                     showToast('Error: ' + (result.message || result.error || 'Processing failed'), 'error');
                 }
@@ -750,6 +794,56 @@
                 a.href = imageBus.dataUrl;
                 a.download = imageBus.filename || `imagegene-${Date.now()}.png`;
                 a.click();
+            }
+        }
+
+        // Image Preview Modal Functions
+        let previewImageData = {
+            url: '',
+            filename: '',
+            operation: ''
+        };
+
+        function showImagePreview(imageUrl, filename = '', operation = '') {
+            previewImageData = { url: imageUrl, filename, operation };
+            
+            const modal = document.getElementById('image-preview-modal');
+            const previewImg = document.getElementById('preview-image');
+            const previewInfo = document.getElementById('preview-info');
+            
+            previewImg.src = imageUrl;
+            previewInfo.textContent = `${operation} completed successfully`;
+            
+            modal.classList.remove('hidden');
+            feather.replace(); // Refresh icons
+        }
+
+        function closeImagePreview() {
+            const modal = document.getElementById('image-preview-modal');
+            modal.classList.add('hidden');
+        }
+
+        function downloadPreviewImage() {
+            if (previewImageData.url) {
+                const a = document.createElement('a');
+                a.href = previewImageData.url;
+                a.download = previewImageData.filename || `imagegene-${previewImageData.operation}-${Date.now()}.png`;
+                a.click();
+            }
+        }
+
+        function usePreviewImage() {
+            if (previewImageData.url) {
+                // Update the image bus with the new processed image
+                imageBus.dataUrl = previewImageData.url;
+                imageBus.filename = previewImageData.filename;
+                updateImageBusDisplay();
+                
+                // Close the preview modal
+                closeImagePreview();
+                
+                // Show success message
+                showToast('Image loaded for editing', 'success');
             }
         }
 
