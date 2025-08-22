@@ -2225,7 +2225,7 @@
                             </svg>
                             Generate Another
                         </button>
-                        <button onclick="loadBaseImageForComposition('${result.image_url}')" 
+                        <button onclick="window.loadBaseImageForComposition('${result.image_url}')" 
                                 class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 text-sm rounded-lg transition-colors shadow-lg hover:shadow-xl">
                             <svg class="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
@@ -2260,34 +2260,25 @@
             });
         }
 
-        // Function to load base image for composition
+        // Function to load base image for composition - redirect to existing canvas composer
         function loadBaseImageForComposition(imageUrl) {
-            // Show the composition section
-            const compositionSection = document.getElementById('composition-section');
-            if (compositionSection) {
-                compositionSection.classList.remove('hidden');
-                
-                // Initialize composer if not already done
-                if (!window.composer) {
-                    initializeCanvasComposer();
-                }
-                
-                // Load the base image
-                if (window.composer) {
-                    window.composer.loadBaseImage(imageUrl).then(() => {
-                        showToast('Base image loaded! Now upload an author photo to compose.', 'success');
-                        
-                        // Scroll to composition section
-                        setTimeout(() => {
-                            compositionSection.scrollIntoView({ 
-                                behavior: 'smooth', 
-                                block: 'start' 
-                            });
-                        }, 100);
-                    }).catch(error => {
-                        showToast('Failed to load base image', 'error');
-                        console.error('Error loading base image:', error);
-                    });
+            // Use the existing canvas composer system
+            if (window.loadBaseImageForComposition) {
+                window.loadBaseImageForComposition(imageUrl);
+            } else {
+                // Fallback - show the canvas composer section and load manually
+                const canvasSection = document.getElementById('canvas-composer-section');
+                if (canvasSection) {
+                    canvasSection.classList.remove('hidden');
+                    showToast('Canvas composer is ready! Upload your author photo and then load the base image.', 'info');
+                    
+                    // Scroll to canvas composer section
+                    setTimeout(() => {
+                        canvasSection.scrollIntoView({ 
+                            behavior: 'smooth', 
+                            block: 'start' 
+                        });
+                    }, 100);
                 }
             }
         }
