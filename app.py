@@ -50,7 +50,7 @@ image_service = ImageService()
 auth_service = AuthService()
 # Import new router services
 from services.router import do_img2img, do_inpaint, do_upscale
-from services.u2net_bg_removal import remove_background_with_fallback
+
 from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
@@ -1684,7 +1684,7 @@ def api_health():
     
     # Check configured Spaces
     spaces_config = {
-        'remove_bg': os.environ.get('SPACE_REMOVE_BG', 'not-lain/background-removal'),
+
         'inpaint': os.environ.get('SPACE_INPAINT', 'not-lain/flux-inpainting'),
         'enhance': os.environ.get('SPACE_ENHANCE', 'finegrain/finegrain-image-enhancer'),
         'img2img': os.environ.get('SPACE_IMG2IMG', 'akhaliq/stable-diffusion-img2img'),
@@ -1720,115 +1720,7 @@ def api_health():
     
     return jsonify(status)
 
-@app.route('/api/remove-bg', methods=['POST'])
-@require_auth
-def api_remove_background():
-    """Remove background from image using rembg local processing with fallback"""
-    start_time = time.time()
-    
-    try:
-        # Get input bytes from either upload or source_id
-        img_bytes = _get_input_bytes_from_request()
-        if not img_bytes:
-            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
-        
-        # Check credits
-        user_data = session.get('user_data', {})
-        credits_needed = 1
-        
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credit.'}), 402
-        
-        # Convert to PNG bytes
-        img_bytes = to_png_bytes_from_data(img_bytes)
-        
-        # Get original dimensions for metadata
-        orig_w, orig_h = dims(img_bytes)
-        input_hash = sha256_bytes(img_bytes)
-        
-        # Perform background removal using rembg system with fallback
-        result_bytes, provider_info = remove_background_with_fallback(img_bytes)
-        
-        # Validate transparency
-        if not png_has_transparency(result_bytes):
-            return jsonify({'error': 'Background removal failed - no transparency detected'}), 422
-        
-        # Save result to new storage system
-        try:
-            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
-            session['current_image_id'] = new_image_id
-            storage_success = True
-        except Exception as e:
-            logging.error(f"Failed to save to new storage: {e}")
-            storage_success = False
-            new_image_id = str(uuid.uuid4())
-            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
-            
-        # Also save to old system for compatibility
-        output_url = save_static(result_bytes)
-        
-        # Get output metadata
-        new_w, new_h = dims(result_bytes)
-        output_hash = sha256_bytes(result_bytes)
-        duration_ms = int((time.time() - start_time) * 1000)
-        
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
-        
-        return jsonify({
-            'success': True,
-            'output_url': url if storage_success else output_url,
-            'image_url': url if storage_success else output_url,  # Keep backward compatibility
-            'filename': f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
-            'image_id': new_image_id,  # For AI tools chaining
-            'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
-            'meta': {
-                'provider_primary': 'deepinfra',
-                'provider_used': provider_info['provider_used'],
-                'model_or_space': provider_info['model_or_space'],
-                'orig_w': orig_w,
-                'orig_h': orig_h,
-                'new_w': new_w,
-                'new_h': new_h,
-                'input_sha256': input_hash,
-                'output_sha256': output_hash,
-                'duration_ms': duration_ms
-            }
-        })
-        
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 422
-    except Exception as e:
-        logging.error(f"Background removal API error: {e}")
-        
-        # Handle HF API specific errors with user-friendly messages
-        error_msg = str(e)
-        if 'loading' in error_msg or 'unavailable' in error_msg:
-            return jsonify({
-                'error': 'The AI service is currently starting up. Please try again in a moment.',
-                'retry': True
-            }), 503
-        elif 'Authentication failed' in error_msg:
-            return jsonify({
-                'error': 'Authentication issue with AI service. Please contact support.',
-                'retry': False
-            }), 401
-        elif 'Rate limit' in error_msg:
-            return jsonify({
-                'error': 'AI service is busy. Please try again in a moment.',
-                'retry': True
-            }), 429
-        elif 'timeout' in error_msg.lower():
-            return jsonify({
-                'error': 'The request timed out. Please try again.',
-                'retry': True
-            }), 504
-        else:
-            return jsonify({
-                'error': 'Background removal failed. Please try again or contact support.',
-                'retry': True
-            }), 500
+
 
 @app.route('/api/upscale', methods=['POST'])
 @require_auth

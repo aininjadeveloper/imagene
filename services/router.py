@@ -50,25 +50,7 @@ def do_inpaint(img_png: bytes, mask_png: bytes, prompt: str) -> tuple[bytes, dic
         logger.info(f"inpaint completed with Spaces: {model_or_space}")
         return result, {"provider_used": provider_used, "model_or_space": model_or_space}
 
-def do_remove_bg(img_png: bytes) -> tuple[bytes, dict]:
-    """Background removal with provider fallback"""
-    provider_used = None
-    model_or_space = None
-    
-    try:
-        # Try DeepInfra first (skip for now, models not available)
-        # model = os.getenv("DI_BG_MODEL", "briaai/RMBG-1.4")
-        raise ProviderError(503, "DeepInfra BG models temporarily unavailable")
-        
-    except ProviderError as e:
-        logger.warning(f"DeepInfra remove_bg failed: {e}, falling back to Spaces")
-        
-        # Fallback to Simple Spaces
-        result = simple_spaces_client.remove_bg(img_png)
-        provider_used = "spaces"
-        model_or_space = "not-lain/background-removal"
-        logger.info(f"remove_bg completed with Spaces: {model_or_space}")
-        return result, {"provider_used": provider_used, "model_or_space": model_or_space}
+
 
 def do_upscale(img_png: bytes, scale: int) -> tuple[bytes, dict]:
     """Image upscaling with provider fallback"""
