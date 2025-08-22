@@ -963,6 +963,7 @@ def set_user():
             'expires_at': None
         }
         session.permanent = True
+        session.modified = True  # Force session update
         logging.info(f"Manual user auth set for unique user {user_id}: {session['user_data']}")
         return redirect(url_for('index'))
     else:
@@ -993,6 +994,7 @@ def api_manual_auth():
             'expires_at': None
         }
         session.permanent = True
+        session.modified = True  # Force session update
         logging.info(f"API manual user auth set: {session['user_data']}")
         return jsonify({'success': True, 'message': 'Authentication successful'})
     else:
