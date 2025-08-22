@@ -2280,9 +2280,14 @@
                     });
                 }, 100);
                 
-                // Try to load base image if composer is ready
+                // Try to load base image if composer is ready, otherwise store for later
                 if (window.composer && window.composer.loadBaseImage) {
-                    window.composer.loadBaseImage(imageUrl).catch(console.error);
+                    window.composer.loadBaseImage(imageUrl).then(() => {
+                        showToast('Base image loaded! Now upload your author photo to start composing.', 'success');
+                    }).catch(console.error);
+                } else {
+                    // Store for when composer becomes available
+                    showToast('Canvas composer is loading... Please upload your author photo.', 'info');
                 }
             }
         }
@@ -2502,11 +2507,28 @@
                 };
                 reader.readAsDataURL(file);
                 
-                // Load into composer if we have a base image
-                if (currentBaseImageUrl && composer) {
-                    await composer.loadAuthorImage(file);
-                    canvasArea.classList.remove('hidden');
-                    exportOptions.classList.remove('hidden');
+                // Load into composer if we have a base image or pending base image
+                const baseImageUrl = currentBaseImageUrl || window.pendingBaseImageUrl;
+                if (baseImageUrl && composer) {
+                    try {
+                        // Load base image first if not already loaded
+                        if (!composer.baseImage) {
+                            await composer.loadBaseImage(baseImageUrl);
+                            currentBaseImageUrl = baseImageUrl;
+                        }
+                        
+                        // Then load author image
+                        await composer.loadAuthorImage(file);
+                        canvasArea.classList.remove('hidden');
+                        exportOptions.classList.remove('hidden');
+                        
+                        showToast('Author photo added successfully! Adjust position and size as needed.', 'success');
+                    } catch (error) {
+                        console.error('Error loading images:', error);
+                        showToast('Error loading images. Please try again.', 'error');
+                    }
+                } else if (baseImageUrl) {
+                    showToast('Canvas composer is still loading. Please wait a moment and try again.', 'warning');
                 }
             }
             
