@@ -57,6 +57,7 @@ from services.validate import dims, sha256_bytes, assert_changed, png_has_transp
 from credit_service import credit_service
 from storage_service import storage_service
 from unified_service import get_unified_service
+from credit_utils import check_and_deduct_credits, get_tool_credit_costs, refresh_user_credits
 
 # Initialize unified service after import
 unified_service = get_unified_service()
@@ -988,6 +989,38 @@ def tools():
                          authenticated=True,
                          user=user_data)
 
+@app.route('/studio')
+@require_auth
+def studio():
+    """Unified ImageGene Studio with Generate and Edit tabs"""
+    try:
+        user_data = session.get('user_data', {})
+        
+        # Force refresh credits for current session
+        user_id = user_data.get('user_id')
+        if user_id:
+            try:
+                from models import User
+                user = User.query.filter_by(id=user_id).first()
+                if user:
+                    user_data['credits'] = user.credits
+                    session['user_data'] = user_data
+                    session.permanent = True
+                    logging.info(f"✅ STUDIO: Updated session credits to {user.credits} for user {user_id}")
+            except Exception as e:
+                logging.error(f"Error refreshing credits in studio: {e}")
+        
+        return render_template('studio.html', 
+                             authenticated=True,
+                             user=user_data)
+                             
+    except Exception as e:
+        logging.error(f"Error in studio route: {e}")
+        return render_template('error.html', 
+                             error="Studio temporarily unavailable",
+                             authenticated=True,
+                             user=session.get('user_data', {})), 500
+
 # New AI Processing Routes
 @app.route('/api/img2img', methods=['POST'])
 @require_auth
@@ -1010,12 +1043,13 @@ def api_img2img():
         if not (0.1 <= strength <= 0.9):
             return jsonify({'error': 'Strength must be between 0.1 and 0.9'}), 400
         
-        # Check credits
+        # Check and deduct credits
         user_data = session.get('user_data', {})
-        credits_needed = 2  # Standard cost for img2img
+        credits_needed = get_tool_credit_costs()['img2img']
         
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
         
         # Convert to PNG bytes
         img_bytes = to_png_bytes_from_data(img_bytes)
@@ -1120,12 +1154,7 @@ def api_img2img():
             except:
                 pass
         
-        # Deduct credits safely
-        try:
-            session['user_data']['credits'] -= credits_needed
-        except Exception as e:
-            logging.error(f"Failed to deduct credits: {e}")
-            # Don't fail the entire request for credit deduction issues
+        # Credits already deducted in check_and_deduct_credits
         
         return jsonify({
             'success': True,

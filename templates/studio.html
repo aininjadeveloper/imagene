@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ImageGene Studio - AI Image Generation & Editing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        'penora-red': '#E11D48',
+                        'dark-bg': '#0B0B0D',
+                        'dark-card': '#141416',
+                        'dark-border': '#2c2c2e',
+                        'dark-text': '#f5f5f7'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #0B0B0D;
+            color: #f5f5f7;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(225, 29, 72, 0.1);
+        }
+        .gradient-brand {
+            background: linear-gradient(135deg, #E11D48 0%, #BE185D 100%);
+        }
+        .tab-active {
+            border-bottom: 2px solid #E11D48;
+            color: #E11D48;
+        }
+        .tab-inactive {
+            color: #9CA3AF;
+        }
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .insufficient-credits {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .credit-badge {
+            background: linear-gradient(135deg, #E11D48 0%, #BE185D 100%);
+            color: white;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="bg-dark-card border-b border-dark-border sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="image" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold font-inter">
+                        <span class="text-penora-red">Image</span><span class="text-dark-text">Gene</span>
+                        <span class="text-sm text-gray-400 ml-2">Studio</span>
+                    </h1>
+                </div>
+
+                <!-- User Info & Credits -->
+                <div class="flex items-center space-x-4">
+                    <!-- KU Coins Display -->
+                    <div class="flex items-center space-x-2 bg-dark-card border border-dark-border px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-penora-red"></i>
+                        <span id="credits-display" class="text-sm font-medium text-dark-text">{{ user.credits or 0 }} KU</span>
+                    </div>
+                    
+                    <!-- User Menu -->
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 gradient-brand rounded-full flex items-center justify-center">
+                            <i data-feather="user" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <span class="text-sm font-medium text-dark-text">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Tab Navigation -->
+        <div class="border-b border-dark-border mb-8">
+            <nav class="flex space-x-8">
+                <button id="generate-tab" class="tab-active pb-3 px-1 text-sm font-medium transition-colors" onclick="switchTab('generate')">
+                    <i data-feather="image" class="w-4 h-4 inline mr-2"></i>
+                    Generate
+                </button>
+                <button id="edit-tab" class="tab-inactive pb-3 px-1 text-sm font-medium transition-colors" onclick="switchTab('edit')">
+                    <i data-feather="edit-3" class="w-4 h-4 inline mr-2"></i>
+                    Edit
+                </button>
+            </nav>
+        </div>
+
+        <!-- Generate Tab Content -->
+        <div id="generate-content" class="space-y-8">
+            <!-- Text to Image -->
+            <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-dark-text">Text to Image</h3>
+                    <span class="credit-badge">3 KU</span>
+                </div>
+                <div class="space-y-4">
+                    <textarea id="txt2img-prompt" placeholder="Describe the image you want to create..." 
+                             class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-400 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
+                             rows="3"></textarea>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <select id="txt2img-style" class="bg-dark-bg border border-dark-border rounded-lg px-4 py-2 text-dark-text focus:ring-2 focus:ring-penora-red">
+                            <option value="photorealistic">Photorealistic</option>
+                            <option value="artistic">Artistic</option>
+                            <option value="digital_art">Digital Art</option>
+                            <option value="concept_art">Concept Art</option>
+                        </select>
+                        
+                        <select id="txt2img-ratio" class="bg-dark-bg border border-dark-border rounded-lg px-4 py-2 text-dark-text focus:ring-2 focus:ring-penora-red">
+                            <option value="1:1">Square (1:1)</option>
+                            <option value="16:9">Landscape (16:9)</option>
+                            <option value="9:16">Portrait (9:16)</option>
+                            <option value="4:3">Standard (4:3)</option>
+                        </select>
+                        
+                        <select id="txt2img-type" class="bg-dark-bg border border-dark-border rounded-lg px-4 py-2 text-dark-text focus:ring-2 focus:ring-penora-red">
+                            <option value="general">General</option>
+                            <option value="character">Character</option>
+                            <option value="landscape">Landscape</option>
+                            <option value="object">Object</option>
+                        </select>
+                    </div>
+                    
+                    <button id="txt2img-generate" onclick="generateImage()" 
+                           class="w-full bg-penora-red hover:bg-red-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors">
+                        <i data-feather="image" class="w-5 h-5 inline mr-2"></i>
+                        Generate Image
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Tab Content -->
+        <div id="edit-content" class="space-y-8 hidden">
+            <!-- Image Upload Area -->
+            <div id="image-upload-area" class="bg-dark-card border border-dark-border rounded-xl p-6">
+                <div class="text-center">
+                    <div class="border-2 border-dashed border-dark-border rounded-lg p-8">
+                        <i data-feather="upload" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                        <p class="text-lg font-medium text-dark-text mb-2">Upload an image to edit</p>
+                        <p class="text-gray-400 mb-4">Drag and drop or click to select</p>
+                        <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        <button onclick="document.getElementById('image-upload').click()" 
+                               class="bg-penora-red hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                            Choose Image
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Tools Grid -->
+            <div id="edit-tools" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+                <!-- Image to Image -->
+                <div class="bg-dark-card border border-dark-border rounded-xl p-6 card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-dark-text">Image to Image</h3>
+                        <span class="credit-badge">2 KU</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-4">Transform your image with AI guidance</p>
+                    <textarea id="img2img-prompt" placeholder="Describe how to transform the image..." 
+                             class="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text placeholder-gray-400 mb-4 resize-none" 
+                             rows="2"></textarea>
+                    <button onclick="processImage('img2img')" 
+                           class="w-full bg-penora-red hover:bg-red-700 text-white font-semibold py-2 px-3 rounded-lg transition-colors">
+                        Transform
+                    </button>
+                </div>
+
+                <!-- Remove Background -->
+                <div class="bg-dark-card border border-dark-border rounded-xl p-6 card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-dark-text">Remove Background</h3>
+                        <span class="credit-badge">1 KU</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-4">Automatically remove image background</p>
+                    <div class="mb-4 h-8"></div> <!-- Spacer -->
+                    <button onclick="processImage('remove-bg')" 
+                           class="w-full bg-penora-red hover:bg-red-700 text-white font-semibold py-2 px-3 rounded-lg transition-colors">
+                        Remove Background
+                    </button>
+                </div>
+
+                <!-- AI Upscale -->
+                <div class="bg-dark-card border border-dark-border rounded-xl p-6 card-hover">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-dark-text">AI Upscale</h3>
+                        <span class="credit-badge">2 KU</span>
+                    </div>
+                    <p class="text-gray-400 text-sm mb-4">Enhance resolution with AI</p>
+                    <select id="upscale-factor" class="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text mb-4">
+                        <option value="2">2x Upscale</option>
+                        <option value="4">4x Upscale</option>
+                    </select>
+                    <button onclick="processImage('upscale')" 
+                           class="w-full bg-penora-red hover:bg-red-700 text-white font-semibold py-2 px-3 rounded-lg transition-colors">
+                        Upscale
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Image Display -->
+        <div id="current-image-section" class="mt-8 hidden">
+            <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                <h3 class="text-lg font-semibold text-dark-text mb-4">Current Image</h3>
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <div class="flex-1">
+                        <img id="current-image" src="" alt="Current image" class="w-full max-w-md mx-auto rounded-lg border border-dark-border">
+                    </div>
+                    <div class="flex-1 space-y-4">
+                        <div class="bg-dark-bg rounded-lg p-4">
+                            <h4 class="font-medium text-dark-text mb-2">Image Actions</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="downloadImage()" class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-2 rounded-lg text-sm transition-colors">
+                                    <i data-feather="download" class="w-4 h-4 inline mr-1"></i>
+                                    Download
+                                </button>
+                                <button onclick="useForEdit()" class="bg-penora-red hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm transition-colors">
+                                    <i data-feather="edit-3" class="w-4 h-4 inline mr-1"></i>
+                                    Edit This
+                                </button>
+                            </div>
+                        </div>
+                        <div id="image-info" class="bg-dark-bg rounded-lg p-4">
+                            <h4 class="font-medium text-dark-text mb-2">Image Info</h4>
+                            <div class="text-sm text-gray-400 space-y-1">
+                                <p id="image-dimensions">Dimensions: -</p>
+                                <p id="image-size">Size: -</p>
+                                <p id="credits-used">Credits Used: -</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-dark-card rounded-xl p-8 max-w-md w-full mx-4">
+            <div class="text-center">
+                <div class="animate-spin w-12 h-12 border-4 border-penora-red border-t-transparent rounded-full mx-auto mb-4"></div>
+                <h3 class="text-lg font-semibold text-dark-text mb-2">Processing Image</h3>
+                <p id="loading-message" class="text-gray-400">Please wait while we generate your image...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentImageId = null;
+        let currentImageUrl = null;
+        let userCredits = {{ user.credits or 0 }};
+
+        // Tab switching
+        function switchTab(tab) {
+            const generateTab = document.getElementById('generate-tab');
+            const editTab = document.getElementById('edit-tab');
+            const generateContent = document.getElementById('generate-content');
+            const editContent = document.getElementById('edit-content');
+
+            if (tab === 'generate') {
+                generateTab.className = 'tab-active pb-3 px-1 text-sm font-medium transition-colors';
+                editTab.className = 'tab-inactive pb-3 px-1 text-sm font-medium transition-colors';
+                generateContent.classList.remove('hidden');
+                editContent.classList.add('hidden');
+            } else {
+                generateTab.className = 'tab-inactive pb-3 px-1 text-sm font-medium transition-colors';
+                editTab.className = 'tab-active pb-3 px-1 text-sm font-medium transition-colors';
+                generateContent.classList.add('hidden');
+                editContent.classList.remove('hidden');
+            }
+            feather.replace();
+        }
+
+        // Credit checking
+        function checkCredits(required) {
+            return userCredits >= required;
+        }
+
+        function updateCreditsDisplay(newBalance) {
+            userCredits = newBalance;
+            document.getElementById('credits-display').textContent = `${newBalance} KU`;
+        }
+
+        // Image generation
+        async function generateImage() {
+            const prompt = document.getElementById('txt2img-prompt').value.trim();
+            const style = document.getElementById('txt2img-style').value;
+            const ratio = document.getElementById('txt2img-ratio').value;
+            const type = document.getElementById('txt2img-type').value;
+
+            if (!prompt) {
+                alert('Please enter a prompt');
+                return;
+            }
+
+            if (!checkCredits(3)) {
+                alert('Insufficient credits. You need 3 KU coins to generate an image.');
+                return;
+            }
+
+            showLoading('Generating your image...');
+
+            const formData = new FormData();
+            formData.append('prompt', prompt);
+            formData.append('style', style);
+            formData.append('aspect_ratio', ratio);
+            formData.append('creative_type', type);
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayImage(result.output_url, result.image_id, {
+                        dimensions: result.meta?.dimensions || 'Unknown',
+                        size: result.meta?.file_size || 'Unknown',
+                        creditsUsed: result.credits_used || 3
+                    });
+                    updateCreditsDisplay(result.remaining_credits);
+                } else {
+                    alert('Error: ' + (result.message || 'Generation failed'));
+                }
+            } catch (error) {
+                alert('Network error: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Image upload handling
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentImageUrl = e.target.result;
+                    displayUploadedImage(e.target.result);
+                    document.getElementById('edit-tools').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function displayUploadedImage(dataUrl) {
+            displayImage(dataUrl, null, {
+                dimensions: 'Uploaded',
+                size: 'Unknown',
+                creditsUsed: 0
+            });
+        }
+
+        // Image processing
+        async function processImage(operation) {
+            if (!currentImageUrl) {
+                alert('Please upload or generate an image first');
+                return;
+            }
+
+            const creditCosts = {
+                'img2img': 2,
+                'remove-bg': 1,
+                'upscale': 2
+            };
+
+            const requiredCredits = creditCosts[operation] || 1;
+
+            if (!checkCredits(requiredCredits)) {
+                alert(`Insufficient credits. You need ${requiredCredits} KU coins for this operation.`);
+                return;
+            }
+
+            const messages = {
+                'img2img': 'Transforming your image...',
+                'remove-bg': 'Removing background...',
+                'upscale': 'Upscaling image...'
+            };
+
+            showLoading(messages[operation] || 'Processing...');
+
+            const formData = new FormData();
+
+            // Convert data URL to blob if needed
+            if (currentImageUrl.startsWith('data:')) {
+                const response = await fetch(currentImageUrl);
+                const blob = await response.blob();
+                formData.append('image', blob, 'image.png');
+            } else if (currentImageId) {
+                formData.append('source_id', currentImageId);
+            }
+
+            // Add operation-specific parameters
+            if (operation === 'img2img') {
+                const prompt = document.getElementById('img2img-prompt').value.trim();
+                if (!prompt) {
+                    hideLoading();
+                    alert('Please enter a transformation prompt');
+                    return;
+                }
+                formData.append('prompt', prompt);
+                formData.append('strength', '0.7');
+            } else if (operation === 'upscale') {
+                const factor = document.getElementById('upscale-factor').value;
+                formData.append('scale_factor', factor);
+            }
+
+            try {
+                const endpoint = operation === 'img2img' ? '/api/img2img' : 
+                                operation === 'remove-bg' ? '/api/remove-bg' : 
+                                '/api/upscale';
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayImage(result.output_url || result.image_url, result.image_id, {
+                        dimensions: result.meta?.dimensions || 'Unknown',
+                        size: result.meta?.file_size || 'Unknown',
+                        creditsUsed: result.credits_used || requiredCredits
+                    });
+                    updateCreditsDisplay(result.remaining_credits);
+                } else {
+                    alert('Error: ' + (result.message || result.error || 'Processing failed'));
+                }
+            } catch (error) {
+                alert('Network error: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // UI helper functions
+        function displayImage(url, imageId, info) {
+            currentImageUrl = url;
+            currentImageId = imageId;
+
+            document.getElementById('current-image').src = url;
+            document.getElementById('current-image-section').classList.remove('hidden');
+
+            if (info) {
+                document.getElementById('image-dimensions').textContent = `Dimensions: ${info.dimensions}`;
+                document.getElementById('image-size').textContent = `Size: ${info.size}`;
+                document.getElementById('credits-used').textContent = `Credits Used: ${info.creditsUsed}`;
+            }
+        }
+
+        function useForEdit() {
+            switchTab('edit');
+            document.getElementById('edit-tools').classList.remove('hidden');
+        }
+
+        function downloadImage() {
+            if (currentImageUrl) {
+                const a = document.createElement('a');
+                a.href = currentImageUrl;
+                a.download = `imagegene-${Date.now()}.png`;
+                a.click();
+            }
+        }
+
+        function showLoading(message) {
+            document.getElementById('loading-message').textContent = message;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+        });
+    </script>
+</body>
+</html>
