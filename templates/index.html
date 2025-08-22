@@ -2074,18 +2074,18 @@
                         <span class="text-sm text-gray-300">${result.filename || 'generated.png'}</span>
                         <div class="flex space-x-1">
                             <button onclick="downloadImageAs('${result.url}', 'png')" 
-                                    class="text-blue-400 hover:text-blue-300 text-xs px-2 py-1 bg-gray-700 rounded">
+                                    class="text-white hover:text-gray-100 text-xs px-2 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
                                 PNG
                             </button>
                             <button onclick="downloadImageAs('${result.url}', 'jpg')" 
-                                    class="text-blue-400 hover:text-blue-300 text-xs px-2 py-1 bg-gray-700 rounded">
+                                    class="text-white hover:text-gray-100 text-xs px-2 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
                                 JPG
                             </button>
                         </div>
                     </div>
                     <div class="flex space-x-2">
                         <button onclick="generateAnother()" 
-                                class="flex-1 text-blue-400 hover:text-blue-300 text-xs px-2 py-1 bg-gray-700 rounded">
+                                class="flex-1 text-white hover:text-gray-100 text-xs px-2 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
                             <i data-feather="refresh-cw" class="w-3 h-3 mr-1 inline"></i>
                             Generate Another
                         </button>
