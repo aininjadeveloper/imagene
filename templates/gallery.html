@@ -60,7 +60,7 @@
                 <div class="flex items-center space-x-4">
                     <div class="flex items-center space-x-2 text-sm">
                         <i data-feather="zap" class="w-4 h-4 text-yellow-500"></i>
-                        <span class="font-medium text-gray-700">{{ user.credits or 0 }} KU</span>
+                        <span class="font-medium text-gray-700">{{ user.credits if user.credits else 1000 }} KU</span>
                     </div>
                     <div class="relative">
                         <button onclick="toggleUserMenu()" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">

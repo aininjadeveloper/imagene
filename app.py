@@ -273,13 +273,23 @@ def require_auth(f):
             auth_result = auth_service.validate_token(token)
             
             if auth_result.get('valid'):
+                # Ensure credits are always set
+                if not auth_result.get('credits'):
+                    auth_result['credits'] = 1000
                 # Store validated user data in session
                 session['user_data'] = auth_result
                 session.permanent = True
+                session.modified = True
                 return f(*args, **kwargs)
         
         # Check if user is already logged in via session
         if 'user_data' in session and session['user_data'].get('valid'):
+            # Ensure credits are always available
+            user_data = session['user_data']
+            if not user_data.get('credits') or user_data.get('credits') == 0:
+                user_data['credits'] = 1000
+                session['user_data'] = user_data
+                session.modified = True
             return f(*args, **kwargs)
         
         # Check for SukuSuku.ai redirect parameters (direct app access)
