@@ -59,11 +59,11 @@
 }
 
 .link-brand { 
-  color: #E11D48; 
+  color: #E11D48 !important; 
   transition: opacity 0.2s ease;
 }
 .dark .link-brand { 
-  color: #E11D48; 
+  color: #E11D48 !important; 
 }
 .link-brand:hover {
   opacity: 0.8;
