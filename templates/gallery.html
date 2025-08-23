@@ -42,16 +42,19 @@
 
                 <!-- Navigation -->
                 <nav class="hidden md:flex space-x-8">
-                    <a href="/" class="text-gray-500 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                    <a href="/" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
                         Generate
                     </a>
-                    <a href="/gallery" class="text-red-600 hover:text-red-700 px-3 py-2 rounded-md text-sm font-medium">
+                    <a href="/gallery" class="text-red-500 hover:text-red-400 px-3 py-2 rounded-md text-sm font-medium">
                         Gallery
                     </a>
-                    <a href="/pricing" class="text-gray-500 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                    <a href="/workspace" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+                        Workspace
+                    </a>
+                    <a href="/pricing" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
                         Pricing
                     </a>
-                    <a href="/account" class="text-gray-500 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
+                    <a href="/account" class="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
                         Account
                     </a>
                 </nav>
@@ -60,19 +63,39 @@
                 <div class="flex items-center space-x-4">
                     <div class="flex items-center space-x-2 text-sm">
                         <i data-feather="zap" class="w-4 h-4 text-yellow-500"></i>
-                        <span class="font-medium text-gray-700">{{ user.credits if user.credits else 1000 }} KU</span>
+                        <span class="font-medium text-yellow-500">{{ user.credits if user.credits else 1000 }} KU</span>
                     </div>
                     <div class="relative">
                         <button onclick="toggleUserMenu()" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
                             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
                                 <span class="text-white text-sm font-medium">{{ user.first_name[0] if user.first_name else 'U' }}</span>
                             </div>
+                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-300 ml-1"></i>
                         </button>
                         
-                        <div id="userMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
-                            <a href="/account" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Account</a>
-                            <a href="/pricing" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Buy Credits</a>
-                            <a href="https://localhost:5000" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Back to Sukusuku</a>
+                        <div id="userMenu" class="hidden absolute right-0 mt-2 w-48 bg-gray-800 rounded-md shadow-lg py-1 z-50 border border-gray-700">
+                            <div class="px-4 py-2 border-b border-gray-700">
+                                <p class="text-sm font-medium text-white">{{ user.first_name or 'User' }}</p>
+                                <p class="text-xs text-gray-400">{{ user.email or 'user@example.com' }}</p>
+                            </div>
+                            <a href="/account" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
+                                <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                Account Details
+                            </a>
+                            <a href="/workspace" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
+                                <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
+                                Workspace
+                            </a>
+                            <a href="/pricing" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
+                                <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                                Buy Credits
+                            </a>
+                            <div class="border-t border-gray-700">
+                                <a href="/logout" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
+                                    <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                    Sign Out
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
