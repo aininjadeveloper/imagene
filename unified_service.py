@@ -63,7 +63,7 @@ class UnifiedService:
             logger.error(f"Error checking credits availability: {e}")
             return False
     
-    def deduct_credits(self, user_id: str, amount: int, description: str, project_code: str = None) -> Dict[str, Any]:
+    def deduct_credits(self, user_id: str, amount: int, description: str, project_code: Optional[str] = None) -> Dict[str, Any]:
         """Deduct KU coins from unified system and sync both Penora and ImageGene"""
         try:
             response = requests.post(
@@ -73,7 +73,7 @@ class UnifiedService:
                     'amount': amount,
                     'app_name': self.app_name,
                     'description': f"KU coins: {description}",
-                    'project_code': project_code
+                    'project_code': project_code or 'default'
                 },
                 timeout=10
             )
@@ -92,7 +92,7 @@ class UnifiedService:
             return {'success': False, 'error': str(e)}
     
     def save_project(self, user_id: str, project_type: str, title: str, 
-                    content: str, metadata: Dict = None) -> Dict[str, Any]:
+                    content: str, metadata: Optional[Dict] = None) -> Dict[str, Any]:
         """Save project to unified workspace"""
         try:
             response = requests.post(
@@ -103,7 +103,7 @@ class UnifiedService:
                     'project_type': project_type,
                     'title': title,
                     'content': content,
-                    'metadata': metadata or {}
+                    'metadata': metadata if metadata is not None else {}
                 },
                 timeout=30  # Longer timeout for file uploads
             )
@@ -121,12 +121,13 @@ class UnifiedService:
             logger.error(f"Error saving project: {e}")
             return {'success': False, 'error': str(e)}
     
-    def get_all_projects(self, user_id: str, app_filter: str = None) -> List[Dict[str, Any]]:
+    def get_all_projects(self, user_id: str, app_filter: Optional[str] = None) -> List[Dict[str, Any]]:
         """Get all user projects from both Penora and ImageGene"""
         try:
             params = {'user_id': user_id}
             if app_filter:
                 params['app'] = app_filter
+            params = params if params else {'user_id': user_id}
             
             response = requests.get(
                 f"{self.base_url}/api/unified/projects",

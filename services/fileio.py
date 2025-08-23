@@ -72,3 +72,32 @@ def validate_image_file(file_upload, max_size_mb: int = 12) -> bool:
             return True
     except Exception as e:
         raise ValueError(f"Invalid image file: {e}")
+
+def convert_format_bytes(img_bytes: bytes, target_format: str) -> bytes:
+    """Convert image bytes to specified format"""
+    try:
+        with Image.open(BytesIO(img_bytes)) as img:
+            output_buffer = BytesIO()
+            
+            # Handle different formats
+            if target_format.upper() == 'JPG' or target_format.upper() == 'JPEG':
+                # Convert RGBA to RGB for JPEG
+                if img.mode in ('RGBA', 'LA'):
+                    background = Image.new('RGB', img.size, (255, 255, 255))
+                    if img.mode == 'LA':
+                        img = img.convert('RGBA')
+                    background.paste(img, mask=img.split()[-1] if img.mode == 'RGBA' else None)
+                    img = background
+                img.save(output_buffer, format='JPEG', quality=95)
+            elif target_format.upper() == 'PNG':
+                img.save(output_buffer, format='PNG')
+            elif target_format.upper() == 'WEBP':
+                img.save(output_buffer, format='WEBP', quality=95)
+            else:
+                raise ValueError(f"Unsupported format: {target_format}")
+            
+            return output_buffer.getvalue()
+            
+    except Exception as e:
+        logger.error(f"Error converting image format: {e}")
+        raise ValueError(f"Format conversion failed: {e}")

@@ -2,7 +2,7 @@ import uuid
 import os
 import logging
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, send_file, make_response
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, redirect, url_for, send_file, make_response, abort
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from functools import wraps
@@ -55,7 +55,10 @@ from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
 from credit_system import credit_system, require_credits, get_credit_status
+from credit_utils import check_and_deduct_credits, get_tool_credit_costs
 from storage_service import storage_service
+from unified_service import UnifiedService
+unified_service = UnifiedService()
 
 @app.route('/api/user/credits-status')
 def get_user_credits_status():
@@ -1897,7 +1900,7 @@ def api_convert():
             return jsonify({'error': 'Format must be PNG, JPG, or WEBP'}), 400
         
         # Convert format using FileIO service
-        from services.io import convert_format_bytes
+        from services.fileio import convert_format_bytes
         
         img_bytes = image_file.read()
         result_bytes = convert_format_bytes(img_bytes, target_format)
