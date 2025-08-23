@@ -73,26 +73,30 @@
                             <i data-feather="chevron-down" class="w-4 h-4 text-gray-300 ml-1"></i>
                         </button>
                         
-                        <div id="userMenu" class="hidden absolute right-0 mt-2 w-48 bg-gray-800 rounded-md shadow-lg py-1 z-50 border border-gray-700">
-                            <div class="px-4 py-2 border-b border-gray-700">
-                                <p class="text-sm font-medium text-white">{{ user.first_name or 'User' }}</p>
-                                <p class="text-xs text-gray-400">{{ user.email or 'user@example.com' }}</p>
+                        <div id="userMenu" class="hidden absolute right-0 mt-2 w-56 bg-gray-800 rounded-md shadow-lg py-1 z-50 border border-gray-700">
+                            <div class="px-4 py-3 border-b border-gray-700">
+                                <p class="text-sm font-medium text-white">{{ user.first_name or 'User' }} {{ user.last_name or '' }}</p>
+                                <p class="text-xs text-gray-400 truncate">{{ user.email or 'user@example.com' }}</p>
+                                <div class="flex items-center mt-1">
+                                    <i data-feather="zap" class="w-3 h-3 text-yellow-500 mr-1"></i>
+                                    <span class="text-xs text-yellow-500">{{ user.credits or 1000 }} KU</span>
+                                </div>
                             </div>
-                            <a href="/account" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
-                                <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                            <a href="/account" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                <i data-feather="user" class="w-4 h-4 mr-3"></i>
                                 Account Details
                             </a>
-                            <a href="/workspace" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
-                                <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
+                            <a href="/workspace" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                <i data-feather="folder" class="w-4 h-4 mr-3"></i>
                                 Workspace
                             </a>
-                            <a href="/pricing" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
-                                <i data-feather="credit-card" class="w-4 h-4 inline mr-2"></i>
+                            <a href="/pricing" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                <i data-feather="credit-card" class="w-4 h-4 mr-3"></i>
                                 Buy Credits
                             </a>
-                            <div class="border-t border-gray-700">
-                                <a href="/logout" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white">
-                                    <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                            <div class="border-t border-gray-700 mt-1">
+                                <a href="/logout" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                    <i data-feather="log-out" class="w-4 h-4 mr-3"></i>
                                     Sign Out
                                 </a>
                             </div>
