@@ -240,8 +240,13 @@
             };
 
             card.innerHTML = `
-                <div class="relative">
-                    <img src="${generation.image_url}" alt="Generated image" class="w-full h-48 object-cover">
+                <div class="relative group">
+                    <img src="${generation.image_url}" alt="Generated image" class="w-full h-48 object-cover transition-transform duration-200 group-hover:scale-105 cursor-pointer" onclick="openImagePreview('${generation.image_url}')">
+                    <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-200 flex items-center justify-center cursor-pointer" onclick="openImagePreview('${generation.image_url}')">
+                        <div class="text-white opacity-0 group-hover:opacity-100 transition-opacity bg-black bg-opacity-50 rounded-full p-3">
+                            <i data-feather="eye" class="w-6 h-6"></i>
+                        </div>
+                    </div>
                     <div class="absolute top-2 right-2 flex space-x-1">
                         <button onclick="downloadImage('${generation.image_filename}')" 
                                 class="p-1.5 bg-white/80 hover:bg-white rounded-full transition-colors">
@@ -251,6 +256,9 @@
                                 class="p-1.5 bg-white/80 hover:bg-white rounded-full transition-colors">
                             <i data-feather="trash-2" class="w-4 h-4 text-red-600"></i>
                         </button>
+                    </div>
+                    <div class="absolute bottom-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded opacity-90">
+                        ✓ Ready
                     </div>
                 </div>
                 <div class="p-4">
@@ -290,6 +298,64 @@
 
         function downloadImage(filename) {
             window.open(`/download/${filename}`, '_blank');
+        }
+
+        function openImagePreview(imageUrl) {
+            // Create fullscreen overlay with better styling
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-50 cursor-pointer';
+            overlay.style.backdropFilter = 'blur(4px)';
+            overlay.onclick = () => document.body.removeChild(overlay);
+            
+            // Loading indicator
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'text-white text-center';
+            loadingDiv.innerHTML = `
+                <div class="animate-spin w-8 h-8 border-2 border-white border-t-transparent rounded-full mx-auto mb-2"></div>
+                <p>Loading image...</p>
+            `;
+            overlay.appendChild(loadingDiv);
+            
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.className = 'max-w-[95vw] max-h-[95vh] object-contain cursor-default shadow-2xl rounded-lg';
+            img.style.display = 'none';
+            img.onclick = (e) => e.stopPropagation();
+            
+            // Image load handlers
+            img.onload = () => {
+                overlay.removeChild(loadingDiv);
+                img.style.display = 'block';
+            };
+            
+            img.onerror = () => {
+                loadingDiv.innerHTML = `
+                    <div class="text-red-400 text-center">
+                        <i data-feather="alert-circle" class="w-8 h-8 mx-auto mb-2"></i>
+                        <p>Failed to load image</p>
+                        <p class="text-sm text-gray-400 mt-1">Click anywhere to close</p>
+                    </div>
+                `;
+                feather.replace();
+            };
+            
+            const closeBtn = document.createElement('button');
+            closeBtn.innerHTML = '×';
+            closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center';
+            closeBtn.onclick = () => document.body.removeChild(overlay);
+            
+            overlay.appendChild(img);
+            overlay.appendChild(closeBtn);
+            document.body.appendChild(overlay);
+            
+            // Add keyboard support
+            const handleKeyPress = (e) => {
+                if (e.key === 'Escape') {
+                    document.body.removeChild(overlay);
+                    document.removeEventListener('keydown', handleKeyPress);
+                }
+            };
+            document.addEventListener('keydown', handleKeyPress);
         }
 
         function showDeleteModal(generationId) {

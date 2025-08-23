@@ -531,6 +531,7 @@ def tools_demo():
     }
     return render_template('tools.html', user=demo_user, authenticated=True)
 
+
 @app.route('/generate', methods=['POST'])
 @require_auth
 def generate_image():
@@ -720,10 +721,29 @@ def generate_image():
         return jsonify({'error': 'Generation failed. Please try again.'}), 500
 
 @app.route('/download/<filename>')
+@require_auth
 def download_image(filename):
+    """Download generated images from static folder"""
     try:
-        return send_from_directory('static/images', filename, as_attachment=True)
-    except FileNotFoundError:
+        # Security check - only allow files from the generated folder
+        if not filename or '..' in filename or '/' in filename:
+            abort(404)
+        
+        # Check if file exists in static/generated folder first
+        file_path = os.path.join(app.static_folder, 'generated', filename)
+        if not os.path.exists(file_path):
+            # Try static/images for backwards compatibility
+            file_path = os.path.join(app.static_folder, 'images', filename)
+            if not os.path.exists(file_path):
+                # Try static folder directly
+                file_path = os.path.join(app.static_folder, filename)
+                if not os.path.exists(file_path):
+                    return jsonify({'error': 'File not found'}), 404
+        
+        return send_file(file_path, as_attachment=True, download_name=filename)
+        
+    except Exception as e:
+        logging.error(f"Error downloading file {filename}: {e}")
         return jsonify({'error': 'File not found'}), 404
 
 @app.route('/api/user/credits')
@@ -756,7 +776,13 @@ def get_user_credits():
 @app.route('/pricing')
 @require_auth  
 def pricing():
-    """Penora-style credit pricing page"""
+    """Penora-style credit pricing page - redirect to credits purchase"""
+    return redirect(url_for('credits_page'))
+
+@app.route('/credits')
+@require_auth  
+def credits_page():
+    """Credits purchase page"""
     user_data = session.get('user_data')
     packages = credit_service.get_credit_packages()
     return render_template('pricing.html', user=user_data, packages=packages['packages'], authenticated=True)
