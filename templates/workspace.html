@@ -597,6 +597,23 @@
             loadWorkspace();
         }
 
+        function initializeUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+            }
+        }
+
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -614,6 +631,14 @@
                 setTimeout(() => container.removeChild(toast), 300);
             }, 3000);
         }
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            initializeUserMenu();
+            fetchUserCredits();
+            loadWorkspace();
+        });
     </script>
 </body>
 </html>

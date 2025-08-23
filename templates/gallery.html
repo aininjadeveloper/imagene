@@ -456,19 +456,29 @@
             }
         });
 
-        function toggleUserMenu() {
-            const menu = document.getElementById('userMenu');
-            menu.classList.toggle('hidden');
+        function initializeUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+            }
         }
 
-        // Close user menu when clicking outside
-        document.addEventListener('click', function(event) {
-            const userMenu = document.getElementById('userMenu');
-            const userButton = event.target.closest('button');
-            
-            if (!userButton || !userButton.onclick || userButton.onclick.toString().indexOf('toggleUserMenu') === -1) {
-                userMenu.classList.add('hidden');
-            }
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            initializeUserMenu();
+            loadGallery();
+            loadStorageStats();
         });
     </script>
 </body>

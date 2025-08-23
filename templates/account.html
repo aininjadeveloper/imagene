@@ -405,19 +405,27 @@
             document.addEventListener('keydown', handleKeyPress);
         }
 
-        function toggleUserMenu() {
-            const menu = document.getElementById('userMenu');
-            menu.classList.toggle('hidden');
+        function initializeUserMenu() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
+            }
         }
 
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(event) {
-            const menu = document.getElementById('userMenu');
-            const button = event.target.closest('button[onclick="toggleUserMenu()"]');
-            
-            if (!button && !menu.contains(event.target)) {
-                menu.classList.add('hidden');
-            }
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            initializeUserMenu();
         });
     </script>
 </body>
