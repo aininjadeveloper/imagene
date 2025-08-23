@@ -138,8 +138,42 @@ function initTheme() {
 
 // Theme toggle functions removed - permanent dark theme only
 
+// Hide iframe-specific elements when accessed from SukuSuku.ai
+function hideIframeElements() {
+    // Check if page is in iframe
+    if (window.self !== window.top) {
+        // Remove any "open in new tab" elements
+        const iframeElements = document.querySelectorAll(
+            '[data-iframe-hide], .open-new-tab, .iframe-banner, [href*="target=_blank"], .external-link-banner'
+        );
+        iframeElements.forEach(element => {
+            element.style.display = 'none';
+            element.remove();
+        });
+        
+        // Add CSS to hide common iframe navigation elements
+        const style = document.createElement('style');
+        style.textContent = `
+            .iframe-banner,
+            .open-new-tab,
+            .external-link,
+            [data-iframe-hide],
+            .sukusuku-embed-banner {
+                display: none !important;
+                visibility: hidden !important;
+            }
+        `;
+        document.head.appendChild(style);
+        
+        console.log('✅ ImageGene: Iframe elements hidden for SukuSuku.ai embedding');
+    }
+}
+
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', function() {
+    // Hide iframe-specific elements immediately
+    hideIframeElements();
+    
     // Initialize theme
     initTheme();
     

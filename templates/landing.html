@@ -13,6 +13,22 @@
     <!-- Penora Theme -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
     
+    <!-- SukuSuku.ai Integration - Hide iframe elements -->
+    <script>
+        if (window.self !== window.top) {
+            document.addEventListener('DOMContentLoaded', function() {
+                const style = document.createElement('style');
+                style.textContent = `
+                    .iframe-banner, .open-new-tab, .external-link-banner,
+                    .sukusuku-embed-notice, [data-target="_blank"] { 
+                        display: none !important; 
+                    }
+                `;
+                document.head.appendChild(style);
+            });
+        }
+    </script>
+    
     <!-- Enhanced theme configuration -->
     <script>
         tailwind.config = {

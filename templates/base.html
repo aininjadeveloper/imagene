@@ -30,6 +30,24 @@
     <!-- Custom JavaScript -->
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
     
+    <!-- SukuSuku.ai Integration Optimization -->
+    <script>
+        // Immediately hide iframe elements before page loads
+        if (window.self !== window.top) {
+            document.addEventListener('DOMContentLoaded', function() {
+                // Remove any elements that might show "open in new tab"
+                const style = document.createElement('style');
+                style.textContent = `
+                    .iframe-banner, .open-new-tab, .external-link-banner,
+                    [data-target="_blank"], .sukusuku-embed-notice { 
+                        display: none !important; 
+                    }
+                `;
+                document.head.appendChild(style);
+            });
+        }
+    </script>
+    
     {% block head %}{% endblock %}
 </head>
 <body class="bg-app text-app min-h-screen">

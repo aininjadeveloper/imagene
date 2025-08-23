@@ -28,6 +28,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
+    
+    <!-- SukuSuku.ai Integration - Hide iframe elements -->
+    <script>
+        if (window.self !== window.top) {
+            document.addEventListener('DOMContentLoaded', function() {
+                const style = document.createElement('style');
+                style.textContent = `
+                    .iframe-banner, .open-new-tab, .external-link-banner,
+                    .sukusuku-embed-notice, [data-target="_blank"] { 
+                        display: none !important; 
+                    }
+                `;
+                document.head.appendChild(style);
+            });
+        }
+    </script>
 </head>
 <body class="dark bg-app text-app min-h-screen transition-colors duration-200">
     <!-- Toast Container -->
