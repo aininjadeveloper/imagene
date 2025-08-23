@@ -234,7 +234,10 @@
                                 <p class="text-xs text-muted">ID: {{ user.user_id[:12] if user.user_id else 'N/A' }}...</p>
                             </div>
                             <a href="/account" class="block px-4 py-2 text-sm text-app hover:bg-surface">Account Details</a>
-                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-app hover:bg-surface">My Workspace</a>
+                            <a href="/workspace" class="block px-4 py-2 text-sm text-app hover:bg-surface">
+                                <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
+                                My Workspace
+                            </a>
                             <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-app hover:bg-surface">Penora Writer</a>
                             <div class="border-t border-app"></div>
                             <a href="/test_auth" class="block px-4 py-2 text-sm link-brand hover:bg-surface">Switch Account</a>
