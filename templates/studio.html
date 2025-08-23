@@ -95,7 +95,7 @@
 </head>
 <body class="min-h-screen">
     <!-- Header -->
-    <header class="bg-dark-card border-b border-dark-border sticky top-0 z-50">
+    <header class="penora-nav">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
@@ -103,42 +103,55 @@
                     <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                         <i data-feather="image" class="w-5 h-5 text-white"></i>
                     </div>
-                    <h1 class="text-xl font-bold font-inter">
-                        <span class="text-penora-red">Image</span><span class="text-dark-text">Gene</span>
-                        <span class="text-sm text-gray-400 ml-2">Studio</span>
+                    <h1 class="text-xl font-bold text-app font-inter">
+                        <span class="link-brand">Image</span><span class="text-app">Gene</span>
+                        <span class="text-sm text-muted ml-2">Studio</span>
                     </h1>
                 </div>
 
                 <!-- User Info & Credits -->
                 <div class="flex items-center space-x-4">
                     <!-- KU Coins Display -->
-                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg cursor-pointer hover:bg-gray-700 transition-colors" onclick="window.location.href='/pricing'" title="Click to buy more KU credits">
+                    <button onclick="window.location.href='/pricing'" class="flex items-center space-x-2 bg-primary hover:bg-primary-700 text-white px-3 py-2 rounded-lg transition-colors cursor-pointer" title="Click to buy more KU credits">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
                         <span id="credits-display" class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
-                    </div>
+                    </button>
                     
                     <!-- User Menu -->
                     <div class="relative">
-                        <button id="user-menu" class="flex items-center space-x-2 text-dark-text hover:text-penora-red transition-colors">
-                            <div class="w-8 h-8 bg-dark-card border border-dark-border rounded-full flex items-center justify-center">
-                                <i data-feather="user" class="w-4 h-4"></i>
+                        <button id="user-menu" class="flex items-center space-x-2 p-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                            <div class="w-6 h-6 gradient-brand rounded-full flex items-center justify-center">
+                                <i data-feather="user" class="w-3 h-3 text-white"></i>
                             </div>
-                            <span class="text-sm font-medium font-inter text-dark-text">{{ user.first_name or user.username or 'User' }}</span>
-                            <span class="text-xs text-gray-400">#{{ user.user_id[:8] if user.user_id else '00000000' }}</span>
-                            <i data-feather="chevron-down" class="w-4 h-4"></i>
+                            <span class="text-sm font-medium">{{ user.first_name or user.username or user.email.split('@')[0] if user.email else 'User' }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
                         </button>
                         
-                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-dark-card rounded-lg shadow-lg border border-dark-border z-50">
-                            <div class="px-4 py-3 border-b border-dark-border">
-                                <p class="text-sm font-medium text-dark-text">{{ user.first_name or user.username or 'User' }}</p>
-                                <p class="text-xs text-gray-400">{{ user.email }}</p>
-                                <p class="text-xs text-gray-400">ID: {{ user.user_id[:12] if user.user_id else 'N/A' }}...</p>
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                            <div class="p-3 border-b border-gray-100 dark:border-gray-700">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.first_name or user.username or user.email.split('@')[0] if user.email else 'User' }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email or 'No email available' }}</p>
+                                <p class="text-xs text-muted mt-1">{{ user.plan|title or 'Free' }} Plan • ID: {{ user.user_id[:8] if user.user_id else 'N/A' }}...</p>
                             </div>
-                            <a href="/account" class="block px-4 py-2 text-sm text-dark-text hover:bg-dark-bg">Account Details</a>
-                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-dark-text hover:bg-dark-bg">My Workspace</a>
-                            <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-dark-text hover:bg-dark-bg">Penora Writer</a>
-                            <div class="border-t border-dark-border"></div>
-                            <a href="/test_auth" class="block px-4 py-2 text-sm text-penora-red hover:bg-dark-bg">Switch Account</a>
+                            <div class="py-1">
+                                <a href="/account" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                    Account Details
+                                </a>
+                                <a href="/workspace" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
+                                    My Workspace
+                                </a>
+                                <a href="/" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                    All Apps
+                                </a>
+                                <div class="border-t border-gray-100 dark:border-gray-700"></div>
+                                <a href="/logout" class="block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">
+                                    <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                    Sign Out
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>

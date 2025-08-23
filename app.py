@@ -494,6 +494,7 @@ def workspace():
         
     except Exception as e:
         logging.error(f"Error fetching user generations: {e}")
+        # For now, provide empty data instead of failing
         generations_data = []
     
     return render_template('workspace.html', 
