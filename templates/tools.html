@@ -83,6 +83,45 @@
       /* Dashed boxes (like your large upload area) */
       .dark .border-dashed { border-color: #2c2c2e !important; }
 
+      /* Force all white containers to dark */
+      .dark .bg-white,
+      .dark .bg-gray-50,
+      .dark .bg-gray-100,
+      .dark .bg-neutral-50,
+      .dark .feature-card,
+      .dark .ai-tool-card,
+      .dark #ai-upload-area,
+      .dark [style*="background-color: white"],
+      .dark [style*="background-color: #ffffff"],
+      .dark [style*="background-color: #fff"] {
+        background-color: #141416 !important;
+        color: #f5f5f7 !important;
+        border-color: #2c2c2e !important;
+      }
+
+      /* Upload area specific styling */
+      .dark #ai-upload-area {
+        background-color: #141416 !important;
+        border: 2px dashed #2c2c2e !important;
+        color: #f5f5f7 !important;
+      }
+      
+      .dark #ai-upload-area:hover {
+        border-color: #E11D48 !important;
+        background-color: #1c1c1e !important;
+      }
+
+      /* Tool cards specific styling */
+      .dark .ai-tool-card {
+        background-color: #141416 !important;
+        border: 1px solid #2c2c2e !important;
+      }
+      
+      .dark .ai-tool-card:hover {
+        background-color: #1c1c1e !important;
+        border-color: #E11D48 !important;
+      }
+
       /* Cards hover shadows look harsh on dark; soften */
       .dark .shadow,
       .dark .shadow-lg,
@@ -120,6 +159,23 @@
         #ai-upload-area:hover { 
             border-color: #E11D48 !important; 
             background-color: #1c1c1e !important;
+        }
+        
+        /* Force all containers to dark background */
+        .feature-card,
+        .ai-tool-card,
+        [style*="background-color: #1a1a1a"] {
+            background-color: #141416 !important;
+            border-color: #2c2c2e !important;
+            color: #f5f5f7 !important;
+        }
+        
+        /* Override any inline styles that might set white backgrounds */
+        .feature-card[style],
+        .ai-tool-card[style] {
+            background-color: #141416 !important;
+            color: #f5f5f7 !important;
+            border-color: #2c2c2e !important;
         }
         
         /* Restore proper text hierarchy */
@@ -279,9 +335,9 @@
         </div>
 
         <!-- Upload Section -->
-        <div class="feature-card rounded-2xl p-6 mb-8" style="background-color: #1a1a1a !important; color: #ffffff !important; border-color: #333333 !important;">
-            <h2 class="text-xl font-bold text-app mb-4" style="color: #ffffff !important;">Upload Image</h2>
-            <div id="ai-upload-area" class="border-2 border-dashed border-muted rounded-lg p-8 text-center hover:border-brand transition-colors cursor-pointer" style="background-color: #1a1a1a !important; color: #ffffff !important; border-color: #333333 !important;">
+        <div class="feature-card rounded-2xl p-6 mb-8">
+            <h2 class="text-xl font-bold text-app mb-4">Upload Image</h2>
+            <div id="ai-upload-area" class="border-2 border-dashed border-muted rounded-lg p-8 text-center hover:border-brand transition-colors cursor-pointer">
                 <input type="file" id="ai-image-input" class="hidden" accept="image/*">
                 <div id="ai-upload-content">
                     <i data-feather="upload" class="w-12 h-12 text-muted mx-auto mb-4"></i>
@@ -298,13 +354,13 @@
         </div>
 
         <!-- AI Tools Grid -->
-        <div class="feature-card rounded-2xl shadow-lg p-6 mb-8" style="background-color: #1a1a1a !important; color: #ffffff !important; border-color: #333333 !important;">
-            <h2 class="text-xl font-bold text-app mb-6" style="text-align: center; color: #ffffff !important;">AI Enhancement Tools</h2>
+        <div class="feature-card rounded-2xl shadow-lg p-6 mb-8">
+            <h2 class="text-xl font-bold text-app mb-6 text-center">AI Enhancement Tools</h2>
             <div id="ai-tools-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-items-center max-w-4xl mx-auto">
 
 
                 <!-- Upscale -->
-                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale" style="background-color: #1a1a1a !important; color: #ffffff !important; border: 1px solid #333333 !important;">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="upscale">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/20 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="maximize" class="w-5 h-5 text-rose-600 dark:text-rose-400"></i>
@@ -318,7 +374,7 @@
                 </div>
 
                 <!-- Image to Image -->
-                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img" style="background-color: #1a1a1a !important; color: #ffffff !important; border: 1px solid #333333 !important;">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="img2img">
                     <div class="flex items-center mb-3">
                         <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/20 rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-rose-600 dark:text-rose-400"></i>
@@ -332,10 +388,10 @@
                 </div>
 
                 <!-- Convert Format -->
-                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format" style="background-color: #1a1a1a !important; color: #ffffff !important; border: 1px solid #333333 !important;">
+                <div class="ai-tool-card feature-card rounded-lg p-4 cursor-pointer hover:shadow-md transition-all" data-tool="convert-format">
                     <div class="flex items-center mb-3">
-                        <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
-                            <i data-feather="refresh-cw" class="w-5 h-5 text-gray-600"></i>
+                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i data-feather="refresh-cw" class="w-5 h-5 text-gray-400"></i>
                         </div>
                         <div>
                             <h4 class="font-semibold text-app">Convert Format</h4>
