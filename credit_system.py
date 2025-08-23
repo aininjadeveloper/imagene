@@ -8,6 +8,7 @@ import logging
 import os
 from functools import wraps
 from flask import session, jsonify, request
+import time
 
 # Penora API configuration
 PENORA_API_BASE = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
@@ -17,14 +18,25 @@ DEFAULT_CREDITS = 1000  # Temporary credits for development
 class KUCreditSystem:
     def __init__(self):
         self.session_timeout = 3600  # 1 hour
+        self.cache = {}  # Simple cache for credits
+        self.cache_timeout = 30  # Cache for 30 seconds
         
     def get_user_credits(self, user_id):
-        """Get current credit balance from Penora unified system"""
-        # Multiple API endpoints to try
+        """Get current credit balance from Penora unified system with caching"""
+        # Check cache first
+        cache_key = f"credits_{user_id}"
+        current_time = time.time()
+        
+        if cache_key in self.cache:
+            cached_data, cached_time = self.cache[cache_key]
+            if current_time - cached_time < self.cache_timeout:
+                logging.info(f"💾 CACHE HIT: User {user_id} credits: {cached_data}")
+                return cached_data
+        
+        # Cache miss or expired, fetch from API
+        # Reduced API endpoints for faster loading
         endpoints = [
             f"{PENORA_API_BASE}/api/unified/user-info?user_id={user_id}",
-            f"{PENORA_API_BASE}/api/user/{user_id}/credits",
-            f"{PENORA_API_BASE}/api/credits/{user_id}",
             f"{PENORA_API_BACKUP}/user/{user_id}/credits"
         ]
         
@@ -37,7 +49,7 @@ class KUCreditSystem:
         for endpoint in endpoints:
             try:
                 logging.info(f"🔍 TRYING: {endpoint}")
-                response = requests.get(endpoint, headers=headers, timeout=15)
+                response = requests.get(endpoint, headers=headers, timeout=3)
                 
                 if response.status_code == 200:
                     data = response.json()
@@ -46,7 +58,10 @@ class KUCreditSystem:
                         # For development: override 0 credits with temporary credits
                         if credits == 0:
                             logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU but using temp credits")
-                            return 1000  # Temporary override for development
+                            credits = 1000  # Temporary override for development
+                        
+                        # Cache the result
+                        self.cache[cache_key] = (credits, current_time)
                         logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU from {endpoint}")
                         return credits
                         
@@ -58,7 +73,11 @@ class KUCreditSystem:
         
         # If all endpoints fail, provide temporary credits for development
         logging.warning(f"🚨 ALL ENDPOINTS FAILED for user {user_id}. Using temporary credits.")
-        return 1000  # Temporary credits for development
+        fallback_credits = 1000  # Temporary credits for development
+        
+        # Cache the fallback result briefly (shorter cache time for failures)
+        self.cache[cache_key] = (fallback_credits, current_time - self.cache_timeout + 10)  # Cache for 10 seconds only
+        return fallback_credits
     
     def deduct_credits(self, user_id, amount, operation):
         """Deduct credits from unified system"""
@@ -71,7 +90,7 @@ class KUCreditSystem:
                     "operation": operation,
                     "app": "imagegene"
                 },
-                timeout=5
+                timeout=3
             )
             
             if response.status_code == 200:

@@ -51,7 +51,7 @@ class AuthService:
                             response = requests.get(
                                 f"{self.sukusuku_base_url}{endpoint}",
                                 headers=headers,
-                                timeout=5
+                                timeout=3
                             )
                             
                             if response.status_code == 200:

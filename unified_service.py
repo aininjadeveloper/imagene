@@ -27,7 +27,7 @@ class UnifiedService:
             response = requests.get(
                 f"{self.base_url}/api/unified/user-info",
                 params={'user_id': user_id},
-                timeout=10
+                timeout=3
             )
             
             if response.status_code == 200:
@@ -75,7 +75,7 @@ class UnifiedService:
                     'description': f"KU coins: {description}",
                     'project_code': project_code or 'default'
                 },
-                timeout=10
+                timeout=3
             )
             
             if response.status_code == 200:
@@ -105,7 +105,7 @@ class UnifiedService:
                     'content': content,
                     'metadata': metadata if metadata is not None else {}
                 },
-                timeout=30  # Longer timeout for file uploads
+                timeout=10  # Shorter timeout for file uploads
             )
             
             if response.status_code == 200:
@@ -132,7 +132,7 @@ class UnifiedService:
             response = requests.get(
                 f"{self.base_url}/api/unified/projects",
                 params=params,
-                timeout=10
+                timeout=3
             )
             
             if response.status_code == 200:
@@ -178,7 +178,7 @@ class UnifiedService:
             response = requests.get(
                 f"{self.base_url}/api/unified/storage-stats",
                 params={'user_id': user_id},
-                timeout=10
+                timeout=3
             )
             
             if response.status_code == 200:
@@ -208,7 +208,7 @@ class UnifiedService:
             response = requests.get(
                 f"{self.base_url}/api/unified/transactions",
                 params={'user_id': user_id, 'limit': limit},
-                timeout=10
+                timeout=3
             )
             
             if response.status_code == 200:
@@ -233,7 +233,7 @@ class UnifiedService:
                     'email': email,
                     'initial_credits': 50
                 },
-                timeout=10
+                timeout=3
             )
             
             if response.status_code == 200:
