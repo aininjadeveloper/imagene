@@ -677,13 +677,13 @@ def generate_image():
                     logging.error(f"Failed to save generation to database: {e}")
                     db.session.rollback()
                 
-                # Also save to existing storage system for compatibility
-                storage_result = storage_service.save_generation(
-                    user_data['user_id'],
-                    generation_params,
-                    image_data,
-                    processing_time=result.get('processing_time')
-                )
+                # Single unified save - no duplicate storage needed
+                storage_result = {
+                    'success': True,
+                    'generation_id': image_id,
+                    'url': url,
+                    'filename': f"{image_id}.png"
+                }
                 
                 # Deduct 3 credits after successful generation using new KU system
                 description = f"Image generation: {prompt[:50]}..."
