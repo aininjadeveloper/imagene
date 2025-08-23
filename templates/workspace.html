@@ -22,6 +22,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
+    <style>
+        /* Proper dropdown positioning */
+        .user-dropdown-container {
+            position: relative;
+            z-index: 50;
+        }
+        #userMenu {
+            position: absolute;
+            z-index: 50;
+            right: 0;
+            top: 100%;
+            margin-top: 0.5rem;
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+        }
+    </style>
 </head>
 <body class="bg-app text-app min-h-screen transition-colors duration-200">
     <!-- Header -->
@@ -43,35 +58,44 @@
 
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
-
-                    
-                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
-                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
+                    <div class="flex items-center space-x-2 text-sm">
+                        <i data-feather="zap" class="w-4 h-4 text-yellow-500"></i>
+                        <span class="font-medium text-yellow-500">{{ user.credits if user.credits else 1000 }} KU</span>
                     </div>
-                    
-                    <!-- User Menu -->
-                    <div class="relative">
-                        <button id="user-menu" class="flex items-center space-x-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
-                            <div class="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center">
-                                <i data-feather="user" class="w-4 h-4"></i>
+                    <div class="user-dropdown-container relative">
+                        <button onclick="toggleUserMenu()" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                            <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">{{ user.first_name[0] if user.first_name else 'U' }}</span>
                             </div>
-                            <span class="text-sm font-medium font-inter">{{ user.first_name or user.username or 'User' }}</span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">#{{ user.user_id[:8] if user.user_id else '00000000' }}</span>
-                            <i data-feather="chevron-down" class="w-4 h-4"></i>
+                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-300 ml-1"></i>
                         </button>
                         
-                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
-                            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.first_name or user.username or 'User' }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">ID: {{ user.user_id[:12] if user.user_id else 'N/A' }}...</p>
+                        <div id="userMenu" class="hidden w-64 bg-gray-800 rounded-lg border border-gray-700">
+                            <div class="px-4 py-3 border-b border-gray-700">
+                                <p class="text-sm font-medium text-white">{{ user.first_name or 'developeraimw' }}</p>
+                                <p class="text-xs text-gray-400 truncate">{{ user.email or 'developeraimw@gmail.com' }}</p>
+                                <p class="text-xs text-gray-500 mt-1">Free Plan • ID: {{ user.id[:10] if user.id else '1019021217' }}...</p>
                             </div>
-                            <a href="/account" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Account Details</a>
-                            <a href="https://sukusuku.ai" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">My Workspace</a>
-                            <a href="https://sukusuku.ai/apps/penora" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Penora Writer</a>
-                            <div class="border-t border-gray-200 dark:border-gray-700"></div>
-                            <a href="/test_auth" class="block px-4 py-2 text-sm link-brand hover:bg-gray-50 dark:hover:bg-gray-700">Switch Account</a>
+                            <div class="py-1">
+                                <a href="/account" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                    <i data-feather="user" class="w-4 h-4 mr-3"></i>
+                                    Account Details
+                                </a>
+                                <a href="/workspace" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                    <i data-feather="folder" class="w-4 h-4 mr-3"></i>
+                                    My Workspace
+                                </a>
+                                <a href="/" class="flex items-center px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-white transition-colors">
+                                    <i data-feather="grid" class="w-4 h-4 mr-3"></i>
+                                    All Apps
+                                </a>
+                                <div class="border-t border-gray-700 mt-1">
+                                    <a href="/logout" class="flex items-center px-4 py-2 text-sm text-red-400 hover:bg-gray-700 hover:text-red-300 transition-colors">
+                                        <i data-feather="log-out" class="w-4 h-4 mr-3"></i>
+                                        Sign Out
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -354,27 +378,25 @@
             feather.replace();
             initializeTheme();
             initializeThemeToggle();
-            initializeUserMenu();
             fetchUserCredits();
             loadPenoraProjects();
             loadWorkspace();
         });
 
-        function initializeUserMenu() {
-            const userMenu = document.getElementById('user-menu');
-            const userDropdown = document.getElementById('user-dropdown');
-            
-            if (userMenu && userDropdown) {
-                userMenu.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    userDropdown.classList.toggle('hidden');
-                });
-                
-                document.addEventListener('click', function() {
-                    userDropdown.classList.add('hidden');
-                });
-            }
+        function toggleUserMenu() {
+            const menu = document.getElementById('userMenu');
+            menu.classList.toggle('hidden');
         }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('userMenu');
+            const button = event.target.closest('button[onclick="toggleUserMenu()"]');
+            
+            if (!button && !menu.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
 
         async function fetchUserCredits() {
             try {
