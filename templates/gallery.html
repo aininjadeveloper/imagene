@@ -232,7 +232,7 @@
 
         function createGenerationCard(generation) {
             const card = document.createElement('div');
-            card.className = 'generation-card bg-white rounded-lg shadow-sm overflow-hidden';
+            card.className = 'generation-card bg-gray-800 rounded-lg shadow-sm overflow-hidden border border-gray-700';
             
             const formatDate = (dateStr) => {
                 const date = new Date(dateStr);
@@ -263,14 +263,14 @@
                 </div>
                 <div class="p-4">
                     <div class="mb-3">
-                        <p class="text-sm text-gray-900 line-clamp-2 mb-1">${generation.prompt}</p>
-                        <p class="text-xs text-gray-500">${formatDate(generation.created_at)}</p>
+                        <p class="text-sm text-white line-clamp-2 mb-1">${generation.prompt}</p>
+                        <p class="text-xs text-gray-300">${formatDate(generation.created_at)}</p>
                     </div>
-                    <div class="flex items-center justify-between text-xs text-gray-500">
+                    <div class="flex items-center justify-between text-xs text-gray-300">
                         <span>${generation.dimensions || 'N/A'}</span>
                         <span>${generation.credits_used || 2} credits</span>
                     </div>
-                    <div class="flex items-center justify-between text-xs text-gray-500 mt-1">
+                    <div class="flex items-center justify-between text-xs text-gray-300 mt-1">
                         <span>${generation.ai_provider}</span>
                         <span>${(generation.file_size / 1024 / 1024).toFixed(1)} MB</span>
                     </div>
