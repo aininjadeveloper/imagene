@@ -45,35 +45,48 @@
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
                 <div class="flex items-center">
-                    <a href="/" class="flex items-center">
-                        <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
-                            <i data-feather="image" class="w-5 h-5 text-white"></i>
-                        </div>
-                        <h1 class="text-xl font-bold text-gray-900 dark:text-white font-inter">
-                            <span class="link-brand">Image</span><span class="text-gray-900 dark:text-white">Gene</span>
-                        </h1>
-                    </a>
-                    <span class="ml-2 text-sm text-gray-500 dark:text-gray-400">My Workspace</span>
+                    <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="image" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-app font-inter">
+                        <span class="link-brand">Image</span><span class="text-app">Gene</span>
+                    </h1>
+                    <span class="ml-2 text-sm text-muted">by sukusuku.ai</span>
                 </div>
 
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
-                    <!-- KU Coins Display with Red Button -->
+                    {% if authenticated %}
+                    <!-- KU Coins Display -->
                     <button onclick="window.location.href='/pricing'" class="flex items-center space-x-2 bg-primary hover:bg-primary-700 text-white px-3 py-2 rounded-lg transition-colors cursor-pointer" title="Click to buy more KU credits">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                        <span class="text-sm font-medium text-white">{{ user.credits if user.credits else 1000 }} KU</span>
+                        <span class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
                     </button>
-                    <div class="user-dropdown-container relative">
-                        <button onclick="toggleUserMenu()" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
-                            <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                                <span class="text-white text-sm font-medium">{{ user.first_name[0] if user.first_name else 'U' }}</span>
+                    {% else %}
+                    <!-- Sign In Button for Unauthenticated Users -->
+                    <a href="https://sukusuku.ai/login?app=imagegene" class="bg-primary hover:bg-primary-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                        Sign In with SukuSuku.ai
+                    </a>
+                    {% endif %}
+                    
+                    {% if authenticated %}
+                    <!-- User Menu -->
+                    <div class="relative">
+                        <button id="user-menu" class="flex items-center space-x-2 p-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                            {% if user.profile_image %}
+                            <img src="{{ user.profile_image }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
+                            {% else %}
+                            <div class="w-6 h-6 gradient-brand rounded-full flex items-center justify-center">
+                                <i data-feather="user" class="w-3 h-3 text-white"></i>
                             </div>
-                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-300 ml-1"></i>
+                            {% endif %}
+                            <span class="text-sm font-medium">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
                         </button>
                         
-                        <div id="userMenu" class="hidden w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
                             <div class="p-3 border-b border-gray-100 dark:border-gray-700">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.first_name or user.username or user.email.split('@')[0] if user.email else 'User' }}</p>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</p>
                                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email or 'No email available' }}</p>
                                 <p class="text-xs text-muted mt-1">{{ user.plan|title or 'Free' }} Plan • ID: {{ user.user_id[:8] if user.user_id else 'N/A' }}...</p>
                             </div>
@@ -86,7 +99,7 @@
                                     <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
                                     My Workspace
                                 </a>
-                                <a href="/" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <a href="https://sukusuku.ai/apps" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
                                     <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
                                     All Apps
                                 </a>
@@ -98,6 +111,7 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
