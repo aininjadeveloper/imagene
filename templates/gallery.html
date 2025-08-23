@@ -23,6 +23,18 @@
         .loading-skeleton {
             animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }
+        /* FORCE DROPDOWN ABOVE EVERYTHING */
+        #userMenu {
+            position: fixed !important;
+            z-index: 999999 !important;
+            top: 60px !important;
+            right: 20px !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8) !important;
+        }
+        .user-dropdown-container {
+            position: relative !important;
+            z-index: 999999 !important;
+        }
     </style>
 </head>
 <body class="bg-app text-app min-h-screen">
@@ -65,7 +77,7 @@
                         <i data-feather="zap" class="w-4 h-4 text-yellow-500"></i>
                         <span class="font-medium text-yellow-500">{{ user.credits if user.credits else 1000 }} KU</span>
                     </div>
-                    <div class="relative" style="z-index: 9999;">
+                    <div class="user-dropdown-container relative">
                         <button onclick="toggleUserMenu()" class="flex items-center space-x-2 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
                             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
                                 <span class="text-white text-sm font-medium">{{ user.first_name[0] if user.first_name else 'U' }}</span>
@@ -73,7 +85,7 @@
                             <i data-feather="chevron-down" class="w-4 h-4 text-gray-300 ml-1"></i>
                         </button>
                         
-                        <div id="userMenu" class="hidden absolute right-0 mt-2 w-56 bg-gray-800 rounded-md shadow-xl py-1 border border-gray-700" style="z-index: 99999; position: fixed; top: 60px; right: 20px;">
+                        <div id="userMenu" class="hidden w-56 bg-gray-800 rounded-md shadow-xl py-1 border border-gray-700">
                             <div class="px-4 py-3 border-b border-gray-700">
                                 <p class="text-sm font-medium text-white">{{ user.first_name or 'User' }} {{ user.last_name or '' }}</p>
                                 <p class="text-xs text-gray-400 truncate">{{ user.email or 'user@example.com' }}</p>
