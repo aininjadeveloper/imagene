@@ -32,12 +32,12 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center space-x-6">
-                    <a href="/" class="flex items-center">
+                    <a href="/" class="flex items-center hover:opacity-80 transition-opacity">
                         <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                             <i data-feather="image" class="w-5 h-5 text-white"></i>
                         </div>
-                        <h1 class="text-2xl font-bold text-app">
-                            <span class="link-brand">Image</span><span class="text-app">Gene</span>
+                        <h1 class="text-2xl font-bold">
+                            <span class="text-red-500">Image</span><span class="text-white">Gene</span>
                         </h1>
                     </a>
                 </div>
@@ -287,7 +287,18 @@
             const overlay = document.createElement('div');
             overlay.className = 'fixed inset-0 bg-black bg-opacity-95 flex items-center justify-center z-50 cursor-pointer';
             overlay.style.backdropFilter = 'blur(4px)';
-            overlay.onclick = () => document.body.removeChild(overlay);
+            
+            let isClosing = false;
+            const closeOverlay = () => {
+                if (isClosing) return;
+                isClosing = true;
+                if (overlay.parentNode) {
+                    document.body.removeChild(overlay);
+                }
+                document.removeEventListener('keydown', handleKeyPress);
+            };
+            
+            overlay.onclick = closeOverlay;
             
             const loadingDiv = document.createElement('div');
             loadingDiv.className = 'text-white text-center';
@@ -301,7 +312,9 @@
             img.onclick = (e) => e.stopPropagation();
             
             img.onload = () => {
-                overlay.removeChild(loadingDiv);
+                if (loadingDiv.parentNode) {
+                    overlay.removeChild(loadingDiv);
+                }
                 img.style.display = 'block';
             };
             
@@ -312,7 +325,7 @@
             const closeBtn = document.createElement('button');
             closeBtn.innerHTML = '×';
             closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center';
-            closeBtn.onclick = () => document.body.removeChild(overlay);
+            closeBtn.onclick = closeOverlay;
             
             overlay.appendChild(img);
             overlay.appendChild(closeBtn);
@@ -320,8 +333,7 @@
             
             const handleKeyPress = (e) => {
                 if (e.key === 'Escape') {
-                    document.body.removeChild(overlay);
-                    document.removeEventListener('keydown', handleKeyPress);
+                    closeOverlay();
                 }
             };
             document.addEventListener('keydown', handleKeyPress);
