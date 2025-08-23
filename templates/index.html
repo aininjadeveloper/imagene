@@ -38,7 +38,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
-                <div class="flex items-center">
+                <a href="/" class="flex items-center cursor-pointer hover:opacity-90 transition-opacity">
                     <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
                         <i data-feather="image" class="w-5 h-5 text-white"></i>
                     </div>
@@ -46,13 +46,13 @@
                         <span class="link-brand">Image</span><span class="text-app">Gene</span>
                     </h1>
                     <span class="ml-2 text-sm text-muted">by sukusuku.ai</span>
-                </div>
+                </a>
 
                 <!-- User Info -->
                 <div class="flex items-center space-x-4">
                     {% if authenticated %}
                     <!-- KU Coins Display - Single Line -->
-                    <button onclick="window.location.href='/pricing'" class="flex items-center space-x-2 bg-primary hover:bg-primary-700 text-white px-3 py-2 rounded-lg transition-colors cursor-pointer" title="Click to buy more KU credits">
+                    <button onclick="window.location.href='/pricing'" class="flex items-center space-x-2 btn-brand px-3 py-2 rounded-lg transition-colors cursor-pointer" title="Click to buy more KU credits">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
                         <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
                     </button>
