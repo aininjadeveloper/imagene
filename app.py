@@ -515,6 +515,22 @@ def auth_callback():
     # The main index route already handles the authentication parameters
     return redirect(url_for('index'))
 
+@app.route('/tools-demo')
+def tools_demo():
+    """Demo route for showing tools page without authentication"""
+    # Mock user data for demo
+    demo_user = {
+        'valid': True,
+        'user_id': 'demo_user',
+        'username': 'Demo User',
+        'email': 'demo@imagegene.com',
+        'credits': 1000,
+        'plan': 'demo',
+        'first_name': 'Demo',
+        'last_name': 'User'
+    }
+    return render_template('tools.html', user=demo_user, authenticated=True)
+
 @app.route('/generate', methods=['POST'])
 @require_auth
 def generate_image():

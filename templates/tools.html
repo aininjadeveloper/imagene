@@ -94,132 +94,99 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
     <style>
-        /* Force complete dark mode styling */
+        /* Balanced dark mode with proper visual hierarchy */
         * { box-sizing: border-box; }
-        html, body { background-color: #000000 !important; color: #ffffff !important; }
+        html, body { background-color: #0B0B0D !important; color: #f5f5f7 !important; }
+        
+        /* Cards and containers with proper contrast */
         .feature-card, .ai-tool-card { 
-            background-color: #1a1a1a !important; 
-            border: 1px solid #333333 !important; 
-            color: #ffffff !important; 
+            background-color: #141416 !important; 
+            border: 1px solid #2c2c2e !important; 
+            color: #f5f5f7 !important; 
         }
-        .ai-tool-card:hover { background-color: #2a2a2a !important; }
+        .ai-tool-card:hover { 
+            background-color: #1c1c1e !important; 
+            border-color: #E11D48 !important;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(225, 29, 72, 0.15) !important;
+        }
+        
+        /* Upload area with visual appeal */
         #ai-upload-area { 
-            background-color: #1a1a1a !important; 
-            border: 2px dashed #333333 !important; 
-            color: #ffffff !important; 
+            background-color: #141416 !important; 
+            border: 2px dashed #2c2c2e !important; 
+            color: #f5f5f7 !important; 
         }
-        #ai-upload-area:hover { border-color: #E11D48 !important; }
+        #ai-upload-area:hover { 
+            border-color: #E11D48 !important; 
+            background-color: #1c1c1e !important;
+        }
         
-        /* Override all text colors */
-        .text-gray-600, .text-gray-500, .text-gray-400, .text-muted { color: #cccccc !important; }
-        .text-app { color: #ffffff !important; }
+        /* Restore proper text hierarchy */
+        .text-muted { color: #9CA3AF !important; }
+        .text-app { color: #f5f5f7 !important; }
+        h1, h2, h3, h4, h5, h6 { color: #f5f5f7 !important; }
         
-        /* Override all backgrounds */
-        .bg-white, .bg-gray-50, .bg-gray-100 { background-color: #1a1a1a !important; }
-        .bg-app, .bg-surface { background-color: #1a1a1a !important; }
+        /* Header with proper styling */
+        .penora-nav { 
+            background-color: #141416 !important; 
+            border-bottom: 1px solid #2c2c2e !important; 
+        }
         
-        /* Force header styling */
-        .penora-nav { background-color: #000000 !important; border-bottom: 1px solid #333333 !important; }
+        /* Tool cards with proper colors */
+        .ai-tool-card h4, .ai-tool-card .font-semibold { color: #f5f5f7 !important; }
+        .ai-tool-card p, .ai-tool-card .text-sm { color: #9CA3AF !important; }
         
-        /* Tool cards specific styling */
-        .ai-tool-card h3 { color: #ffffff !important; }
-        .ai-tool-card p { color: #cccccc !important; }
+        /* Icon backgrounds with brand colors */
+        .bg-rose-100 { background-color: rgba(225, 29, 72, 0.1) !important; }
+        .text-rose-600 { color: #E11D48 !important; }
+        .bg-gray-100 { background-color: rgba(156, 163, 175, 0.1) !important; }
+        .text-gray-600 { color: #9CA3AF !important; }
         
-        /* Upload area text */
-        #ai-upload-area * { color: #ffffff !important; }
+        /* Results section with proper styling */
+        #ai-results { background-color: #0B0B0D !important; }
+        .bg-gray-800 { background-color: #141416 !important; }
+        .border-gray-700 { border-color: #2c2c2e !important; }
+        
+        /* Image preview and results fixes */
+        #ai-results img {
+            border-radius: 8px !important;
+            border: 1px solid #2c2c2e !important;
+        }
+        
+        /* Button styling restoration */
+        .bg-blue-600 { background-color: #2563EB !important; }
+        .bg-blue-600:hover { background-color: #1D4ED8 !important; }
+        .bg-red-600 { background-color: #E11D48 !important; }
+        .bg-red-600:hover { background-color: #BE185D !important; }
+        .bg-gray-700 { background-color: #374151 !important; }
+        .bg-gray-700:hover { background-color: #4B5563 !important; }
         
         /* Processing overlay */
-        #ai-processing { background-color: rgba(0,0,0,0.8) !important; }
-        
-        /* Results section */
-        #ai-results { background-color: #000000 !important; }
-        .bg-gray-800 { background-color: #1a1a1a !important; }
-        .border-gray-700 { border-color: #333333 !important; }
-        
-        /* Force all containers to dark */
-        .container, main, section, div { background-color: inherit !important; }
-        
-        /* Force all icon backgrounds */
-        .bg-rose-100, .bg-gray-100 { background-color: #333333 !important; }
-        .text-rose-600, .text-gray-600 { color: #E11D48 !important; }
-        
-        /* Force complete dark styling for upload area and feature cards */
-        #ai-upload-area, #ai-upload-area *, .feature-card, .feature-card * {
-            background-color: #1a1a1a !important;
-            color: #ffffff !important;
-            border-color: #333333 !important;
+        #ai-processing { 
+            background-color: rgba(11, 11, 13, 0.9) !important; 
+            backdrop-filter: blur(8px) !important;
         }
         
-        /* Override Tailwind's default gray text colors */
-        .text-gray-400, .text-gray-500, .text-gray-600, .text-muted {
-            color: #cccccc !important;
+        /* Image preview modal enhancement */
+        .image-preview-overlay {
+            background-color: rgba(0, 0, 0, 0.95) !important;
+            backdrop-filter: blur(4px) !important;
         }
         
-        /* Icons and visual elements */
-        i[data-feather], .feather {
-            color: #ffffff !important;
+        /* Ensure image visibility in results */
+        #ai-results-grid .aspect-square {
+            background-color: #1c1c1e !important;
+            border: 1px solid #2c2c2e !important;
         }
         
-        /* Specific upload area styling */
-        #ai-upload-area h3, #ai-upload-area p {
-            color: #ffffff !important;
-        }
+        /* Credit display styling */
+        .text-xs.text-gray-400 { color: #9CA3AF !important; }
         
-        /* Tool card specific overrides */
-        .ai-tool-card h4 {
-            color: #ffffff !important;
-        }
-        
-        /* Make sure all text is visible */
-        h1, h2, h3, h4, h5, h6, p, span, div {
-            color: inherit !important;
-        }
-        
-        /* Nuclear option - force everything to be dark */
-        * {
-            background-color: inherit !important;
-            color: inherit !important;
-        }
-        
-        /* Override any remaining light backgrounds */
-        .bg-white, .bg-gray-50, .bg-gray-100, .bg-gray-200 {
-            background-color: #1a1a1a !important;
-            color: #ffffff !important;
-        }
-        
-        /* Ensure upload area is completely dark */
-        #ai-upload-area {
-            background: #1a1a1a !important;
-            border: 2px dashed #444444 !important;
-        }
-        
-        /* Force tool cards to be dark */
-        .ai-tool-card {
-            background: #1a1a1a !important;
-            border: 1px solid #444444 !important;
-        }
-        
-        /* Ultimate override - target every possible element */
-        body *, html *, div, section, main, header, p, h1, h2, h3, h4, span {
-            background-color: inherit !important;
-        }
-        
-        /* Specific overrides for stubborn elements */
-        .feature-card, .feature-card > *, .ai-tool-card > *, #ai-upload-area > * {
-            background-color: #1a1a1a !important;
-            color: #ffffff !important;
-        }
-        
-        /* Direct targeting - force every single element */
-        .feature-card, .feature-card *, 
-        .ai-tool-card, .ai-tool-card *,
-        #ai-upload-area, #ai-upload-area *,
-        .rounded-2xl, .rounded-lg, .p-6, .p-4, .p-8 {
-            background-color: #1a1a1a !important;
-            background: #1a1a1a !important;
-            color: #ffffff !important;
-            border-color: #333333 !important;
-        }
+        /* Toast notifications */
+        .bg-green-500 { background-color: #10B981 !important; }
+        .bg-red-500 { background-color: #EF4444 !important; }
+        .bg-blue-500 { background-color: #3B82F6 !important; }
     </style>
 </head>
 <body class="bg-black text-white min-h-screen transition-colors duration-200">
@@ -763,15 +730,18 @@
                     resultCard.className = 'bg-gray-800 border border-gray-700 rounded-lg overflow-hidden hover:shadow-md transition-all';
                     
                     resultCard.innerHTML = `
-                        <div class="aspect-square overflow-hidden bg-gray-900 relative cursor-pointer" onclick="openImagePreview('${result.image_url || result.output_url}')">
-                            <img src="${result.image_url || result.output_url}" alt="${tool} result" class="w-full h-full object-cover hover:scale-105 transition-transform duration-200">
+                        <div class="aspect-square overflow-hidden bg-gray-900 relative cursor-pointer group" onclick="openImagePreview('${result.image_url || result.output_url}')">
+                            <img src="${result.image_url || result.output_url}" alt="${tool} result" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" loading="lazy">
                             <div class="absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
                                 ${tool.replace('-', ' ').toUpperCase()}
                             </div>
-                            <div class="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-10 transition-all duration-200 flex items-center justify-center">
-                                <div class="text-white opacity-0 hover:opacity-100 transition-opacity">
+                            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-200 flex items-center justify-center">
+                                <div class="text-white opacity-0 group-hover:opacity-100 transition-opacity bg-black bg-opacity-50 rounded-full p-3">
                                     <i data-feather="eye" class="w-6 h-6"></i>
                                 </div>
+                            </div>
+                            <div class="absolute bottom-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded opacity-90">
+                                ✓ Ready
                             </div>
                         </div>
                         <div class="p-4">
@@ -825,24 +795,62 @@
             }
 
             function openImagePreview(imageUrl) {
-                // Create fullscreen overlay
+                // Create fullscreen overlay with better styling
                 const overlay = document.createElement('div');
-                overlay.className = 'fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50 cursor-pointer';
+                overlay.className = 'fixed inset-0 image-preview-overlay flex items-center justify-center z-50 cursor-pointer';
+                overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.95)';
+                overlay.style.backdropFilter = 'blur(4px)';
                 overlay.onclick = () => document.body.removeChild(overlay);
+                
+                // Loading indicator
+                const loadingDiv = document.createElement('div');
+                loadingDiv.className = 'text-white text-center';
+                loadingDiv.innerHTML = `
+                    <div class="animate-spin w-8 h-8 border-2 border-white border-t-transparent rounded-full mx-auto mb-2"></div>
+                    <p>Loading image...</p>
+                `;
+                overlay.appendChild(loadingDiv);
                 
                 const img = document.createElement('img');
                 img.src = imageUrl;
-                img.className = 'max-w-full max-h-full object-contain cursor-default';
+                img.className = 'max-w-[95vw] max-h-[95vh] object-contain cursor-default shadow-2xl rounded-lg';
+                img.style.display = 'none';
                 img.onclick = (e) => e.stopPropagation();
+                
+                // Image load handlers
+                img.onload = () => {
+                    overlay.removeChild(loadingDiv);
+                    img.style.display = 'block';
+                };
+                
+                img.onerror = () => {
+                    loadingDiv.innerHTML = `
+                        <div class="text-red-400 text-center">
+                            <i data-feather="alert-circle" class="w-8 h-8 mx-auto mb-2"></i>
+                            <p>Failed to load image</p>
+                            <p class="text-sm text-gray-400 mt-1">Click anywhere to close</p>
+                        </div>
+                    `;
+                    feather.replace();
+                };
                 
                 const closeBtn = document.createElement('button');
                 closeBtn.innerHTML = '×';
-                closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors';
+                closeBtn.className = 'absolute top-4 right-4 text-white text-4xl hover:text-gray-300 transition-colors bg-black bg-opacity-50 rounded-full w-12 h-12 flex items-center justify-center';
                 closeBtn.onclick = () => document.body.removeChild(overlay);
                 
                 overlay.appendChild(img);
                 overlay.appendChild(closeBtn);
                 document.body.appendChild(overlay);
+                
+                // Add keyboard support
+                const handleKeyPress = (e) => {
+                    if (e.key === 'Escape') {
+                        document.body.removeChild(overlay);
+                        document.removeEventListener('keydown', handleKeyPress);
+                    }
+                };
+                document.addEventListener('keydown', handleKeyPress);
             }
 
             function addPhotoOverlay(imageUrl) {
