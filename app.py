@@ -780,15 +780,51 @@ def get_user_credits():
 @app.route('/pricing')
 @require_auth  
 def pricing():
-    """Penora-style credit pricing page - redirect to credits purchase"""
-    return redirect(url_for('credits_page'))
-
-@app.route('/credits')
-@require_auth  
-def credits_page():
-    """Credits purchase page"""
+    """Penora-style credit pricing page"""
     user_data = session.get('user_data')
-    packages = credit_service.get_credit_packages()
+    
+    # Mock packages for now - in a real app this would come from a service
+    packages = {
+        'packages': [
+            {
+                'id': 'starter',
+                'name': 'Starter Pack',
+                'credits': 50,
+                'price': 499,  # in cents
+                'price_display': '$4.99',
+                'popular': False,
+                'description': 'Perfect for trying out ImageGene'
+            },
+            {
+                'id': 'pro',
+                'name': 'Pro Pack',
+                'credits': 150,
+                'price': 999,  # in cents
+                'price_display': '$9.99',
+                'popular': True,
+                'description': 'Best value for regular users'
+            },
+            {
+                'id': 'premium',
+                'name': 'Premium Pack',
+                'credits': 350,
+                'price': 1999,  # in cents
+                'price_display': '$19.99',
+                'popular': False,
+                'description': 'For power users and professionals'
+            },
+            {
+                'id': 'ultimate',
+                'name': 'Ultimate Pack',
+                'credits': 750,
+                'price': 3999,  # in cents
+                'price_display': '$39.99',
+                'popular': False,
+                'description': 'Maximum credits for heavy usage'
+            }
+        ]
+    }
+    
     return render_template('pricing.html', user=user_data, packages=packages['packages'], authenticated=True)
 
 @app.route('/account')
