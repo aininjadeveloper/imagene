@@ -17,30 +17,42 @@ class UnifiedService:
     """Service for unified credit and workspace management with Penora"""
     
     def __init__(self):
-        self.base_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
+        self.base_url = "https://penora.com/api"
         self.app_name = "imagegene"
-        logger.info("UnifiedService initialized with Penora integration")
+        self.penora_api_key = os.getenv("PENORA_API_KEY", "")
+        logger.info("UnifiedService initialized with Penora API integration")
     
     def get_user_info(self, user_id: str) -> Dict[str, Any]:
-        """Get unified user information including credits and storage"""
+        """Get user information from Penora API"""
         try:
+            headers = {
+                'Authorization': f'Bearer {self.penora_api_key}',
+                'Content-Type': 'application/json',
+                'X-App-Source': self.app_name
+            }
+            
             response = requests.get(
-                f"{self.base_url}/api/unified/user-info",
-                params={'user_id': user_id},
-                timeout=3
+                f"{self.base_url}/user/{user_id}/info",
+                headers=headers,
+                timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
-                if data.get('success'):
-                    logger.info(f"Retrieved user info for {user_id}: {data['credits']} credits, {data['storage']['used_mb']}MB used")
-                    return data
+                if data.get('success', True):
+                    logger.info(f"Retrieved Penora user info for {user_id}")
+                    return {
+                        'success': True,
+                        'credits': data.get('credits', data.get('ku_balance', 0)),
+                        'storage': data.get('storage', {'used_mb': 0, 'limit_mb': 1.0}),
+                        'user_info': data.get('user_info', {})
+                    }
             
-            logger.warning(f"Failed to get user info: {response.status_code}")
-            return {'success': False, 'error': 'Failed to retrieve user info'}
+            logger.warning(f"Failed to get Penora user info: {response.status_code}")
+            return {'success': False, 'error': 'Failed to retrieve user info from Penora'}
             
         except Exception as e:
-            logger.error(f"Error getting user info: {e}")
+            logger.error(f"Error getting Penora user info: {e}")
             return {'success': False, 'error': str(e)}
     
     def get_user_credits(self, user_id: str) -> int:
@@ -64,31 +76,38 @@ class UnifiedService:
             return False
     
     def deduct_credits(self, user_id: str, amount: int, description: str, project_code: Optional[str] = None) -> Dict[str, Any]:
-        """Deduct KU coins from unified system and sync both Penora and ImageGene"""
+        """Deduct KU coins from Penora API"""
         try:
+            headers = {
+                'Authorization': f'Bearer {self.penora_api_key}',
+                'Content-Type': 'application/json',
+                'X-App-Source': self.app_name
+            }
+            
             response = requests.post(
-                f"{self.base_url}/api/unified/deduct-credits",
+                f"{self.base_url}/deduct-credits",
                 json={
                     'user_id': user_id,
                     'amount': amount,
-                    'app_name': self.app_name,
-                    'description': f"KU coins: {description}",
+                    'app_source': self.app_name,
+                    'description': description,
                     'project_code': project_code or 'default'
                 },
-                timeout=3
+                headers=headers,
+                timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
                 if data.get('success'):
-                    logger.info(f"Deducted {amount} credits from {user_id} for: {description}")
+                    logger.info(f"Deducted {amount} credits from {user_id} via Penora for: {description}")
                     return data
             
-            logger.warning(f"Failed to deduct credits: {response.status_code}")
-            return {'success': False, 'error': 'Failed to deduct credits'}
+            logger.warning(f"Failed to deduct credits via Penora: {response.status_code}")
+            return {'success': False, 'error': 'Failed to deduct credits from Penora'}
             
         except Exception as e:
-            logger.error(f"Error deducting credits: {e}")
+            logger.error(f"Error deducting credits via Penora: {e}")
             return {'success': False, 'error': str(e)}
     
     def save_project(self, user_id: str, project_type: str, title: str, 

@@ -10,10 +10,9 @@ from functools import wraps
 from flask import session, jsonify, request
 import time
 
-# Penora API configuration
-PENORA_API_BASE = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
-PENORA_API_BACKUP = "https://penora.com/api"  # Backup endpoint
-DEFAULT_CREDITS = 1000  # Temporary credits for development
+# Penora API configuration - Production endpoints
+PENORA_API_BASE = "https://penora.com/api"
+PENORA_API_FALLBACK = "https://api.penora.com"  # Alternative endpoint
 
 class KUCreditSystem:
     def __init__(self):
@@ -33,17 +32,19 @@ class KUCreditSystem:
                 logging.info(f"💾 CACHE HIT: User {user_id} credits: {cached_data}")
                 return cached_data
         
-        # Cache miss or expired, fetch from API
-        # Reduced API endpoints for faster loading
+        # Cache miss or expired, fetch from Penora API
         endpoints = [
-            f"{PENORA_API_BASE}/api/unified/user-info?user_id={user_id}",
-            f"{PENORA_API_BACKUP}/user/{user_id}/credits"
+            f"{PENORA_API_BASE}/user/{user_id}/credits",
+            f"{PENORA_API_BASE}/imagegene/user/{user_id}/credits",
+            f"{PENORA_API_FALLBACK}/user/{user_id}/credits"
         ]
         
         headers = {
             'User-Agent': 'ImageGene-App/1.0',
             'Accept': 'application/json',
-            'X-App-Source': 'imagegene'
+            'X-App-Source': 'imagegene',
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {os.getenv("PENORA_API_KEY", "")}'
         }
         
         for endpoint in endpoints:
@@ -53,17 +54,12 @@ class KUCreditSystem:
                 
                 if response.status_code == 200:
                     data = response.json()
-                    credits = data.get('credits')
+                    credits = data.get('credits', data.get('ku_balance', data.get('balance')))
                     if credits is not None:
-                        # For development: override 0 credits with temporary credits
-                        if credits == 0:
-                            logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU but using temp credits")
-                            credits = 1000  # Temporary override for development
-                        
                         # Cache the result
                         self.cache[cache_key] = (credits, current_time)
                         logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU from {endpoint}")
-                        return credits
+                        return int(credits)
                         
                 logging.warning(f"❌ ENDPOINT FAILED: {endpoint} returned {response.status_code}")
                         
@@ -71,41 +67,52 @@ class KUCreditSystem:
                 logging.warning(f"❌ ENDPOINT ERROR: {endpoint} - {e}")
                 continue
         
-        # If all endpoints fail, provide temporary credits for development
-        logging.warning(f"🚨 ALL ENDPOINTS FAILED for user {user_id}. Using temporary credits.")
-        fallback_credits = 1000  # Temporary credits for development
-        
-        # Cache the fallback result briefly (shorter cache time for failures)
-        self.cache[cache_key] = (fallback_credits, current_time - self.cache_timeout + 10)  # Cache for 10 seconds only
-        return fallback_credits
+        # If all Penora endpoints fail, return 0 credits
+        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. No credits available.")
+        return 0
     
     def deduct_credits(self, user_id, amount, operation):
-        """Deduct credits from unified system"""
+        """Deduct credits from Penora API"""
         try:
+            headers = {
+                'User-Agent': 'ImageGene-App/1.0',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-App-Source': 'imagegene',
+                'Authorization': f'Bearer {os.getenv("PENORA_API_KEY", "")}'
+            }
+            
             response = requests.post(
-                f"{PENORA_API_BASE}/api/unified/deduct-credits",
+                f"{PENORA_API_BASE}/deduct-credits",
                 json={
                     "user_id": user_id,
-                    "credits": amount,
-                    "operation": operation,
-                    "app": "imagegene"
+                    "amount": amount,
+                    "description": operation,
+                    "app_source": "imagegene"
                 },
-                timeout=3
+                headers=headers,
+                timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
-                return {
-                    "success": True,
-                    "remaining_credits": data.get('remaining_credits', DEFAULT_CREDITS),
-                    "deducted": amount
-                }
-            else:
-                logging.warning(f"Credit deduction failed: {response.status_code}")
-                return {"success": False, "error": "Deduction failed"}
+                if data.get('success'):
+                    # Clear cache after successful deduction
+                    cache_key = f"credits_{user_id}"
+                    if cache_key in self.cache:
+                        del self.cache[cache_key]
+                    
+                    return {
+                        "success": True,
+                        "remaining_credits": data.get('remaining_credits', 0),
+                        "deducted": amount
+                    }
+            
+            logging.warning(f"Penora credit deduction failed: {response.status_code}")
+            return {"success": False, "error": "Penora API deduction failed"}
                 
         except Exception as e:
-            logging.error(f"Credit deduction error: {e}")
+            logging.error(f"Penora credit deduction error: {e}")
             return {"success": False, "error": str(e)}
     
     def check_sufficient_credits(self, user_id, required_amount):
