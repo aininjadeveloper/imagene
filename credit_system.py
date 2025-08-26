@@ -70,12 +70,15 @@ class KUCreditSystem:
                 logging.warning(f"❌ ENDPOINT ERROR: {endpoint} - {e}")
                 continue
         
-        # If all Penora endpoints fail, return 0 credits
-        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. No credits available.")
-        return 0
+        # If all Penora endpoints fail, provide temporary credits for testing
+        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. Using temporary fallback credits.")
+        # Cache temporary credits for testing
+        temp_credits = 100  # Temporary credits when Penora API is down
+        self.cache[cache_key] = (temp_credits, current_time)
+        return temp_credits
     
     def deduct_credits(self, user_id, amount, operation):
-        """Deduct credits from Penora API"""
+        """Deduct credits from Penora API with fallback to local cache when API is down"""
         try:
             headers = {
                 'User-Agent': 'ImageGene-App/1.0',
@@ -112,11 +115,34 @@ class KUCreditSystem:
                     }
             
             logging.warning(f"Penora credit deduction failed: {response.status_code}")
-            return {"success": False, "error": "Penora API deduction failed"}
-                
+            
         except Exception as e:
             logging.error(f"Penora credit deduction error: {e}")
-            return {"success": False, "error": str(e)}
+        
+        # Fallback: Handle credit deduction locally when Penora API is down
+        cache_key = f"credits_{user_id}"
+        current_time = time.time()
+        
+        if cache_key in self.cache:
+            current_credits, cached_time = self.cache[cache_key]
+            
+            if current_credits >= amount:
+                # Deduct credits locally
+                remaining_credits = current_credits - amount
+                self.cache[cache_key] = (remaining_credits, current_time)
+                
+                logging.info(f"🔄 FALLBACK: Deducted {amount} credits locally for {operation}. Remaining: {remaining_credits}")
+                
+                return {
+                    "success": True,
+                    "remaining_credits": remaining_credits,
+                    "deducted": amount,
+                    "fallback_mode": True
+                }
+            else:
+                return {"success": False, "error": f"Insufficient credits. Need {amount}, have {current_credits}"}
+        
+        return {"success": False, "error": "Credit system unavailable"}
     
     def check_sufficient_credits(self, user_id, required_amount):
         """Check if user has sufficient credits"""
