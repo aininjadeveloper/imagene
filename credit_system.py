@@ -11,8 +11,11 @@ from flask import session, jsonify, request
 import time
 
 # Penora API configuration - Production endpoints
-PENORA_API_BASE = "https://penora.com/api"
-PENORA_API_FALLBACK = "https://api.penora.com"  # Alternative endpoint
+PENORA_API_BASE = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
+PENORA_API_FALLBACK = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"  # Same endpoint
+
+# Fallback credits (only used when Penora API is completely unavailable)
+DEFAULT_CREDITS = 0
 
 class KUCreditSystem:
     def __init__(self):
@@ -34,9 +37,9 @@ class KUCreditSystem:
         
         # Cache miss or expired, fetch from Penora API
         endpoints = [
-            f"{PENORA_API_BASE}/user/{user_id}/credits",
-            f"{PENORA_API_BASE}/imagegene/user/{user_id}/credits",
-            f"{PENORA_API_FALLBACK}/user/{user_id}/credits"
+            f"{PENORA_API_BASE}/api/unified/credits?user_id={user_id}",
+            f"{PENORA_API_BASE}/api/user/{user_id}/credits",
+            f"{PENORA_API_BASE}/api/imagegene/user/{user_id}/credits"
         ]
         
         headers = {
@@ -83,7 +86,7 @@ class KUCreditSystem:
             }
             
             response = requests.post(
-                f"{PENORA_API_BASE}/deduct-credits",
+                f"{PENORA_API_BASE}/api/deduct-credits",
                 json={
                     "user_id": user_id,
                     "amount": amount,

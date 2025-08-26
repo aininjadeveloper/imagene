@@ -16,7 +16,7 @@ class PenoraService:
             'cross_app_auth': '/api/cross-app/auth'
         }
         
-    def get_user_projects(self, user_id: str, user_info: Dict = None) -> Dict:
+    def get_user_projects(self, user_id: str, user_info: Optional[Dict] = None) -> Dict:
         """
         Fetch user projects from real Penora API
         
@@ -98,7 +98,7 @@ class PenoraService:
             'count': len(demo_projects)
         }
     
-    def get_project_by_code(self, project_code: str, user_id: str, user_info: Dict = None) -> Dict:
+    def get_project_by_code(self, project_code: str, user_id: str, user_info: Optional[Dict] = None) -> Dict:
         """
         Get specific project details by project code
         
@@ -243,7 +243,7 @@ class PenoraService:
             }
         ]
     
-    def get_project_by_id(self, project_id: str, user_id: str, user_info: Dict = None) -> Dict:
+    def get_project_by_id(self, project_id: str, user_id: str, user_info: Optional[Dict] = None) -> Dict:
         """
         Get specific project details by ID (legacy method for backward compatibility)
         
