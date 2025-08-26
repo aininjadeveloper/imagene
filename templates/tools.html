@@ -508,13 +508,21 @@
         });
 
         function initializeUserMenu() {
+            console.log('Initializing user menu...');
             const userMenuBtn = document.getElementById('user-menu');
             const userDropdown = document.getElementById('user-dropdown');
             
+            console.log('User menu button:', userMenuBtn);
+            console.log('User dropdown:', userDropdown);
+            
             if (userMenuBtn && userDropdown) {
+                console.log('Adding click listener to user menu...');
                 userMenuBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
                     e.stopPropagation();
+                    console.log('User menu clicked!');
                     userDropdown.classList.toggle('hidden');
+                    console.log('Dropdown hidden class:', userDropdown.classList.contains('hidden'));
                 });
                 
                 // Close dropdown when clicking outside
@@ -525,6 +533,9 @@
                 userDropdown.addEventListener('click', function(e) {
                     e.stopPropagation();
                 });
+                console.log('User menu initialized successfully');
+            } else {
+                console.error('User menu elements not found!');
             }
         }
 
