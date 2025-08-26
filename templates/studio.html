@@ -1022,6 +1022,22 @@
             document.getElementById('loading-overlay').classList.add('hidden');
         }
 
+        // User menu dropdown toggle
+        const userMenu = document.getElementById('user-menu');
+        const userDropdown = document.getElementById('user-dropdown');
+        
+        if (userMenu && userDropdown) {
+            userMenu.addEventListener('click', function(e) {
+                e.stopPropagation();
+                userDropdown.classList.toggle('hidden');
+            });
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', function() {
+                userDropdown.classList.add('hidden');
+            });
+        }
+
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
