@@ -17,7 +17,7 @@ class UnifiedService:
     """Service for unified credit and workspace management with Penora"""
     
     def __init__(self):
-        self.base_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
+        self.base_url = "https://penora.com/api"
         self.app_name = "imagegene"
         self.penora_api_key = os.getenv("PENORA_API_KEY", "")
         logger.info("UnifiedService initialized with Penora API integration")
@@ -32,7 +32,7 @@ class UnifiedService:
             }
             
             response = requests.get(
-                f"{self.base_url}/api/user/{user_id}/info",
+                f"{self.base_url}/user/{user_id}/info",
                 headers=headers,
                 timeout=5
             )
@@ -85,7 +85,7 @@ class UnifiedService:
             }
             
             response = requests.post(
-                f"{self.base_url}/api/deduct-credits",
+                f"{self.base_url}/deduct-credits",
                 json={
                     'user_id': user_id,
                     'amount': amount,

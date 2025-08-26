@@ -189,33 +189,6 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', showKuCoins);
     });
     
-    // User dropdown menu functionality
-    const userMenuButton = document.getElementById('user-menu-button');
-    const userMenu = document.getElementById('user-menu');
-    
-    if (userMenuButton && userMenu) {
-        // Toggle dropdown on button click
-        userMenuButton.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            userMenu.classList.toggle('hidden');
-        });
-        
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(e) {
-            if (!userMenuButton.contains(e.target) && !userMenu.contains(e.target)) {
-                userMenu.classList.add('hidden');
-            }
-        });
-        
-        // Close dropdown on escape key
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                userMenu.classList.add('hidden');
-            }
-        });
-    }
-    
     // Fix navigation links to use proper URLs
     const navLinks = document.querySelectorAll('nav a[href]');
     navLinks.forEach(link => {
