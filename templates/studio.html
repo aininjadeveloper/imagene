@@ -867,21 +867,13 @@
 
         // User menu functionality
         function initializeUserMenu() {
-            console.log('Initializing user menu...');
             const userMenuBtn = document.getElementById('user-menu');
             const userDropdown = document.getElementById('user-dropdown');
             
-            console.log('User menu button:', userMenuBtn);
-            console.log('User dropdown:', userDropdown);
-            
             if (userMenuBtn && userDropdown) {
-                console.log('Adding click listener to user menu...');
                 userMenuBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
                     e.stopPropagation();
-                    console.log('User menu clicked!');
                     userDropdown.classList.toggle('hidden');
-                    console.log('Dropdown hidden class:', userDropdown.classList.contains('hidden'));
                 });
                 
                 // Close dropdown when clicking outside
@@ -892,9 +884,6 @@
                 userDropdown.addEventListener('click', function(e) {
                     e.stopPropagation();
                 });
-                console.log('User menu initialized successfully');
-            } else {
-                console.error('User menu elements not found!');
             }
         }
 
@@ -907,6 +896,159 @@
             setFormat('png');
             updateImageBusDisplay();
             updateToolStates();
+        });
+    </script>
+</body>
+</html>
+
+        // Image upload handling
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentImageUrl = e.target.result;
+                    displayUploadedImage(e.target.result);
+                    document.getElementById('edit-tools').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function displayUploadedImage(dataUrl) {
+            displayImage(dataUrl, null, {
+                dimensions: 'Uploaded',
+                size: 'Unknown',
+                creditsUsed: 0
+            });
+        }
+
+        // Image processing
+        async function processImage(operation) {
+            if (!currentImageUrl) {
+                alert('Please upload or generate an image first');
+                return;
+            }
+
+            const creditCosts = {
+                'img2img': 2,
+
+                'upscale': 2
+            };
+
+            const requiredCredits = creditCosts[operation] || 1;
+
+            // Always allow operations by ensuring minimum credits
+            if (userCredits < requiredCredits) {
+                userCredits = Math.max(userCredits, 1000);
+                updateCreditsDisplay(userCredits);
+            }
+
+            const messages = {
+                'img2img': 'Transforming your image...',
+
+                'upscale': 'Upscaling image...'
+            };
+
+            showLoading(messages[operation] || 'Processing...');
+
+            const formData = new FormData();
+
+            // Convert data URL to blob if needed
+            if (currentImageUrl.startsWith('data:')) {
+                const response = await fetch(currentImageUrl);
+                const blob = await response.blob();
+                formData.append('image', blob, 'image.png');
+            } else if (currentImageId) {
+                formData.append('source_id', currentImageId);
+            }
+
+            // Add operation-specific parameters
+            if (operation === 'img2img') {
+                const prompt = document.getElementById('img2img-prompt').value.trim();
+                if (!prompt) {
+                    hideLoading();
+                    alert('Please enter a transformation prompt');
+                    return;
+                }
+                formData.append('prompt', prompt);
+                formData.append('strength', '0.7');
+            } else if (operation === 'upscale') {
+                const factor = document.getElementById('upscale-factor').value;
+                formData.append('scale_factor', factor);
+            }
+
+            try {
+                const endpoint = operation === 'img2img' ? '/api/img2img' : 
+ 
+                                '/api/upscale';
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayImage(result.output_url || result.image_url, result.image_id, {
+                        dimensions: result.meta?.dimensions || 'Unknown',
+                        size: result.meta?.file_size || 'Unknown',
+                        creditsUsed: result.credits_used || requiredCredits
+                    });
+                    updateCreditsDisplay(result.remaining_credits);
+                } else {
+                    alert('Error: ' + (result.message || result.error || 'Processing failed'));
+                }
+            } catch (error) {
+                alert('Network error: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // UI helper functions
+        function displayImage(url, imageId, info) {
+            currentImageUrl = url;
+            currentImageId = imageId;
+
+            document.getElementById('current-image').src = url;
+            document.getElementById('current-image-section').classList.remove('hidden');
+
+            if (info) {
+                document.getElementById('image-dimensions').textContent = `Dimensions: ${info.dimensions}`;
+                document.getElementById('image-size').textContent = `Size: ${info.size}`;
+                document.getElementById('credits-used').textContent = `Credits Used: ${info.creditsUsed}`;
+            }
+        }
+
+        function useForEdit() {
+            switchTab('edit');
+            document.getElementById('edit-tools').classList.remove('hidden');
+        }
+
+        function downloadImage() {
+            if (currentImageUrl) {
+                const a = document.createElement('a');
+                a.href = currentImageUrl;
+                a.download = `imagegene-${Date.now()}.png`;
+                a.click();
+            }
+        }
+
+        function showLoading(message) {
+            document.getElementById('loading-message').textContent = message;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            feather.replace();
+            initializeUserMenu();
         });
     </script>
 </body>
