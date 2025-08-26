@@ -901,49 +901,6 @@
 </body>
 </html>
 
-        // Image upload handling
-        function handleImageUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    currentImageUrl = e.target.result;
-                    displayUploadedImage(e.target.result);
-                    document.getElementById('edit-tools').classList.remove('hidden');
-                };
-                reader.readAsDataURL(file);
-            }
-        }
-
-        function displayUploadedImage(dataUrl) {
-            displayImage(dataUrl, null, {
-                dimensions: 'Uploaded',
-                size: 'Unknown',
-                creditsUsed: 0
-            });
-        }
-
-        // Image processing
-        async function processImage(operation) {
-            if (!currentImageUrl) {
-                alert('Please upload or generate an image first');
-                return;
-            }
-
-            const creditCosts = {
-                'img2img': 2,
-
-                'upscale': 2
-            };
-
-            const requiredCredits = creditCosts[operation] || 1;
-
-            // Always allow operations by ensuring minimum credits
-            if (userCredits < requiredCredits) {
-                userCredits = Math.max(userCredits, 1000);
-                updateCreditsDisplay(userCredits);
-            }
-
             const messages = {
                 'img2img': 'Transforming your image...',
 
