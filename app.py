@@ -54,12 +54,10 @@ from services.router import do_img2img, do_inpaint, do_upscale
 from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
-from credit_system import credit_system, get_credit_status
-from jwt_credit_service import jwt_credit_service
+from credit_system import credit_system, require_credits, get_credit_status
 from credit_utils import check_and_deduct_credits, get_tool_credit_costs
 from storage_service import storage_service
 from unified_service import UnifiedService
-from credit_service import credit_service
 unified_service = UnifiedService()
 
 @app.route('/api/user/credits-status')
@@ -300,23 +298,15 @@ def require_auth(f):
         
         # Check if user is already logged in via session
         if 'user_data' in session and session['user_data'].get('valid'):
-            # Force sync credits with JWT token on every request
+            # Force sync credits with Penora on every request
             user_data = session['user_data']
             if user_data.get('user_id'):
-                # Get real credits from JWT token (same as Penora shows)
-                jwt_credits = jwt_credit_service.get_user_credits_from_jwt(user_data['user_id'])
-                if jwt_credits > 0:
-                    user_data['credits'] = jwt_credits
-                    session['user_data'] = user_data
-                    session.modified = True
-                    logging.info(f"✅ FRONTEND: Updated session credits to {jwt_credits} for user {user_data['user_id']}")
-                else:
-                    # Fallback to Penora API if JWT fails
-                    penora_credits = credit_system.get_user_credits(user_data['user_id'])
-                    user_data['credits'] = penora_credits
-                    session['user_data'] = user_data
-                    session.modified = True
-                    logging.info(f"🔄 AUTH: Synced user {user_data['user_id']} credits to {penora_credits} KU")
+                # Get real credits from Penora (not cached)
+                penora_credits = credit_system.get_user_credits(user_data['user_id'])
+                user_data['credits'] = penora_credits
+                session['user_data'] = user_data
+                session.modified = True
+                logging.info(f"🔄 AUTH: Synced user {user_data['user_id']} credits to {penora_credits} KU")
             return f(*args, **kwargs)
         
         # Check for SukuSuku.ai redirect parameters (direct app access)
@@ -328,9 +318,6 @@ def require_auth(f):
         
         # If we have a token, validate it
         if token:
-            # Store JWT token in session for credit extraction
-            session['jwt_token'] = token
-            
             auth_result = auth_service.validate_token(token)
             if auth_result.get('valid'):
                 session['user_data'] = auth_result
@@ -365,9 +352,6 @@ def index():
     auth_token = request.headers.get('Authorization', '').replace('Bearer ', '') or request.args.get('token')
     
     if auth_token:
-        # Store JWT token in session for credit extraction
-        session['jwt_token'] = auth_token
-        
         auth_result = auth_service.validate_token(auth_token)
         if auth_result.get('valid'):
             session['user_data'] = auth_result
@@ -420,13 +404,20 @@ def index():
                              authenticated=False,
                              projects=[])
     
-    # Force refresh credits for authenticated users using JWT system (SINGLE SOURCE OF TRUTH)
+    # Force refresh credits for authenticated users to fix display
     user_id = user_data.get('user_id')
     if user_id:
-        # Use JWT system as the ONLY source of credits to prevent conflicts
-        jwt_credits = jwt_credit_service.update_session_credits(user_id)
-        if jwt_credits is not None:
-            user_data = session.get('user_data', user_data)  # Get updated session data
+        try:
+            # Get fresh credits from database
+            from models import User
+            user = User.query.filter_by(id=user_id).first()
+            if user:
+                user_data['credits'] = user.credits
+                session['user_data'] = user_data
+                session.permanent = True
+                logging.info(f"✅ FRONTEND: Updated session credits to {user.credits} for user {user_id}")
+        except Exception as e:
+            logging.error(f"Error refreshing credits: {e}")
     
     # Get Penora projects for authenticated users
     penora_result = get_penora_projects()
@@ -477,20 +468,14 @@ def sync_sukusuku_user_to_database(user_data):
 def generate_page():
     user_data = session.get('user_data')
     generation_type = request.args.get('type', 'text-to-image')
-    tab = request.args.get('tab', 'txt2img')
+    penora_result = get_penora_projects()
+    projects = penora_result.get('projects', [])
     
-    # Real-time credit sync with JWT
-    user_id = user_data.get('user_id')
-    if user_id:
-        jwt_credits = jwt_credit_service.update_session_credits(user_id)
-        if jwt_credits is not None:
-            user_data = session.get('user_data', user_data)
-    
-    return render_template('studio.html', 
+    return render_template('index.html', 
                          user=user_data, 
                          authenticated=True,
-                         generation_type=generation_type,
-                         active_tab=tab)
+                         projects=projects,
+                         generation_type=generation_type)
 
 @app.route('/workspace')
 @require_auth
@@ -798,75 +783,49 @@ def pricing():
     """Penora-style credit pricing page"""
     user_data = session.get('user_data')
     
-    # Penora-style packages matching exact pricing structure
+    # Mock packages for now - in a real app this would come from a service
     packages = {
-        'monthly': [
+        'packages': [
             {
-                'id': 'lite_monthly',
-                'name': 'Lite',
-                'credits': 500,
-                'price': 2000,  # $20.00 in cents
-                'price_display': '$20',
-                'billing': 'monthly',
+                'id': 'starter',
+                'name': 'Starter Pack',
+                'credits': 50,
+                'price': 499,  # in cents
+                'price_display': '$4.99',
                 'popular': False,
-                'description': 'Perfect for new writers & casual users'
+                'description': 'Perfect for trying out ImageGene'
             },
             {
-                'id': 'pro_monthly', 
-                'name': 'Pro',
-                'credits': 1500,
-                'price': 5000,  # $50.00 in cents
-                'price_display': '$50',
-                'billing': 'monthly',
+                'id': 'pro',
+                'name': 'Pro Pack',
+                'credits': 150,
+                'price': 999,  # in cents
+                'price_display': '$9.99',
                 'popular': True,
-                'description': 'Best value for consistent creators'
+                'description': 'Best value for regular users'
             },
             {
-                'id': 'studio_monthly',
-                'name': 'Studio',
-                'credits': 5000,
-                'price': 15000,  # $150.00 in cents
-                'price_display': '$150',
-                'billing': 'monthly',
+                'id': 'premium',
+                'name': 'Premium Pack',
+                'credits': 350,
+                'price': 1999,  # in cents
+                'price_display': '$19.99',
                 'popular': False,
-                'description': 'For teams & publishing workflows'
-            }
-        ],
-        'yearly': [
-            {
-                'id': 'lite_yearly',
-                'name': 'Lite (Yearly)',
-                'credits': 3000,  # 250/month x 12
-                'price': 12000,  # $120.00 in cents (50% off)
-                'price_display': '$120',
-                'billing': 'yearly',
-                'popular': False,
-                'description': 'Long-term casual usage'
+                'description': 'For power users and professionals'
             },
             {
-                'id': 'pro_yearly',
-                'name': 'Pro (Yearly)', 
-                'credits': 9000,  # 750/month x 12
-                'price': 30000,  # $300.00 in cents (50% off)
-                'price_display': '$300',
-                'billing': 'yearly',
-                'popular': True,
-                'description': 'Best value for power users'
-            },
-            {
-                'id': 'studio_yearly',
-                'name': 'Studio (Yearly)',
-                'credits': 30000,  # 2500/month x 12
-                'price': 90000,  # $900.00 in cents (50% off)
-                'price_display': '$900',
-                'billing': 'yearly',
+                'id': 'ultimate',
+                'name': 'Ultimate Pack',
+                'credits': 750,
+                'price': 3999,  # in cents
+                'price_display': '$39.99',
                 'popular': False,
-                'description': 'For teams & enterprise usage'
+                'description': 'Maximum credits for heavy usage'
             }
         ]
     }
     
-    return render_template('pricing.html', user=user_data, packages=packages, authenticated=True)
+    return render_template('pricing.html', user=user_data, packages=packages['packages'], authenticated=True)
 
 @app.route('/account')
 @require_auth
@@ -885,20 +844,33 @@ def account():
                                  authenticated=False,
                                  user={}), 401
         
-        # Get current credits from JWT system (SINGLE SOURCE OF TRUTH)
-        jwt_credits = jwt_credit_service.update_session_credits(user_id)
-        if jwt_credits is not None:
-            current_credits = jwt_credits
-            user_data = session.get('user_data', user_data)  # Get updated session data
-        else:
+        # Get current credits from unified system
+        try:
+            current_credits = unified_service.get_user_credits(user_id)
+            logging.info(f"Retrieved {current_credits} credits for user {user_id}")
+            
+            # Update user_data with current credits
+            user_data = dict(user_data)  # Make a copy to avoid dict mutation issues
+            user_data['credits'] = current_credits
+            session['user_data'] = user_data
+            session.permanent = True
+            
+            credit_info = {
+                'success': True,
+                'credits': current_credits,
+                'original_credits': current_credits,
+                'used_credits': 0
+            }
+            
+        except Exception as e:
+            logging.error(f"Error getting credits: {e}")
             current_credits = user_data.get('credits', 0)
-        
-        credit_info = {
-            'success': True,
-            'credits': current_credits,
-            'original_credits': current_credits,
-            'used_credits': 0
-        }
+            credit_info = {
+                'success': True,
+                'credits': current_credits,
+                'original_credits': current_credits,
+                'used_credits': 0
+            }
         
         # Get transaction history
         try:
@@ -1151,18 +1123,17 @@ def studio():
     try:
         user_data = session.get('user_data', {})
         
-        # Force sync credits with JWT system (SINGLE SOURCE OF TRUTH)
+        # Force sync credits with Penora API
         user_id = user_data.get('user_id')
         if user_id:
-            # Get real-time credits from JWT system only
-            jwt_credits = jwt_credit_service.update_session_credits(user_id)
-            if jwt_credits is not None:
-                user_data = session.get('user_data', user_data)  # Get updated session data
-                logging.info(f"🎨 STUDIO: Loaded {jwt_credits} KU from JWT for user {user_id}")
-            else:
-                logging.warning(f"🎨 STUDIO: No JWT credits available for user {user_id}")
+            # Get real-time credits from Penora
+            penora_credits = credit_system.get_user_credits(user_id)
+            user_data['credits'] = penora_credits
+            session['user_data'] = user_data
+            session.permanent = True
+            logging.info(f"🎨 STUDIO: Loaded {penora_credits} KU from Penora for user {user_id}")
         
-        return render_template('tools.html', 
+        return render_template('studio.html', 
                              authenticated=True,
                              user=user_data)
                              

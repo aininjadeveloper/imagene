@@ -2,13 +2,6 @@
 
 ImageGene is a Flask-based AI image generator that creates high-quality images from text prompts using DeepInfra's Stable Diffusion 3.5 Medium API. It features seamless integration with SukuSuku.ai authentication and Penora's unified credit/workspace system, allowing users to access content across both applications with shared 1MB storage. The application maintains a professional Penora-inspired dark theme, complete with real-time credit synchronization, unified project management, and shared workspace functionality.
 
-## Recent Changes (2025-08-28)
-✅ **JWT-Based Credit System**: Implemented JWT token credit extraction to ensure users see identical credit balances across Penora and ImageGene platforms  
-✅ **Authentication Synchronization**: Fixed user account mismatches - users now see the same account information in both applications  
-✅ **Real-Time Credit Display**: JWT credit service extracts credits directly from authentication tokens (same source as Penora uses)  
-✅ **Credit System Working**: Successfully displays 50 KU credits for authenticated users matching their Penora balance  
-✅ **User Account Sync**: Displays correct user names ("Ayush Singh") and emails across both platforms
-
 # User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -56,7 +49,7 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 - **HuggingFace Inference Endpoints**: Provides AI upscaling (Real-ESRGAN, SwinIR) and face restoration (GFPGAN).
 - **Local Models**: U2Net for background removal and official diffusers library for local Stable Diffusion img2img.
 - **Model Endpoints**: `stabilityai/sd3.5-medium` and custom HuggingFace endpoints.
-- **Penora API**: Production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) with authenticated API key for unified credit system and project synchronization.
+- **Penora API**: Production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) for unified endpoints.
 
 ## Frontend Libraries
 - **Tailwind CSS**: Utility-first CSS framework (CDN).

@@ -17,7 +17,7 @@ class UnifiedService:
     """Service for unified credit and workspace management with Penora"""
     
     def __init__(self):
-        self.base_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api"
+        self.base_url = "https://penora.com/api"
         self.app_name = "imagegene"
         self.penora_api_key = os.getenv("PENORA_API_KEY", "")
         logger.info("UnifiedService initialized with Penora API integration")
@@ -26,7 +26,7 @@ class UnifiedService:
         """Get user information from Penora API"""
         try:
             headers = {
-                'X-API-Key': self.penora_api_key,
+                'Authorization': f'Bearer {self.penora_api_key}',
                 'Content-Type': 'application/json',
                 'X-App-Source': self.app_name
             }
@@ -56,21 +56,14 @@ class UnifiedService:
             return {'success': False, 'error': str(e)}
     
     def get_user_credits(self, user_id: str) -> int:
-        """Get user's current credit balance - REDIRECTED TO JWT SYSTEM"""
+        """Get user's current credit balance"""
         try:
-            # ALWAYS use JWT system instead of API calls
-            from jwt_credit_service import jwt_credit_service
-            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
-            
-            if jwt_credits is not None:
-                logger.info(f"🎫 JWT REDIRECT: Using JWT credits ({jwt_credits} KU) for user {user_id}")
-                return jwt_credits
-            else:
-                logger.warning(f"⚠️ NO JWT TOKEN: No credits available for user {user_id}")
-                return 0
-                
+            user_info = self.get_user_info(user_id)
+            if user_info.get('success'):
+                return user_info.get('credits', 0)
+            return 0
         except Exception as e:
-            logger.error(f"Error getting JWT credits: {e}")
+            logger.error(f"Error getting user credits: {e}")
             return 0
     
     def check_credits_available(self, user_id: str, required_credits: int) -> bool:

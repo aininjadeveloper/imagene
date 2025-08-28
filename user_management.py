@@ -40,13 +40,14 @@ class UserManager:
             
             if not user:
                 # Create new user with full KU coins setup
-                user = User()
-                user.id = user_id
-                user.email = email
-                user.credits = credits
-                user.total_purchased = credits
-                user.total_used = 0
-                user.plan_type = user_data.get('plan_type', 'free')
+                user = User(
+                    id=user_id,
+                    email=email,
+                    credits=credits,
+                    total_purchased=credits,
+                    total_used=0,
+                    plan_type=user_data.get('plan_type', 'free')
+                )
                 db.session.add(user)
                 self.logger.info(f"✅ NEW USER CREATED: {user_id} with {credits} KU coins")
                 action = "created"
@@ -124,21 +125,12 @@ class UserManager:
             return False
     
     def get_user_credits(self, user_id: str) -> int:
-        """Get current KU coins balance for user - REDIRECTED TO JWT SYSTEM"""
+        """Get current KU coins balance for user"""
         try:
-            # ALWAYS use JWT system instead of database
-            from jwt_credit_service import jwt_credit_service
-            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
-            
-            if jwt_credits is not None:
-                self.logger.info(f"🎫 JWT REDIRECT: Using JWT credits ({jwt_credits} KU) for user {user_id}")
-                return jwt_credits
-            else:
-                self.logger.warning(f"⚠️ NO JWT TOKEN: No credits available for user {user_id}")
-                return 0
-                
+            user = User.query.filter_by(id=user_id).first()
+            return user.credits if user else 0
         except Exception as e:
-            self.logger.error(f"Error getting JWT credits: {e}")
+            self.logger.error(f"Error getting user credits: {e}")
             return 0
     
     def deduct_credits(self, user_id: str, amount: int, description: str = "KU coins usage") -> Dict[str, Any]:
