@@ -68,9 +68,9 @@ class KUCreditSystem:
                 logging.warning(f"❌ ENDPOINT ERROR: {endpoint} - {e}")
                 continue
         
-        # If all Penora endpoints fail, use local database fallback
-        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. Using local credit system.")
-        return self.get_local_credits(user_id)
+        # If all Penora endpoints fail, return 0 credits (no free credits)
+        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. No credits available.")
+        return 0
     
     def deduct_credits(self, user_id, amount, operation):
         """Deduct credits from Penora API"""
@@ -157,12 +157,12 @@ class KUCreditSystem:
                 logging.info(f"💾 LOCAL CREDITS: User {user_id} has {user.credits} KU")
                 return user.credits
             else:
-                # Set default credits for new user
-                logging.info(f"🎁 NEW USER: Setting 1000 KU for user {user_id}")
-                return 1000  # Default credits for new users
+                # No credits found for user
+                logging.info(f"❌ NO CREDITS: User {user_id} has no credits in local system")
+                return 0
         except Exception as e:
             logging.error(f"Error getting local credits: {e}")
-            return 1000  # Fallback default
+            return 0  # No fallback credits
     
     def deduct_local_credits(self, user_id, amount, operation):
         """Deduct credits from local database"""
