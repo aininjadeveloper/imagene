@@ -58,6 +58,7 @@ from credit_system import credit_system, require_credits, get_credit_status
 from credit_utils import check_and_deduct_credits, get_tool_credit_costs
 from storage_service import storage_service
 from unified_service import UnifiedService
+from credit_service import credit_service
 unified_service = UnifiedService()
 
 @app.route('/api/user/credits-status')
