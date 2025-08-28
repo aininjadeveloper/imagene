@@ -17,7 +17,7 @@ class UnifiedService:
     """Service for unified credit and workspace management with Penora"""
     
     def __init__(self):
-        self.base_url = "https://penora.com/api"
+        self.base_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api"
         self.app_name = "imagegene"
         self.penora_api_key = os.getenv("PENORA_API_KEY", "")
         logger.info("UnifiedService initialized with Penora API integration")

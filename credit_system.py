@@ -11,8 +11,8 @@ from flask import session, jsonify, request
 import time
 
 # Penora API configuration - Production endpoints
-PENORA_API_BASE = "https://penora.com/api"
-PENORA_API_FALLBACK = "https://api.penora.com"  # Alternative endpoint
+PENORA_API_BASE = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev/api"
+PENORA_API_FALLBACK = "https://penora.com/api"  # Alternative endpoint
 
 class KUCreditSystem:
     def __init__(self):
@@ -35,8 +35,9 @@ class KUCreditSystem:
         # Cache miss or expired, fetch from Penora API
         endpoints = [
             f"{PENORA_API_BASE}/user/{user_id}/credits",
-            f"{PENORA_API_BASE}/imagegene/user/{user_id}/credits",
-            f"{PENORA_API_FALLBACK}/user/{user_id}/credits"
+            f"{PENORA_API_BASE}/credits/{user_id}",
+            f"{PENORA_API_FALLBACK}/user/{user_id}/credits",
+            f"{PENORA_API_FALLBACK}/imagegene/user/{user_id}/credits"
         ]
         
         headers = {
@@ -67,9 +68,9 @@ class KUCreditSystem:
                 logging.warning(f"❌ ENDPOINT ERROR: {endpoint} - {e}")
                 continue
         
-        # If all Penora endpoints fail, return 0 credits
-        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. No credits available.")
-        return 0
+        # If all Penora endpoints fail, use local database fallback
+        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. Using local credit system.")
+        return self.get_local_credits(user_id)
     
     def deduct_credits(self, user_id, amount, operation):
         """Deduct credits from Penora API"""
@@ -113,7 +114,8 @@ class KUCreditSystem:
                 
         except Exception as e:
             logging.error(f"Penora credit deduction error: {e}")
-            return {"success": False, "error": str(e)}
+            # Try local deduction as fallback
+            return self.deduct_local_credits(user_id, amount, operation)
     
     def check_sufficient_credits(self, user_id, required_amount):
         """Check if user has sufficient credits"""
@@ -139,11 +141,60 @@ class KUCreditSystem:
             
         except Exception as e:
             logging.error(f"Credit sync failed: {e}")
-            # Fallback to default
+            # Fallback to local credits
+            local_credits = self.get_local_credits(user_id)
             if 'user_data' in session:
-                session['user_data']['credits'] = DEFAULT_CREDITS
+                session['user_data']['credits'] = local_credits
                 session.modified = True
-            return DEFAULT_CREDITS
+            return local_credits
+
+    def get_local_credits(self, user_id):
+        """Get credits from local database as fallback"""
+        try:
+            from models import User, db
+            user = User.query.filter_by(id=user_id).first()
+            if user and hasattr(user, 'credits'):
+                logging.info(f"💾 LOCAL CREDITS: User {user_id} has {user.credits} KU")
+                return user.credits
+            else:
+                # Set default credits for new user
+                logging.info(f"🎁 NEW USER: Setting 1000 KU for user {user_id}")
+                return 1000  # Default credits for new users
+        except Exception as e:
+            logging.error(f"Error getting local credits: {e}")
+            return 1000  # Fallback default
+    
+    def deduct_local_credits(self, user_id, amount, operation):
+        """Deduct credits from local database"""
+        try:
+            from models import User, db
+            user = User.query.filter_by(id=user_id).first()
+            if user:
+                if not hasattr(user, 'credits') or user.credits is None:
+                    user.credits = 1000  # Initialize if missing
+                
+                if user.credits >= amount:
+                    user.credits -= amount
+                    db.session.commit()
+                    
+                    # Clear cache
+                    cache_key = f"credits_{user_id}"
+                    if cache_key in self.cache:
+                        del self.cache[cache_key]
+                    
+                    logging.info(f"💰 LOCAL DEDUCT: {amount} KU from user {user_id}, remaining: {user.credits}")
+                    return {
+                        "success": True,
+                        "remaining_credits": user.credits,
+                        "deducted": amount
+                    }
+                else:
+                    return {"success": False, "error": "Insufficient credits"}
+            else:
+                return {"success": False, "error": "User not found"}
+        except Exception as e:
+            logging.error(f"Error deducting local credits: {e}")
+            return {"success": False, "error": str(e)}
 
 # Global credit system instance
 credit_system = KUCreditSystem()
