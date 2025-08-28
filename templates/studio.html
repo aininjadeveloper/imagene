@@ -43,6 +43,19 @@
             opacity: 0.6;
             pointer-events: none;
         }
+        .tab-btn.active {
+            background-color: #E11D48;
+            color: white;
+        }
+        .tab-btn {
+            color: #9CA3AF;
+        }
+        .style-card.active {
+            border-color: #E11D48;
+        }
+        .shape-btn.active {
+            border-color: #E11D48;
+        }
     </style>
 </head>
 <body class="min-h-screen">
@@ -111,54 +124,178 @@
     </header>
 
     <!-- Main Content -->
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Title -->
-        <div class="text-center mb-8">
-            <h2 class="text-3xl font-bold text-dark-text mb-2">AI Image Generator</h2>
-            <p class="text-gray-400">Create stunning images from text prompts</p>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Navigation Tabs -->
+        <div class="flex justify-center mb-8">
+            <div class="bg-dark-card border border-dark-border rounded-lg p-1 flex">
+                <button id="txt2img-tab" onclick="switchTab('txt2img')" class="tab-btn active px-6 py-2 rounded-md text-sm font-medium transition-colors">
+                    Text to Image
+                </button>
+                <button id="img2img-tab" onclick="switchTab('img2img')" class="tab-btn px-6 py-2 rounded-md text-sm font-medium transition-colors">
+                    Image to Image
+                </button>
+            </div>
         </div>
 
-        <!-- Generation Form -->
-        <div class="bg-dark-card border border-dark-border rounded-xl p-6">
-            <div class="space-y-6">
-                <!-- Prompt Input -->
-                <div>
-                    <label class="block text-sm font-medium text-dark-text mb-2">Describe your image</label>
-                    <textarea id="prompt" placeholder="A majestic mountain landscape at sunset with golden light..." 
-                             class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
-                             rows="4"></textarea>
+        <!-- Text to Image Interface -->
+        <div id="txt2img-interface" class="generation-interface">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Panel - Controls -->
+                <div class="space-y-6">
+                    <!-- Style Selection -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-dark-text mb-4">Style</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <button onclick="selectStyle('single')" class="style-card active bg-dark-bg border-2 border-penora-red rounded-lg p-4 text-left transition-colors">
+                                <div class="flex items-center mb-2">
+                                    <i data-feather="image" class="w-5 h-5 text-penora-red mr-2"></i>
+                                    <span class="font-medium text-dark-text">Single Image</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Movie posters, book covers</p>
+                            </button>
+                            <button onclick="selectStyle('character')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-left transition-colors">
+                                <div class="flex items-center mb-2">
+                                    <i data-feather="user" class="w-5 h-5 text-gray-400 mr-2"></i>
+                                    <span class="font-medium text-dark-text">Character Design</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Heroes, villains, portraits</p>
+                            </button>
+                            <button onclick="selectStyle('concept')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-left transition-colors">
+                                <div class="flex items-center mb-2">
+                                    <i data-feather="layers" class="w-5 h-5 text-gray-400 mr-2"></i>
+                                    <span class="font-medium text-dark-text">Concept Art</span>
+                                </div>
+                                <p class="text-sm text-gray-400">Environments, scenes</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Prompt Input -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-dark-text mb-4">Prompt</h3>
+                        <textarea id="txt2img-prompt" placeholder="Describe what you want to generate..." 
+                                 class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
+                                 rows="6"></textarea>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-sm text-gray-400">0/500 characters</span>
+                        </div>
+                    </div>
+
+                    <!-- Settings -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-dark-text mb-4">Settings</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-dark-text mb-2">Style</label>
+                                <select class="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text">
+                                    <option>Auto (Recommended)</option>
+                                    <option>Photorealistic</option>
+                                    <option>Digital Art</option>
+                                    <option>Fantasy</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-dark-text mb-2">Aspect Ratio</label>
+                                <select class="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text">
+                                    <option>Square (1:1)</option>
+                                    <option>Landscape (16:9)</option>
+                                    <option>Portrait (4:5)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generate Button -->
+                    <button onclick="generateFromText()" class="w-full gradient-brand hover:opacity-90 text-white font-semibold py-4 px-6 rounded-lg transition-opacity flex items-center justify-center">
+                        <i data-feather="zap" class="w-5 h-5 mr-2"></i>
+                        Generate Image
+                    </button>
                 </div>
 
-                <!-- Negative Prompt -->
-                <div>
-                    <label class="block text-sm font-medium text-dark-text mb-2">Negative prompt (optional)</label>
-                    <textarea id="negative-prompt" placeholder="blurry, low quality, distorted..." 
-                             class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
-                             rows="2"></textarea>
-                </div>
-
-                <!-- Aspect Ratio -->
-                <div>
-                    <label class="block text-sm font-medium text-dark-text mb-2">Aspect Ratio</label>
-                    <div class="flex gap-3">
-                        <button type="button" onclick="setAspectRatio('1:1')" 
-                               class="aspect-ratio-btn bg-dark-bg border border-dark-border hover:border-penora-red px-4 py-2 rounded-lg text-sm text-dark-text transition-colors"
-                               data-ratio="1:1">Square (1:1)</button>
-                        <button type="button" onclick="setAspectRatio('16:9')" 
-                               class="aspect-ratio-btn bg-dark-bg border border-dark-border hover:border-penora-red px-4 py-2 rounded-lg text-sm text-dark-text transition-colors"
-                               data-ratio="16:9">Landscape (16:9)</button>
-                        <button type="button" onclick="setAspectRatio('4:5')" 
-                               class="aspect-ratio-btn bg-dark-bg border border-dark-border hover:border-penora-red px-4 py-2 rounded-lg text-sm text-dark-text transition-colors"
-                               data-ratio="4:5">Portrait (4:5)</button>
+                <!-- Right Panel - Preview -->
+                <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-dark-text mb-4">Preview</h3>
+                    <div id="txt2img-preview" class="aspect-square bg-dark-bg border-2 border-dashed border-dark-border rounded-lg flex items-center justify-center">
+                        <div class="text-center">
+                            <i data-feather="image" class="w-12 h-12 text-gray-500 mx-auto mb-2"></i>
+                            <p class="text-gray-400">Generated image will appear here</p>
+                        </div>
                     </div>
                 </div>
+            </div>
+        </div>
 
-                <!-- Generate Button -->
-                <button id="generate-btn" onclick="generateImage()" 
-                       class="w-full gradient-brand hover:opacity-90 text-white font-semibold py-4 px-6 rounded-lg transition-opacity flex items-center justify-center">
-                    <i data-feather="image" class="w-5 h-5 mr-2"></i>
-                    Generate Image (3 KU)
-                </button>
+        <!-- Image to Image Interface -->
+        <div id="img2img-interface" class="generation-interface hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Panel - Controls -->
+                <div class="space-y-6">
+                    <!-- Upload Area -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-dark-text mb-4">Base Image</h3>
+                        <div id="img2img-upload" class="border-2 border-dashed border-dark-border rounded-lg p-8 text-center hover:border-penora-red transition-colors cursor-pointer">
+                            <input type="file" id="img2img-file" class="hidden" accept="image/*">
+                            <i data-feather="upload" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
+                            <h3 class="text-lg font-medium text-dark-text mb-2">Upload your base image</h3>
+                            <p class="text-gray-400 mb-4">PNG, JPG up to 10MB</p>
+                        </div>
+                        <div id="img2img-preview-container" class="hidden mt-4">
+                            <img id="img2img-preview-img" class="w-full rounded-lg">
+                            <button onclick="changeImage()" class="mt-2 text-penora-red hover:text-red-400 text-sm">Change Image</button>
+                        </div>
+                    </div>
+
+                    <!-- Transformation Description -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-dark-text mb-4">Transformation Description</h3>
+                        <textarea id="img2img-prompt" placeholder="Transform this image into a cyberpunk cityscape with neon lights..." 
+                                 class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
+                                 rows="4"></textarea>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-sm text-gray-400">0/500 characters</span>
+                        </div>
+                    </div>
+
+                    <!-- Output Shape -->
+                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                        <h3 class="text-lg font-semibold text-dark-text mb-4">Output Shape</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <button onclick="selectShape('square')" class="shape-btn active bg-dark-bg border-2 border-penora-red rounded-lg p-3 text-center transition-colors">
+                                <div class="w-8 h-8 bg-dark-border mx-auto mb-2 rounded"></div>
+                                <span class="text-xs text-dark-text">Square</span>
+                            </button>
+                            <button onclick="selectShape('landscape')" class="shape-btn bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-3 text-center transition-colors">
+                                <div class="w-10 h-6 bg-dark-border mx-auto mb-2 rounded"></div>
+                                <span class="text-xs text-dark-text">Landscape</span>
+                            </button>
+                            <button onclick="selectShape('portrait')" class="shape-btn bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-3 text-center transition-colors">
+                                <div class="w-6 h-10 bg-dark-border mx-auto mb-2 rounded"></div>
+                                <span class="text-xs text-dark-text">Portrait</span>
+                            </button>
+                            <button onclick="selectShape('original')" class="shape-btn bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-3 text-center transition-colors">
+                                <div class="w-8 h-8 bg-dark-border mx-auto mb-2 rounded-sm"></div>
+                                <span class="text-xs text-dark-text">Original</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Transform Button -->
+                    <button onclick="transformImage()" class="w-full gradient-brand hover:opacity-90 text-white font-semibold py-4 px-6 rounded-lg transition-opacity flex items-center justify-center">
+                        <i data-feather="zap" class="w-5 h-5 mr-2"></i>
+                        Transform Image
+                    </button>
+                </div>
+
+                <!-- Right Panel - Result -->
+                <div class="bg-dark-card border border-dark-border rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-dark-text mb-4">Result</h3>
+                    <div id="img2img-result" class="aspect-square bg-dark-bg border-2 border-dashed border-dark-border rounded-lg flex items-center justify-center">
+                        <div class="text-center">
+                            <i data-feather="image" class="w-12 h-12 text-gray-500 mx-auto mb-2"></i>
+                            <p class="text-gray-400">Transformed image will appear here</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -195,13 +332,93 @@
 
     <script>
         let selectedAspectRatio = '1:1';
+        let selectedStyle = 'single';
+        let selectedShape = 'square';
+        let currentTab = 'txt2img';
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
             initializeUserMenu();
-            setAspectRatio('1:1'); // Set default
+            initializeFileUploads();
+            
+            // Check URL parameters for tab
+            const urlParams = new URLSearchParams(window.location.search);
+            const tab = urlParams.get('tab');
+            if (tab === 'img2img') {
+                switchTab('img2img');
+            }
         });
+
+        // Tab switching
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+            
+            // Show/hide interfaces
+            document.querySelectorAll('.generation-interface').forEach(interface => interface.classList.add('hidden'));
+            document.getElementById(tab + '-interface').classList.remove('hidden');
+        }
+
+        // Style selection for text-to-image
+        function selectStyle(style) {
+            selectedStyle = style;
+            document.querySelectorAll('.style-card').forEach(card => {
+                card.classList.remove('active', 'border-penora-red');
+                card.classList.add('border-dark-border');
+            });
+            event.target.closest('.style-card').classList.add('active', 'border-penora-red');
+            event.target.closest('.style-card').classList.remove('border-dark-border');
+        }
+
+        // Shape selection for image-to-image
+        function selectShape(shape) {
+            selectedShape = shape;
+            document.querySelectorAll('.shape-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-penora-red', 'border-2');
+                btn.classList.add('border-dark-border');
+            });
+            event.target.closest('.shape-btn').classList.add('active', 'border-penora-red', 'border-2');
+            event.target.closest('.shape-btn').classList.remove('border-dark-border');
+        }
+
+        // File upload handling
+        function initializeFileUploads() {
+            const uploadArea = document.getElementById('img2img-upload');
+            const fileInput = document.getElementById('img2img-file');
+            
+            if (uploadArea && fileInput) {
+                uploadArea.addEventListener('click', () => fileInput.click());
+                
+                fileInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const previewImg = document.getElementById('img2img-preview-img');
+                            const previewContainer = document.getElementById('img2img-preview-container');
+                            
+                            previewImg.src = e.target.result;
+                            previewContainer.classList.remove('hidden');
+                            uploadArea.classList.add('hidden');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        }
+
+        function changeImage() {
+            const uploadArea = document.getElementById('img2img-upload');
+            const previewContainer = document.getElementById('img2img-preview-container');
+            
+            uploadArea.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            document.getElementById('img2img-file').value = '';
+        }
 
         // User menu functionality
         function initializeUserMenu() {
@@ -220,9 +437,98 @@
             }
         }
 
-        // Aspect ratio selection
-        function setAspectRatio(ratio) {
-            selectedAspectRatio = ratio;
+        // Generation functions
+        function generateFromText() {
+            const prompt = document.getElementById('txt2img-prompt').value;
+            if (!prompt.trim()) {
+                alert('Please enter a prompt to generate an image.');
+                return;
+            }
+            
+            // Show loading state
+            const btn = event.target;
+            btn.innerHTML = '<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>Generating...';
+            btn.disabled = true;
+            
+            // Make API call
+            fetch('/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    prompt: prompt,
+                    style: selectedStyle,
+                    aspect_ratio: selectedAspectRatio
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const preview = document.getElementById('txt2img-preview');
+                    preview.innerHTML = `<img src="${data.image_url}" class="w-full rounded-lg" alt="Generated image">`;
+                } else {
+                    alert('Generation failed: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.innerHTML = '<i data-feather="zap" class="w-5 h-5 mr-2"></i>Generate Image';
+                btn.disabled = false;
+                feather.replace();
+            });
+        }
+
+        function transformImage() {
+            const prompt = document.getElementById('img2img-prompt').value;
+            const fileInput = document.getElementById('img2img-file');
+            
+            if (!prompt.trim()) {
+                alert('Please enter a transformation description.');
+                return;
+            }
+            
+            if (!fileInput.files[0]) {
+                alert('Please upload a base image first.');
+                return;
+            }
+            
+            // Show loading state
+            const btn = event.target;
+            btn.innerHTML = '<div class="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>Transforming...';
+            btn.disabled = true;
+            
+            // Create form data
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+            formData.append('prompt', prompt);
+            formData.append('shape', selectedShape);
+            
+            // Make API call
+            fetch('/api/img2img', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.ok) {
+                    const result = document.getElementById('img2img-result');
+                    result.innerHTML = `<img src="/static/generated/${data.image_id}" class="w-full rounded-lg" alt="Transformed image">`;
+                } else {
+                    alert('Transformation failed: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.innerHTML = '<i data-feather="zap" class="w-5 h-5 mr-2"></i>Transform Image';
+                btn.disabled = false;
+                feather.replace();
+            });
+        }
             
             // Update button states
             document.querySelectorAll('.aspect-ratio-btn').forEach(btn => {
