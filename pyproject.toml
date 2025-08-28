@@ -31,9 +31,9 @@ dependencies = [
     "onnxruntime>=1.22.1",
     "opencv-python-headless>=4.12.0.88",
     "opencv-python>=4.12.0.88",
-    "diffusers",
-    "transformers",
 ]
+
+
 
 [[tool.uv.index]]
 explicit = true
@@ -373,7 +373,7 @@ dialogy = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 dice-ml = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 diffgram = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 diffq = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
-diffusers = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
+
 distilabel = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 distrifuser = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 dnikit = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
@@ -1082,7 +1082,7 @@ trainer = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 transformer-engine = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 transformer-lens = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 transformer-smaller-training-vocab = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
-transformers = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
+
 transformers-domain-adaptation = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 transfusion-pytorch = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 transparent-background = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
@@ -1155,3 +1155,6 @@ yta-general-utils = [{ index = "pytorch-cpu", marker = "platform_system == 'Linu
 zensvi = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 zetascale = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
 zuko = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
+accelerate = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
+diffusers = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
+transformers = [{ index = "pytorch-cpu", marker = "platform_system == 'Linux'" }]
