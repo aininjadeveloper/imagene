@@ -149,23 +149,17 @@
                     <div class="bg-dark-card border border-dark-border rounded-xl p-6">
                         <h3 class="text-lg font-semibold text-dark-text mb-4">Style</h3>
                         <div class="grid grid-cols-3 gap-4">
-                            <button onclick="selectStyle('single')" class="style-card active bg-dark-bg border-2 border-penora-red rounded-lg p-4 text-center transition-colors">
-                                <div class="text-center">
-                                    <div class="font-medium text-dark-text mb-1">Single Image</div>
-                                    <div class="text-sm text-gray-400">Movie posters, book covers</div>
-                                </div>
+                            <button onclick="selectStyle('single')" class="style-card active bg-dark-bg border-2 border-penora-red rounded-lg p-4 text-left transition-colors">
+                                <div class="font-medium text-dark-text mb-1">Single Image</div>
+                                <div class="text-sm text-gray-400">Movie posters, book covers</div>
                             </button>
-                            <button onclick="selectStyle('character')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-center transition-colors">
-                                <div class="text-center">
-                                    <div class="font-medium text-dark-text mb-1">Character Design</div>
-                                    <div class="text-sm text-gray-400">Heroes, villains, portraits</div>
-                                </div>
+                            <button onclick="selectStyle('character')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-left transition-colors">
+                                <div class="font-medium text-dark-text mb-1">Character Design</div>
+                                <div class="text-sm text-gray-400">Heroes, villains, portraits</div>
                             </button>
-                            <button onclick="selectStyle('concept')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-center transition-colors">
-                                <div class="text-center">
-                                    <div class="font-medium text-dark-text mb-1">Concept Art</div>
-                                    <div class="text-sm text-gray-400">Environments, scenes</div>
-                                </div>
+                            <button onclick="selectStyle('concept')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-left transition-colors">
+                                <div class="font-medium text-dark-text mb-1">Concept Art</div>
+                                <div class="text-sm text-gray-400">Environments, scenes</div>
                             </button>
                         </div>
                     </div>
@@ -174,9 +168,9 @@
                     <div class="bg-dark-card border border-dark-border rounded-xl p-6">
                         <h3 class="text-lg font-semibold text-dark-text mb-4">Prompt</h3>
                         <textarea id="txt2img-prompt" placeholder="Describe what you want to generate..." 
-                                 class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
+                                 class="w-full bg-dark-bg border-2 border-penora-red rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
                                  rows="12"></textarea>
-                        <div class="flex justify-between items-center mt-2">
+                        <div class="flex justify-start items-center mt-2">
                             <span id="char-count" class="text-sm text-gray-400">0/500 characters</span>
                         </div>
                     </div>
@@ -350,11 +344,13 @@
         function selectStyle(style) {
             selectedStyle = style;
             document.querySelectorAll('.style-card').forEach(card => {
-                card.classList.remove('active', 'border-penora-red');
+                card.classList.remove('active', 'border-penora-red', 'border-2');
                 card.classList.add('border-dark-border');
+                card.style.border = '';
             });
-            event.target.closest('.style-card').classList.add('active', 'border-penora-red');
-            event.target.closest('.style-card').classList.remove('border-dark-border');
+            const selectedCard = event.target.closest('.style-card');
+            selectedCard.classList.add('active', 'border-penora-red', 'border-2');
+            selectedCard.classList.remove('border-dark-border');
         }
 
         // Shape selection for image-to-image
