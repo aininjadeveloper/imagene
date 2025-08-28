@@ -2642,8 +2642,8 @@ def create_razorpay_order():
         
         # Create order
         order_data = {
-            'amount': amount * 100,  # Razorpay expects amount in paise
-            'currency': 'INR',
+            'amount': amount * 100,  # Razorpay expects amount in smallest currency unit (cents for USD)
+            'currency': 'USD',
             'receipt': f'ku_coins_{plan_id}_{user_data["user_id"]}_{int(datetime.now().timestamp())}',
             'notes': {
                 'user_id': user_data['user_id'],
@@ -2757,7 +2757,7 @@ def verify_razorpay_payment():
                     plan_id=plan_id,
                     credits_purchased=int(credits),
                     amount_paid=stored_order['amount'],
-                    currency='INR',
+                    currency='USD',
                     status='completed',
                     payment_method='razorpay'
                 )

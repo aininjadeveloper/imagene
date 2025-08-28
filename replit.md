@@ -26,6 +26,7 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 - **Cross-App Project Management**: Projects from both Penora and ImageGene are accessible and display merged content in one interface.
 - **Security**: Implements protected routes, token validation, and proper session handling.
 - **File Handling**: Static file serving for generated images with secure download endpoints.
+- **Payment Integration**: Complete Razorpay payment system with USD pricing matching Penora exactly (Lite: 500 KU/$20, Pro: 1500 KU/$50, Studio: 5000 KU/$150). Includes secure signature verification, payment records, and automatic credit allocation.
 
 ## AI Functionality
 - **Image Generation**: Uses DeepInfra Stable Diffusion 3.5 Medium API for text-to-image conversion.
