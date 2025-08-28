@@ -1156,7 +1156,7 @@ def studio():
             else:
                 logging.warning(f"🎨 STUDIO: No JWT credits available for user {user_id}")
         
-        return render_template('studio.html', 
+        return render_template('tools.html', 
                              authenticated=True,
                              user=user_data)
                              
