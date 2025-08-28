@@ -54,7 +54,8 @@ from services.router import do_img2img, do_inpaint, do_upscale
 from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
-from credit_system import credit_system, require_credits, get_credit_status
+from credit_system import credit_system, get_credit_status
+from jwt_credit_service import jwt_credit_service
 from credit_utils import check_and_deduct_credits, get_tool_credit_costs
 from storage_service import storage_service
 from unified_service import UnifiedService
@@ -299,15 +300,23 @@ def require_auth(f):
         
         # Check if user is already logged in via session
         if 'user_data' in session and session['user_data'].get('valid'):
-            # Force sync credits with Penora on every request
+            # Force sync credits with JWT token on every request
             user_data = session['user_data']
             if user_data.get('user_id'):
-                # Get real credits from Penora (not cached)
-                penora_credits = credit_system.get_user_credits(user_data['user_id'])
-                user_data['credits'] = penora_credits
-                session['user_data'] = user_data
-                session.modified = True
-                logging.info(f"🔄 AUTH: Synced user {user_data['user_id']} credits to {penora_credits} KU")
+                # Get real credits from JWT token (same as Penora shows)
+                jwt_credits = jwt_credit_service.get_user_credits_from_jwt(user_data['user_id'])
+                if jwt_credits > 0:
+                    user_data['credits'] = jwt_credits
+                    session['user_data'] = user_data
+                    session.modified = True
+                    logging.info(f"✅ FRONTEND: Updated session credits to {jwt_credits} for user {user_data['user_id']}")
+                else:
+                    # Fallback to Penora API if JWT fails
+                    penora_credits = credit_system.get_user_credits(user_data['user_id'])
+                    user_data['credits'] = penora_credits
+                    session['user_data'] = user_data
+                    session.modified = True
+                    logging.info(f"🔄 AUTH: Synced user {user_data['user_id']} credits to {penora_credits} KU")
             return f(*args, **kwargs)
         
         # Check for SukuSuku.ai redirect parameters (direct app access)
@@ -319,6 +328,9 @@ def require_auth(f):
         
         # If we have a token, validate it
         if token:
+            # Store JWT token in session for credit extraction
+            session['jwt_token'] = token
+            
             auth_result = auth_service.validate_token(token)
             if auth_result.get('valid'):
                 session['user_data'] = auth_result
@@ -353,6 +365,9 @@ def index():
     auth_token = request.headers.get('Authorization', '').replace('Bearer ', '') or request.args.get('token')
     
     if auth_token:
+        # Store JWT token in session for credit extraction
+        session['jwt_token'] = auth_token
+        
         auth_result = auth_service.validate_token(auth_token)
         if auth_result.get('valid'):
             session['user_data'] = auth_result

@@ -32,12 +32,16 @@ class KUCreditSystem:
                 logging.info(f"💾 CACHE HIT: User {user_id} credits: {cached_data}")
                 return cached_data
         
-        # Cache miss or expired, fetch from Penora API
+        # Cache miss or expired, fetch from Penora API using JWT token data
+        # Extract JWT token from session to get real user info  
+        from flask import session
+        jwt_token = session.get('jwt_token', '')
+        
         endpoints = [
-            f"{PENORA_API_BASE}/user-credits?user_id={user_id}",
-            f"{PENORA_API_BASE}/credits?user_id={user_id}",
-            f"{PENORA_API_BASE}/user/{user_id}/credits",
-            f"{PENORA_API_FALLBACK}/user/{user_id}/credits"
+            f"{PENORA_API_BASE}/user-credits?user_id={user_id}&jwt_token={jwt_token}",
+            f"{PENORA_API_BASE}/credits?user_id={user_id}&jwt_token={jwt_token}", 
+            f"{PENORA_API_BASE}/token-credits?jwt_token={jwt_token}",
+            f"{PENORA_API_BASE}/user/{user_id}/credits"
         ]
         
         headers = {
@@ -55,12 +59,14 @@ class KUCreditSystem:
                 
                 if response.status_code == 200:
                     data = response.json()
-                    credits = data.get('credits', data.get('ku_balance', data.get('balance')))
+                    credits = data.get('credits', data.get('ku_balance', data.get('balance', data.get('remainingKu', data.get('penora_credits', data.get('imagegene_credits'))))))
                     if credits is not None:
                         # Cache the result
                         self.cache[cache_key] = (credits, current_time)
                         logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU from {endpoint}")
                         return int(credits)
+                    else:
+                        logging.warning(f"⚠️ NO CREDITS FIELD: {endpoint} returned data without credits field: {data}")
                         
                 logging.warning(f"❌ ENDPOINT FAILED: {endpoint} returned {response.status_code}")
                         
