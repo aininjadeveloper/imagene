@@ -477,14 +477,20 @@ def sync_sukusuku_user_to_database(user_data):
 def generate_page():
     user_data = session.get('user_data')
     generation_type = request.args.get('type', 'text-to-image')
-    penora_result = get_penora_projects()
-    projects = penora_result.get('projects', [])
+    tab = request.args.get('tab', 'txt2img')
     
-    return render_template('index.html', 
+    # Real-time credit sync with JWT
+    user_id = user_data.get('user_id')
+    if user_id:
+        jwt_credits = jwt_credit_service.update_session_credits(user_id)
+        if jwt_credits is not None:
+            user_data = session.get('user_data', user_data)
+    
+    return render_template('studio.html', 
                          user=user_data, 
                          authenticated=True,
-                         projects=projects,
-                         generation_type=generation_type)
+                         generation_type=generation_type,
+                         active_tab=tab)
 
 @app.route('/workspace')
 @require_auth
