@@ -3,218 +3,615 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Get More Credits - ImageGene</title>
-    
-    <!-- Tailwind CSS -->
+    <title>Buy KU Coins - ImageGene Studio</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        'inter': ['Inter', 'system-ui', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <!-- Feather Icons -->
     <script src="https://unpkg.com/feather-icons"></script>
-    <!-- Razorpay -->
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     
-    <!-- Penora Theme -->
+    <style>
+        /* Permanent Penora Dark Theme */
+        html, body {
+            background-color: #0B0B0D !important;
+            color: #f5f5f7 !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        
+        .gradient-brand {
+            background: linear-gradient(135deg, #E11D48 0%, #BE185D 100%);
+        }
+        
+        .btn-brand {
+            background: linear-gradient(135deg, #E11D48 0%, #BE185D 100%);
+            transition: all 0.2s ease;
+        }
+        
+        .btn-brand:hover {
+            background: linear-gradient(135deg, #BE185D 0%, #9F1239 100%);
+            transform: translateY(-1px);
+        }
+        
+        .feature-card {
+            background-color: #141416 !important;
+            border: 1px solid #2c2c2e !important;
+            color: #f5f5f7 !important;
+        }
+        
+        .pricing-card {
+            background-color: #141416 !important;
+            border: 1px solid #2c2c2e !important;
+            transition: all 0.3s ease;
+        }
+        
+        .pricing-card:hover {
+            border-color: #E11D48 !important;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 35px rgba(225, 29, 72, 0.15) !important;
+        }
+        
+        .pricing-card.popular {
+            border: 2px solid #E11D48 !important;
+            position: relative;
+        }
+        
+        .popular-badge {
+            background: linear-gradient(135deg, #E11D48 0%, #BE185D 100%);
+            color: white;
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 20px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .text-app { color: #f5f5f7 !important; }
+        .text-muted { color: #9CA3AF !important; }
+        .link-brand { color: #E11D48 !important; }
+        
+        .toggle-btn {
+            background-color: #2c2c2e;
+            border: 1px solid #3a3a3c;
+            color: #9CA3AF;
+            transition: all 0.2s ease;
+        }
+        
+        .toggle-btn.active {
+            background-color: #E11D48;
+            color: white;
+            border-color: #E11D48;
+        }
+        
+        .save-badge {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            position: absolute;
+            top: 16px;
+            right: 16px;
+        }
+    </style>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-penora.css') }}">
 </head>
-<body class="bg-app text-app min-h-screen">
+<body class="bg-black text-white min-h-screen">
     <!-- Header -->
-    <header class="penora-nav sticky top-0 z-40">
+    <header class="border-b border-gray-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
-                <div class="flex items-center space-x-6">
-                    <a href="/" class="flex items-center cursor-pointer hover:opacity-90 transition-opacity">
-                        <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
-                            <i data-feather="image" class="w-5 h-5 text-white"></i>
-                        </div>
-                        <h1 class="text-2xl font-bold text-app font-inter">
-                            <span class="link-brand">Image</span><span class="text-app">Gene</span>
-                        </h1>
-                    </a>
-                </div>
-                
-                <!-- User Info -->
-                <div class="flex items-center space-x-3">
-                    <div class="flex items-center space-x-2 credits-display px-3 py-2 rounded-lg">
-                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                        <span class="text-sm font-medium text-white">{{ user.credits }}</span>
-                        <span class="text-xs text-white">credits</span>
+                <!-- Logo -->
+                <a href="/" class="flex items-center cursor-pointer hover:opacity-90 transition-opacity">
+                    <div class="w-8 h-8 gradient-brand rounded-lg flex items-center justify-center mr-3">
+                        <i data-feather="image" class="w-5 h-5 text-white"></i>
                     </div>
+                    <h1 class="text-xl font-bold text-app font-inter">
+                        <span class="link-brand">Image</span><span class="text-app">Gene</span>
+                    </h1>
+                    <span class="ml-2 text-sm text-muted">by sukusuku.ai</span>
+                </a>
+
+                <!-- User Info -->
+                <div class="flex items-center space-x-4">
+                    {% if authenticated %}
+                    <!-- KU Coins Display -->
+                    <div class="flex items-center space-x-2 btn-brand px-3 py-2 rounded-lg">
+                        <i data-feather="zap" class="w-4 h-4 text-white"></i>
+                        <span id="credits-display" class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
+                    </div>
+                    
+                    <!-- User Menu -->
+                    <div class="relative">
+                        <button id="user-menu" class="flex items-center space-x-2 p-2 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                            {% if user.profile_image %}
+                            <img src="{{ user.profile_image }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
+                            {% else %}
+                            <div class="w-6 h-6 gradient-brand rounded-full flex items-center justify-center">
+                                <i data-feather="user" class="w-3 h-3 text-white"></i>
+                            </div>
+                            {% endif %}
+                            <span class="text-sm font-medium">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</span>
+                            <i data-feather="chevron-down" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
+                        </button>
+                        
+                        <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                            <div class="p-3 border-b border-gray-100 dark:border-gray-700">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email or 'No email available' }}</p>
+                                <p class="text-xs text-muted mt-1">{{ user.plan|title or 'Free' }} Plan • ID: {{ user.user_id[:8] if user.user_id else 'N/A' }}...</p>
+                            </div>
+                            <div class="py-1">
+                                <a href="/account" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i data-feather="user" class="w-4 h-4 inline mr-2"></i>
+                                    Account Details
+                                </a>
+                                <a href="/workspace" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i data-feather="folder" class="w-4 h-4 inline mr-2"></i>
+                                    My Workspace
+                                </a>
+                                <a href="https://sukusuku.ai/apps" target="_blank" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <i data-feather="grid" class="w-4 h-4 inline mr-2"></i>
+                                    All Apps
+                                </a>
+                                <div class="border-t border-gray-100 dark:border-gray-700"></div>
+                                <a href="/logout" class="block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">
+                                    <i data-feather="log-out" class="w-4 h-4 inline mr-2"></i>
+                                    Sign Out
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <!-- Sign In Button for Unauthenticated Users -->
+                    <a href="https://sukusuku.ai/login?app=imagegene" class="bg-primary hover:bg-primary-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                        Sign In with SukuSuku.ai
+                    </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </header>
 
     <!-- Main Content -->
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <!-- Header -->
-        <div class="text-center mb-12">
-            <h1 class="text-4xl font-bold text-app mb-4">Get More Credits</h1>
-            <p class="text-xl text-muted mb-2">You're out of credits! Choose a package to continue creating amazing content.</p>
-            <p class="text-lg font-medium text-brand">
-                <strong>Credit System:</strong> 1 credit = approximately 100 words of generated content
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <!-- Page Header -->
+        <div class="text-center mb-16">
+            <h1 class="text-4xl font-bold text-app mb-4">Buy KU Coins</h1>
+            <p class="text-xl text-muted max-w-3xl mx-auto">
+                Choose your perfect plan to unlock unlimited creative potential!
             </p>
+            <div class="mt-6 p-4 feature-card rounded-lg inline-block">
+                <p class="text-sm font-semibold text-app">
+                    <strong>KU Coin System:</strong> 1 KU coin = 1 image generation OR 1 AI tool operation
+                </p>
+            </div>
         </div>
 
-        <!-- Credit Packages Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-            {% for package in packages %}
-            <div class="feature-card rounded-2xl shadow-lg p-6 relative {% if package.popular %}ring-2 ring-brand{% endif %}">
-                {% if package.popular %}
-                <div class="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                    <span class="bg-brand text-white px-4 py-1 rounded-full text-sm font-medium">Most Popular</span>
-                </div>
-                {% endif %}
-                
-                {% if package.discount %}
-                <div class="absolute top-4 right-4">
-                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium">{{ package.discount }}</span>
-                </div>
-                {% endif %}
-                
-                <div class="text-center">
-                    <h3 class="text-2xl font-bold text-app mb-2">{{ package.credits }} Credits</h3>
-                    <div class="text-3xl font-bold text-brand mb-1">{{ package.currency }}{{ package.price }}</div>
-                    <div class="text-sm text-muted mb-4">{{ package.currency }}{{ "%.2f"|format(package.per_credit) }} per credit</div>
-                    
-                    <div class="bg-surface rounded-lg p-3 mb-6">
-                        <p class="text-sm text-muted">{{ package.description }}</p>
+        <!-- Billing Toggle -->
+        <div class="flex justify-center mb-12">
+            <div class="bg-gray-800 p-1 rounded-lg inline-flex">
+                <button id="monthly-toggle" class="toggle-btn px-6 py-2 rounded-md active">Monthly</button>
+                <button id="yearly-toggle" class="toggle-btn px-6 py-2 rounded-md">Yearly<span class="ml-2 bg-green-500 text-white px-2 py-1 rounded-full text-xs">50% OFF</span></button>
+            </div>
+        </div>
+
+        <!-- Monthly Plans -->
+        <div id="monthly-plans" class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <!-- Lite Plan -->
+            <div class="pricing-card rounded-2xl p-8 relative">
+                <h3 class="text-2xl font-bold text-app mb-2">Lite</h3>
+                <div class="mb-6">
+                    <div class="flex items-baseline">
+                        <span class="text-4xl font-bold text-app">500</span>
                     </div>
-                    
-                    <button onclick="purchaseCredits('{{ package.id }}')" 
-                            class="w-full btn-brand font-semibold py-3 px-6 rounded-lg transition-colors">
-                        Buy Now
-                    </button>
+                    <p class="text-muted">KU coins / month</p>
+                    <div class="mt-4">
+                        <span class="text-3xl font-bold text-app">₹1,500</span>
+                        <span class="text-muted ml-2">per month</span>
+                    </div>
                 </div>
+                
+                <div class="space-y-3 mb-8">
+                    <p class="text-muted">~500 images/month</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">1 MB Storage</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Standard Support</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">New creators & casual users</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="purchasePlan('lite_monthly', 500, 1500)" class="w-full btn-brand text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Choose Lite
+                </button>
             </div>
-            {% endfor %}
+
+            <!-- Pro Plan -->
+            <div class="pricing-card popular rounded-2xl p-8 relative">
+                <div class="popular-badge">Most Popular</div>
+                <h3 class="text-2xl font-bold text-app mb-2">Pro</h3>
+                <div class="mb-6">
+                    <div class="flex items-baseline">
+                        <span class="text-4xl font-bold text-app">1,500</span>
+                    </div>
+                    <p class="text-muted">KU coins / month</p>
+                    <div class="mt-4">
+                        <span class="text-3xl font-bold text-app">₹3,750</span>
+                        <span class="text-muted ml-2">per month</span>
+                    </div>
+                </div>
+                
+                <div class="space-y-3 mb-8">
+                    <p class="text-muted">~1,500 images/month</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">1 MB Storage</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Priority Support</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Consistent creators</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="purchasePlan('pro_monthly', 1500, 3750)" class="w-full btn-brand text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Choose Pro
+                </button>
+            </div>
+
+            <!-- Studio Plan -->
+            <div class="pricing-card rounded-2xl p-8 relative">
+                <h3 class="text-2xl font-bold text-app mb-2">Studio</h3>
+                <div class="mb-6">
+                    <div class="flex items-baseline">
+                        <span class="text-4xl font-bold text-app">5,000</span>
+                    </div>
+                    <p class="text-muted">KU coins / month</p>
+                    <div class="mt-4">
+                        <span class="text-3xl font-bold text-app">₹11,250</span>
+                        <span class="text-muted ml-2">per month</span>
+                    </div>
+                </div>
+                
+                <div class="space-y-3 mb-8">
+                    <p class="text-muted">~5,000 images/month</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">1 MB Storage</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Priority+ Support</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Teams & publishing workflows</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="purchasePlan('studio_monthly', 5000, 11250)" class="w-full btn-brand text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Choose Studio
+                </button>
+            </div>
         </div>
 
-        <!-- Features -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-            <div class="text-center">
-                <div class="w-16 h-16 bg-rose-100 dark:bg-rose-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i data-feather="zap" class="w-8 h-8 text-brand"></i>
+        <!-- Yearly Plans -->
+        <div id="yearly-plans" class="hidden grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <!-- Lite Yearly -->
+            <div class="pricing-card rounded-2xl p-8 relative">
+                <div class="save-badge">50% OFF</div>
+                <h3 class="text-2xl font-bold text-app mb-2">Lite (Yearly)</h3>
+                <div class="mb-6">
+                    <div class="flex items-baseline">
+                        <span class="text-4xl font-bold text-app">250</span>
+                    </div>
+                    <p class="text-muted">KU coins / month</p>
+                    <p class="text-sm text-muted">3,000 KU coins / year</p>
+                    <div class="mt-4">
+                        <span class="text-3xl font-bold text-app">₹9,000</span>
+                        <span class="text-muted ml-2">per year</span>
+                        <p class="text-sm text-green-400">(₹750/mo - 50% OFF)</p>
+                    </div>
                 </div>
-                <h3 class="text-xl font-semibold text-app mb-2">AI-Powered Generation</h3>
-                <p class="text-muted">High-quality content generated using advanced AI models</p>
+                
+                <div class="space-y-3 mb-8">
+                    <p class="text-muted">~250 images/month</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">1 MB Storage</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Standard Support</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Long-term casual usage</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="purchasePlan('lite_yearly', 3000, 9000)" class="w-full btn-brand text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Save 50% - Choose Lite
+                </button>
+            </div>
+
+            <!-- Pro Yearly -->
+            <div class="pricing-card popular rounded-2xl p-8 relative">
+                <div class="popular-badge">Best Value - 50% OFF</div>
+                <div class="save-badge">50% OFF</div>
+                <h3 class="text-2xl font-bold text-app mb-2">Pro (Yearly)</h3>
+                <div class="mb-6">
+                    <div class="flex items-baseline">
+                        <span class="text-4xl font-bold text-app">750</span>
+                    </div>
+                    <p class="text-muted">KU coins / month</p>
+                    <p class="text-sm text-muted">9,000 KU coins / year</p>
+                    <div class="mt-4">
+                        <span class="text-3xl font-bold text-app">₹22,500</span>
+                        <span class="text-muted ml-2">per year</span>
+                        <p class="text-sm text-green-400">(₹1,875/mo - 50% OFF)</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-3 mb-8">
+                    <p class="text-muted">~750 images/month</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">1 MB Storage</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Priority Support</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Consistent creators</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="purchasePlan('pro_yearly', 9000, 22500)" class="w-full btn-brand text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Save 50% - Choose Pro
+                </button>
+            </div>
+
+            <!-- Studio Yearly -->
+            <div class="pricing-card rounded-2xl p-8 relative">
+                <div class="save-badge">50% OFF</div>
+                <h3 class="text-2xl font-bold text-app mb-2">Studio (Yearly)</h3>
+                <div class="mb-6">
+                    <div class="flex items-baseline">
+                        <span class="text-4xl font-bold text-app">2,500</span>
+                    </div>
+                    <p class="text-muted">KU coins / month</p>
+                    <p class="text-sm text-muted">30,000 KU coins / year</p>
+                    <div class="mt-4">
+                        <span class="text-3xl font-bold text-app">₹67,500</span>
+                        <span class="text-muted ml-2">per year</span>
+                        <p class="text-sm text-green-400">(₹5,625/mo - 50% OFF)</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-3 mb-8">
+                    <p class="text-muted">~2,500 images/month</p>
+                    <div class="space-y-2">
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">1 MB Storage</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Priority+ Support</span>
+                        </div>
+                        <div class="flex items-center">
+                            <i data-feather="check" class="w-4 h-4 text-green-500 mr-2"></i>
+                            <span class="text-sm">Power users & teams</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="purchasePlan('studio_yearly', 30000, 67500)" class="w-full btn-brand text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                    Save 50% - Choose Studio
+                </button>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <div class="feature-card rounded-xl p-6 text-center">
+                <div class="w-12 h-12 gradient-brand rounded-lg flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="zap" class="w-6 h-6 text-white"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-app mb-2">AI-Powered Generation</h3>
+                <p class="text-muted">High-quality images generated using advanced AI models</p>
             </div>
             
-            <div class="text-center">
-                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i data-feather="download" class="w-8 h-8 text-primary-600"></i>
+            <div class="feature-card rounded-xl p-6 text-center">
+                <div class="w-12 h-12 gradient-brand rounded-lg flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="download" class="w-6 h-6 text-white"></i>
                 </div>
-                <h3 class="text-xl font-semibold text-gray-900 mb-2">Multiple Export Formats</h3>
-                <p class="text-gray-600">Download your content as PDF, Word Doc, or plain text</p>
+                <h3 class="text-lg font-semibold text-app mb-2">Multiple Export Formats</h3>
+                <p class="text-muted">Download your images as PNG, JPG, or other formats</p>
             </div>
             
-            <div class="text-center">
-                <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <i data-feather="clock" class="w-8 h-8 text-primary-600"></i>
+            <div class="feature-card rounded-xl p-6 text-center">
+                <div class="w-12 h-12 gradient-brand rounded-lg flex items-center justify-center mx-auto mb-4">
+                    <i data-feather="clock" class="w-6 h-6 text-white"></i>
                 </div>
-                <h3 class="text-xl font-semibold text-gray-900 mb-2">Instant Generation</h3>
-                <p class="text-gray-600">Get your content generated in seconds, not hours</p>
+                <h3 class="text-lg font-semibold text-app mb-2">Instant Generation</h3>
+                <p class="text-muted">Get your images generated in seconds, not hours</p>
             </div>
         </div>
 
         <!-- Back Button -->
         <div class="text-center">
-            <a href="/" class="inline-flex items-center px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+            <a href="/" class="inline-flex items-center text-link-brand hover:text-red-400 transition-colors">
                 <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
                 Back to Dashboard
             </a>
         </div>
-    </div>
+    </main>
 
     <script>
-        // Initialize Feather icons
+        // Initialize Feather Icons
         feather.replace();
 
-        async function purchaseCredits(packageId) {
-            try {
-                // Create order
-                const orderResponse = await fetch('/api/create-order', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ package_id: packageId })
+        // User dropdown functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const userMenu = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+
+            if (userMenu && userDropdown) {
+                userMenu.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
                 });
 
-                const orderData = await orderResponse.json();
-                
-                if (!orderData.success) {
-                    alert('Error creating order: ' + orderData.error);
-                    return;
-                }
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function() {
+                    userDropdown.classList.add('hidden');
+                });
 
-                // Open Razorpay checkout
-                const options = {
-                    key: orderData.key,
-                    amount: orderData.amount,
-                    currency: orderData.currency,
-                    name: 'ImageGene',
-                    description: `${orderData.package.credits} Credits Package`,
-                    order_id: orderData.order_id,
-                    handler: async function(response) {
-                        // Verify payment
-                        const verifyResponse = await fetch('/api/verify-payment', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                package_id: packageId,
-                                payment_id: response.razorpay_payment_id,
-                                order_id: response.razorpay_order_id,
-                                signature: response.razorpay_signature
-                            })
-                        });
-
-                        const verifyData = await verifyResponse.json();
-                        
-                        if (verifyData.success) {
-                            alert(`Payment successful! ${orderData.package.credits} credits added to your account.`);
-                            window.location.href = '/';
-                        } else {
-                            alert('Payment verification failed: ' + verifyData.error);
-                        }
-                    },
-                    prefill: {
-                        name: '{{ user.username }}',
-                        email: '{{ user.email }}'
-                    },
-                    theme: {
-                        color: '#ef4444'
-                    },
-                    modal: {
-                        ondismiss: function() {
-                            console.log('Payment cancelled');
-                        }
-                    }
-                };
-
-                const rzp = new Razorpay(options);
-                rzp.open();
-            } catch (error) {
-                console.error('Error:', error);
-                alert('Error processing payment: ' + error.message);
+                // Prevent dropdown from closing when clicking inside
+                userDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
             }
+        });
+
+        // Billing toggle functionality
+        const monthlyToggle = document.getElementById('monthly-toggle');
+        const yearlyToggle = document.getElementById('yearly-toggle');
+        const monthlyPlans = document.getElementById('monthly-plans');
+        const yearlyPlans = document.getElementById('yearly-plans');
+
+        monthlyToggle.addEventListener('click', function() {
+            monthlyToggle.classList.add('active');
+            yearlyToggle.classList.remove('active');
+            monthlyPlans.classList.remove('hidden');
+            monthlyPlans.classList.add('grid');
+            yearlyPlans.classList.add('hidden');
+            yearlyPlans.classList.remove('grid');
+        });
+
+        yearlyToggle.addEventListener('click', function() {
+            yearlyToggle.classList.add('active');
+            monthlyToggle.classList.remove('active');
+            yearlyPlans.classList.remove('hidden');
+            yearlyPlans.classList.add('grid');
+            monthlyPlans.classList.add('hidden');
+            monthlyPlans.classList.remove('grid');
+        });
+
+        // Razorpay integration
+        function purchasePlan(planId, credits, amount) {
+            // Create order via backend
+            fetch('/create-order', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    plan_id: planId,
+                    credits: credits,
+                    amount: amount
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Initialize Razorpay
+                    const options = {
+                        key: data.razorpay_key,
+                        amount: data.order.amount,
+                        currency: data.order.currency,
+                        name: 'ImageGene Studio',
+                        description: `${credits} KU Coins - ${planId.replace('_', ' ').toUpperCase()}`,
+                        order_id: data.order.id,
+                        theme: {
+                            color: '#E11D48'
+                        },
+                        handler: function(response) {
+                            // Verify payment
+                            verifyPayment(response, data.order.id, planId, credits);
+                        },
+                        prefill: {
+                            name: '{{ user.first_name or user.username or "" }}',
+                            email: '{{ user.email or "" }}'
+                        }
+                    };
+                    
+                    const rzp = new Razorpay(options);
+                    rzp.open();
+                } else {
+                    alert('Error creating order: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error creating payment order');
+            });
         }
 
-        // Test mode notice
-        console.log('Razorpay running in test mode');
+        function verifyPayment(razorpayResponse, orderId, planId, credits) {
+            fetch('/verify-payment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    razorpay_payment_id: razorpayResponse.razorpay_payment_id,
+                    razorpay_order_id: razorpayResponse.razorpay_order_id,
+                    razorpay_signature: razorpayResponse.razorpay_signature,
+                    order_id: orderId,
+                    plan_id: planId,
+                    credits: credits
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`Payment successful! ${credits} KU coins have been added to your account.`);
+                    // Update credits display
+                    const creditsDisplay = document.getElementById('credits-display');
+                    if (creditsDisplay) {
+                        creditsDisplay.textContent = `${data.new_credits} KU`;
+                    }
+                    // Redirect to dashboard
+                    window.location.href = '/';
+                } else {
+                    alert('Payment verification failed: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error verifying payment');
+            });
+        }
     </script>
 </body>
 </html>

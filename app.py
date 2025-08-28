@@ -776,56 +776,7 @@ def get_user_credits():
             'storage': {'used_mb': 0, 'limit_mb': 1.0, 'available_mb': 1.0}
         })
 
-# Penora-style Credit Management Routes  
-@app.route('/pricing')
-@require_auth  
-def pricing():
-    """Penora-style credit pricing page"""
-    user_data = session.get('user_data')
-    
-    # Mock packages for now - in a real app this would come from a service
-    packages = {
-        'packages': [
-            {
-                'id': 'starter',
-                'name': 'Starter Pack',
-                'credits': 50,
-                'price': 499,  # in cents
-                'price_display': '$4.99',
-                'popular': False,
-                'description': 'Perfect for trying out ImageGene'
-            },
-            {
-                'id': 'pro',
-                'name': 'Pro Pack',
-                'credits': 150,
-                'price': 999,  # in cents
-                'price_display': '$9.99',
-                'popular': True,
-                'description': 'Best value for regular users'
-            },
-            {
-                'id': 'premium',
-                'name': 'Premium Pack',
-                'credits': 350,
-                'price': 1999,  # in cents
-                'price_display': '$19.99',
-                'popular': False,
-                'description': 'For power users and professionals'
-            },
-            {
-                'id': 'ultimate',
-                'name': 'Ultimate Pack',
-                'credits': 750,
-                'price': 3999,  # in cents
-                'price_display': '$39.99',
-                'popular': False,
-                'description': 'Maximum credits for heavy usage'
-            }
-        ]
-    }
-    
-    return render_template('pricing.html', user=user_data, packages=packages['packages'], authenticated=True)
+# Penora-style Credit Management Routes
 
 @app.route('/account')
 @require_auth
@@ -2648,3 +2599,200 @@ def get_unified_storage_stats():
     except Exception as e:
         logging.error(f"Error getting storage stats: {e}")
         return jsonify({'error': str(e)}), 500
+
+# Pricing and Payment Routes
+@app.route('/pricing')
+@require_auth
+def pricing():
+    """Pricing page with Razorpay integration"""
+    user_data = session.get('user_data', {})
+    return render_template('pricing.html', 
+                         authenticated=True,
+                         user=user_data)
+
+@app.route('/create-order', methods=['POST'])
+@require_auth
+def create_razorpay_order():
+    """Create Razorpay order for KU coin purchases"""
+    import razorpay
+    import json
+    
+    try:
+        user_data = session.get('user_data', {})
+        if not user_data:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        # Get request data
+        data = request.get_json()
+        plan_id = data.get('plan_id')
+        credits = data.get('credits')
+        amount = data.get('amount')  # Amount in INR
+        
+        if not all([plan_id, credits, amount]):
+            return jsonify({'error': 'Missing required parameters'}), 400
+        
+        # Initialize Razorpay client
+        razorpay_key_id = os.environ.get('RAZORPAY_KEY_ID')
+        razorpay_key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
+        
+        if not razorpay_key_id or not razorpay_key_secret:
+            return jsonify({'error': 'Razorpay configuration not found'}), 500
+        
+        client = razorpay.Client(auth=(razorpay_key_id, razorpay_key_secret))
+        
+        # Create order
+        order_data = {
+            'amount': amount * 100,  # Razorpay expects amount in paise
+            'currency': 'INR',
+            'receipt': f'ku_coins_{plan_id}_{user_data["user_id"]}_{int(datetime.now().timestamp())}',
+            'notes': {
+                'user_id': user_data['user_id'],
+                'plan_id': plan_id,
+                'credits': credits,
+                'username': user_data.get('username', ''),
+                'email': user_data.get('email', '')
+            }
+        }
+        
+        order = client.order.create(data=order_data)
+        
+        # Store order details in session for verification
+        session[f'razorpay_order_{order["id"]}'] = {
+            'order_id': order['id'],
+            'plan_id': plan_id,
+            'credits': credits,
+            'amount': amount,
+            'user_id': user_data['user_id'],
+            'created_at': datetime.now().isoformat()
+        }
+        
+        return jsonify({
+            'success': True,
+            'order': order,
+            'razorpay_key': razorpay_key_id
+        })
+        
+    except Exception as e:
+        logging.error(f"Error creating Razorpay order: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/verify-payment', methods=['POST'])
+@require_auth
+def verify_razorpay_payment():
+    """Verify Razorpay payment and add KU coins"""
+    import razorpay
+    import hmac
+    import hashlib
+    
+    try:
+        user_data = session.get('user_data', {})
+        if not user_data:
+            return jsonify({'error': 'Authentication required'}), 401
+        
+        data = request.get_json()
+        razorpay_payment_id = data.get('razorpay_payment_id')
+        razorpay_order_id = data.get('razorpay_order_id')
+        razorpay_signature = data.get('razorpay_signature')
+        order_id = data.get('order_id')
+        plan_id = data.get('plan_id')
+        credits = data.get('credits')
+        
+        if not all([razorpay_payment_id, razorpay_order_id, razorpay_signature]):
+            return jsonify({'error': 'Missing payment verification data'}), 400
+        
+        # Get stored order details
+        order_session_key = f'razorpay_order_{razorpay_order_id}'
+        stored_order = session.get(order_session_key)
+        if not stored_order:
+            return jsonify({'error': 'Order not found in session'}), 400
+        
+        # Initialize Razorpay client
+        razorpay_key_secret = os.environ.get('RAZORPAY_KEY_SECRET')
+        if not razorpay_key_secret:
+            return jsonify({'error': 'Razorpay configuration not found'}), 500
+        
+        client = razorpay.Client(auth=(os.environ.get('RAZORPAY_KEY_ID'), razorpay_key_secret))
+        
+        # Verify payment signature
+        try:
+            signature_payload = f"{razorpay_order_id}|{razorpay_payment_id}"
+            expected_signature = hmac.new(
+                razorpay_key_secret.encode('utf-8'),
+                signature_payload.encode('utf-8'),
+                hashlib.sha256
+            ).hexdigest()
+            
+            if not hmac.compare_digest(expected_signature, razorpay_signature):
+                return jsonify({'error': 'Invalid payment signature'}), 400
+                
+        except Exception as e:
+            logging.error(f"Error verifying payment signature: {e}")
+            return jsonify({'error': 'Payment verification failed'}), 400
+        
+        # Payment verified successfully - add KU coins via unified system
+        try:
+            # Add credits via unified service
+            credit_result = unified_service.add_credits(
+                user_data['user_id'], 
+                int(credits),
+                f"Purchase: {plan_id} - {credits} KU coins"
+            )
+            
+            if credit_result.get('success'):
+                new_credits = credit_result.get('new_total', user_data.get('credits', 0) + int(credits))
+                
+                # Update session credits
+                session['user_data']['credits'] = new_credits
+                session.modified = True
+                
+                # Log successful payment
+                logging.info(f"✅ PAYMENT: User {user_data['user_id']} purchased {credits} KU coins via {plan_id}")
+                
+                # Store payment record for history
+                from models import PaymentRecord
+                payment_record = PaymentRecord(
+                    user_id=user_data['user_id'],
+                    razorpay_payment_id=razorpay_payment_id,
+                    razorpay_order_id=razorpay_order_id,
+                    plan_id=plan_id,
+                    credits_purchased=int(credits),
+                    amount_paid=stored_order['amount'],
+                    currency='INR',
+                    status='completed',
+                    payment_method='razorpay'
+                )
+                
+                try:
+                    db.session.add(payment_record)
+                    db.session.commit()
+                except Exception as e:
+                    logging.error(f"Failed to save payment record: {e}")
+                    # Don't fail the payment if database save fails
+                
+                # Clean up session
+                if order_session_key in session:
+                    del session[order_session_key]
+                
+                return jsonify({
+                    'success': True,
+                    'message': f'{credits} KU coins added successfully!',
+                    'new_credits': new_credits,
+                    'credits_added': credits
+                })
+            else:
+                logging.error(f"Failed to add credits via unified service: {credit_result}")
+                return jsonify({'error': 'Failed to add credits to account'}), 500
+                
+        except Exception as e:
+            logging.error(f"Error adding credits after payment: {e}")
+            return jsonify({'error': 'Payment verified but failed to add credits. Please contact support.'}), 500
+        
+    except Exception as e:
+        logging.error(f"Error verifying payment: {e}")
+        return jsonify({'error': str(e)}), 500
+
+# Initialize database tables on startup
+with app.app_context():
+    from models import User, ImageGeneration, PaymentRecord
+    db.create_all()
+    logging.info("Database tables created")

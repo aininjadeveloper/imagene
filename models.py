@@ -217,3 +217,44 @@ class CreditTransaction(db.Model):
     user_agent = db.Column(db.String(255), nullable=True)  # Browser/device info
     session_id = db.Column(db.String(100), nullable=True)  # Session tracking
     api_source = db.Column(db.String(50), default='imagegene')  # Source app
+
+
+# Payment records for Razorpay transactions
+class PaymentRecord(db.Model):
+    __tablename__ = 'payment_records'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.String, db.ForeignKey('users.id'), nullable=False)
+    
+    # Razorpay transaction details
+    razorpay_payment_id = db.Column(db.String(100), nullable=False)
+    razorpay_order_id = db.Column(db.String(100), nullable=False)
+    plan_id = db.Column(db.String(50), nullable=False)
+    credits_purchased = db.Column(db.Integer, nullable=False)
+    amount_paid = db.Column(db.Float, nullable=False)  # Amount in INR
+    currency = db.Column(db.String(3), default='INR')
+    status = db.Column(db.String(20), default='pending')  # 'pending', 'completed', 'failed'
+    payment_method = db.Column(db.String(20), default='razorpay')
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
+    # Additional metadata
+    ip_address = db.Column(db.String(45), nullable=True)
+    user_agent = db.Column(db.String(255), nullable=True)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'razorpay_payment_id': self.razorpay_payment_id,
+            'razorpay_order_id': self.razorpay_order_id,
+            'plan_id': self.plan_id,
+            'credits_purchased': self.credits_purchased,
+            'amount_paid': self.amount_paid,
+            'currency': self.currency,
+            'status': self.status,
+            'payment_method': self.payment_method,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None
+        }
