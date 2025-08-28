@@ -40,14 +40,13 @@ class UserManager:
             
             if not user:
                 # Create new user with full KU coins setup
-                user = User(
-                    id=user_id,
-                    email=email,
-                    credits=credits,
-                    total_purchased=credits,
-                    total_used=0,
-                    plan_type=user_data.get('plan_type', 'free')
-                )
+                user = User()
+                user.id = user_id
+                user.email = email
+                user.credits = credits
+                user.total_purchased = credits
+                user.total_used = 0
+                user.plan_type = user_data.get('plan_type', 'free')
                 db.session.add(user)
                 self.logger.info(f"✅ NEW USER CREATED: {user_id} with {credits} KU coins")
                 action = "created"

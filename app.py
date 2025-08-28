@@ -1145,15 +1145,16 @@ def studio():
     try:
         user_data = session.get('user_data', {})
         
-        # Force sync credits with Penora API
+        # Force sync credits with JWT system (SINGLE SOURCE OF TRUTH)
         user_id = user_data.get('user_id')
         if user_id:
-            # Get real-time credits from Penora
-            penora_credits = credit_system.get_user_credits(user_id)
-            user_data['credits'] = penora_credits
-            session['user_data'] = user_data
-            session.permanent = True
-            logging.info(f"🎨 STUDIO: Loaded {penora_credits} KU from Penora for user {user_id}")
+            # Get real-time credits from JWT system only
+            jwt_credits = jwt_credit_service.update_session_credits(user_id)
+            if jwt_credits is not None:
+                user_data = session.get('user_data', user_data)  # Get updated session data
+                logging.info(f"🎨 STUDIO: Loaded {jwt_credits} KU from JWT for user {user_id}")
+            else:
+                logging.warning(f"🎨 STUDIO: No JWT credits available for user {user_id}")
         
         return render_template('studio.html', 
                              authenticated=True,
