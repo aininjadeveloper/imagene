@@ -56,14 +56,21 @@ class UnifiedService:
             return {'success': False, 'error': str(e)}
     
     def get_user_credits(self, user_id: str) -> int:
-        """Get user's current credit balance"""
+        """Get user's current credit balance - REDIRECTED TO JWT SYSTEM"""
         try:
-            user_info = self.get_user_info(user_id)
-            if user_info.get('success'):
-                return user_info.get('credits', 0)
-            return 0
+            # ALWAYS use JWT system instead of API calls
+            from jwt_credit_service import jwt_credit_service
+            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
+            
+            if jwt_credits is not None:
+                logger.info(f"🎫 JWT REDIRECT: Using JWT credits ({jwt_credits} KU) for user {user_id}")
+                return jwt_credits
+            else:
+                logger.warning(f"⚠️ NO JWT TOKEN: No credits available for user {user_id}")
+                return 0
+                
         except Exception as e:
-            logger.error(f"Error getting user credits: {e}")
+            logger.error(f"Error getting JWT credits: {e}")
             return 0
     
     def check_credits_available(self, user_id: str, required_credits: int) -> bool:

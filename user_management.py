@@ -125,12 +125,21 @@ class UserManager:
             return False
     
     def get_user_credits(self, user_id: str) -> int:
-        """Get current KU coins balance for user"""
+        """Get current KU coins balance for user - REDIRECTED TO JWT SYSTEM"""
         try:
-            user = User.query.filter_by(id=user_id).first()
-            return user.credits if user else 0
+            # ALWAYS use JWT system instead of database
+            from jwt_credit_service import jwt_credit_service
+            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
+            
+            if jwt_credits is not None:
+                self.logger.info(f"🎫 JWT REDIRECT: Using JWT credits ({jwt_credits} KU) for user {user_id}")
+                return jwt_credits
+            else:
+                self.logger.warning(f"⚠️ NO JWT TOKEN: No credits available for user {user_id}")
+                return 0
+                
         except Exception as e:
-            self.logger.error(f"Error getting user credits: {e}")
+            self.logger.error(f"Error getting JWT credits: {e}")
             return 0
     
     def deduct_credits(self, user_id: str, amount: int, description: str = "KU coins usage") -> Dict[str, Any]:
