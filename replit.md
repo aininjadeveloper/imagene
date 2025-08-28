@@ -49,7 +49,7 @@ Color Scheme: Permanent dark Penora theme with #0B0B0D background, #f5f5f7 text,
 - **HuggingFace Inference Endpoints**: Provides AI upscaling (Real-ESRGAN, SwinIR) and face restoration (GFPGAN).
 - **Local Models**: U2Net for background removal and official diffusers library for local Stable Diffusion img2img.
 - **Model Endpoints**: `stabilityai/sd3.5-medium` and custom HuggingFace endpoints.
-- **Penora API**: Production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) for unified endpoints.
+- **Penora API**: Production Penora API (https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev) with authenticated API key for unified credit system and project synchronization.
 
 ## Frontend Libraries
 - **Tailwind CSS**: Utility-first CSS framework (CDN).
