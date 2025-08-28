@@ -44,17 +44,20 @@
             pointer-events: none;
         }
         .tab-btn.active {
-            background-color: #E11D48;
-            color: white;
+            background-color: #E11D48 !important;
+            color: white !important;
         }
         .tab-btn {
             color: #9CA3AF;
         }
+        .tab-btn:hover {
+            color: white;
+        }
         .style-card.active {
-            border-color: #E11D48;
+            border-color: #E11D48 !important;
         }
         .shape-btn.active {
-            border-color: #E11D48;
+            border-color: #E11D48 !important;
         }
     </style>
 </head>
@@ -126,12 +129,12 @@
     <!-- Main Content -->
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Navigation Tabs -->
-        <div class="flex justify-center mb-8">
-            <div class="bg-dark-card border border-dark-border rounded-lg p-1 flex">
-                <button id="txt2img-tab" onclick="switchTab('txt2img')" class="tab-btn active px-6 py-2 rounded-md text-sm font-medium transition-colors">
+        <div class="flex justify-center mb-6">
+            <div class="flex bg-gray-800 rounded-lg p-1">
+                <button id="txt2img-tab" onclick="switchTab('txt2img')" class="tab-btn active px-6 py-2 rounded-md text-sm font-medium transition-colors bg-penora-red text-white">
                     Text to Image
                 </button>
-                <button id="img2img-tab" onclick="switchTab('img2img')" class="tab-btn px-6 py-2 rounded-md text-sm font-medium transition-colors">
+                <button id="img2img-tab" onclick="switchTab('img2img')" class="tab-btn px-6 py-2 rounded-md text-sm font-medium transition-colors text-gray-400 hover:text-white">
                     Image to Image
                 </button>
             </div>
@@ -139,33 +142,30 @@
 
         <!-- Text to Image Interface -->
         <div id="txt2img-interface" class="generation-interface">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Left Panel - Controls -->
                 <div class="space-y-6">
                     <!-- Style Selection -->
                     <div class="bg-dark-card border border-dark-border rounded-xl p-6">
                         <h3 class="text-lg font-semibold text-dark-text mb-4">Style</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <button onclick="selectStyle('single')" class="style-card active bg-dark-bg border-2 border-penora-red rounded-lg p-4 text-left transition-colors">
-                                <div class="flex items-center mb-2">
-                                    <i data-feather="image" class="w-5 h-5 text-penora-red mr-2"></i>
-                                    <span class="font-medium text-dark-text">Single Image</span>
+                        <div class="grid grid-cols-3 gap-4">
+                            <button onclick="selectStyle('single')" class="style-card active bg-dark-bg border-2 border-penora-red rounded-lg p-4 text-center transition-colors">
+                                <div class="text-center">
+                                    <div class="font-medium text-dark-text mb-1">Single Image</div>
+                                    <div class="text-sm text-gray-400">Movie posters, book covers</div>
                                 </div>
-                                <p class="text-sm text-gray-400">Movie posters, book covers</p>
                             </button>
-                            <button onclick="selectStyle('character')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-left transition-colors">
-                                <div class="flex items-center mb-2">
-                                    <i data-feather="user" class="w-5 h-5 text-gray-400 mr-2"></i>
-                                    <span class="font-medium text-dark-text">Character Design</span>
+                            <button onclick="selectStyle('character')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-center transition-colors">
+                                <div class="text-center">
+                                    <div class="font-medium text-dark-text mb-1">Character Design</div>
+                                    <div class="text-sm text-gray-400">Heroes, villains, portraits</div>
                                 </div>
-                                <p class="text-sm text-gray-400">Heroes, villains, portraits</p>
                             </button>
-                            <button onclick="selectStyle('concept')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-left transition-colors">
-                                <div class="flex items-center mb-2">
-                                    <i data-feather="layers" class="w-5 h-5 text-gray-400 mr-2"></i>
-                                    <span class="font-medium text-dark-text">Concept Art</span>
+                            <button onclick="selectStyle('concept')" class="style-card bg-dark-bg border border-dark-border hover:border-penora-red rounded-lg p-4 text-center transition-colors">
+                                <div class="text-center">
+                                    <div class="font-medium text-dark-text mb-1">Concept Art</div>
+                                    <div class="text-sm text-gray-400">Environments, scenes</div>
                                 </div>
-                                <p class="text-sm text-gray-400">Environments, scenes</p>
                             </button>
                         </div>
                     </div>
@@ -175,41 +175,11 @@
                         <h3 class="text-lg font-semibold text-dark-text mb-4">Prompt</h3>
                         <textarea id="txt2img-prompt" placeholder="Describe what you want to generate..." 
                                  class="w-full bg-dark-bg border border-dark-border rounded-lg px-4 py-3 text-dark-text placeholder-gray-500 focus:ring-2 focus:ring-penora-red focus:border-penora-red resize-none" 
-                                 rows="6"></textarea>
+                                 rows="12"></textarea>
                         <div class="flex justify-between items-center mt-2">
-                            <span class="text-sm text-gray-400">0/500 characters</span>
+                            <span id="char-count" class="text-sm text-gray-400">0/500 characters</span>
                         </div>
                     </div>
-
-                    <!-- Settings -->
-                    <div class="bg-dark-card border border-dark-border rounded-xl p-6">
-                        <h3 class="text-lg font-semibold text-dark-text mb-4">Settings</h3>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-dark-text mb-2">Style</label>
-                                <select class="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text">
-                                    <option>Auto (Recommended)</option>
-                                    <option>Photorealistic</option>
-                                    <option>Digital Art</option>
-                                    <option>Fantasy</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-dark-text mb-2">Aspect Ratio</label>
-                                <select class="w-full bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-dark-text">
-                                    <option>Square (1:1)</option>
-                                    <option>Landscape (16:9)</option>
-                                    <option>Portrait (4:5)</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Generate Button -->
-                    <button onclick="generateFromText()" class="w-full gradient-brand hover:opacity-90 text-white font-semibold py-4 px-6 rounded-lg transition-opacity flex items-center justify-center">
-                        <i data-feather="zap" class="w-5 h-5 mr-2"></i>
-                        Generate Image
-                    </button>
                 </div>
 
                 <!-- Right Panel - Preview -->
@@ -217,7 +187,6 @@
                     <h3 class="text-lg font-semibold text-dark-text mb-4">Preview</h3>
                     <div id="txt2img-preview" class="aspect-square bg-dark-bg border-2 border-dashed border-dark-border rounded-lg flex items-center justify-center">
                         <div class="text-center">
-                            <i data-feather="image" class="w-12 h-12 text-gray-500 mx-auto mb-2"></i>
                             <p class="text-gray-400">Generated image will appear here</p>
                         </div>
                     </div>
@@ -341,6 +310,7 @@
             feather.replace();
             initializeUserMenu();
             initializeFileUploads();
+            initializeCharacterCounter();
             
             // Check URL parameters for tab
             const urlParams = new URLSearchParams(window.location.search);
@@ -349,6 +319,19 @@
                 switchTab('img2img');
             }
         });
+
+        // Character counter
+        function initializeCharacterCounter() {
+            const promptInput = document.getElementById('txt2img-prompt');
+            const charCount = document.getElementById('char-count');
+            
+            if (promptInput && charCount) {
+                promptInput.addEventListener('input', function() {
+                    const count = this.value.length;
+                    charCount.textContent = `${count}/500 characters`;
+                });
+            }
+        }
 
         // Tab switching
         function switchTab(tab) {
