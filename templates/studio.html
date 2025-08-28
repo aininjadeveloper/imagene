@@ -255,14 +255,20 @@
             resultSection.classList.add('hidden');
 
             try {
-                const formData = new FormData();
-                formData.append('prompt', prompt);
-                formData.append('negative_prompt', document.getElementById('negative-prompt').value.trim());
-                formData.append('aspect_ratio', selectedAspectRatio);
-
-                const response = await fetch('/api/generate', {
+                const response = await fetch('/generate', {
                     method: 'POST',
-                    body: formData
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        negative_prompt: document.getElementById('negative-prompt').value.trim(),
+                        aspect_ratio: selectedAspectRatio,
+                        creative_type: 'single_image',
+                        style: 'realistic',
+                        steps: 50,
+                        guidance_scale: 7.5
+                    })
                 });
 
                 const data = await response.json();
