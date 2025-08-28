@@ -420,18 +420,17 @@ def index():
                              authenticated=False,
                              projects=[])
     
-    # Force refresh credits for authenticated users to fix display
+    # Force refresh credits for authenticated users using JWT system
     user_id = user_data.get('user_id')
     if user_id:
         try:
-            # Get fresh credits from database
-            from models import User
-            user = User.query.filter_by(id=user_id).first()
-            if user:
-                user_data['credits'] = user.credits
+            # Get fresh credits from JWT token system (same as Penora)
+            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
+            if jwt_credits is not None:
+                user_data['credits'] = jwt_credits
                 session['user_data'] = user_data
                 session.permanent = True
-                logging.info(f"✅ FRONTEND: Updated session credits to {user.credits} for user {user_id}")
+                logging.info(f"✅ FRONTEND: Updated session credits to {jwt_credits} for user {user_id}")
         except Exception as e:
             logging.error(f"Error refreshing credits: {e}")
     
@@ -886,16 +885,19 @@ def account():
                                  authenticated=False,
                                  user={}), 401
         
-        # Get current credits from unified system
+        # Get current credits from JWT system (same as Penora)
         try:
-            current_credits = unified_service.get_user_credits(user_id)
-            logging.info(f"Retrieved {current_credits} credits for user {user_id}")
-            
-            # Update user_data with current credits
-            user_data = dict(user_data)  # Make a copy to avoid dict mutation issues
-            user_data['credits'] = current_credits
-            session['user_data'] = user_data
-            session.permanent = True
+            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
+            if jwt_credits is not None:
+                current_credits = jwt_credits
+                # Update user_data with JWT credits
+                user_data = dict(user_data)  # Make a copy to avoid dict mutation issues
+                user_data['credits'] = current_credits
+                session['user_data'] = user_data
+                session.permanent = True
+                logging.info(f"✅ ACCOUNT: Updated session credits to {current_credits} for user {user_id}")
+            else:
+                current_credits = user_data.get('credits', 0)
             
             credit_info = {
                 'success': True,
