@@ -2640,11 +2640,15 @@ def create_razorpay_order():
         
         client = razorpay.Client(auth=(razorpay_key_id, razorpay_key_secret))
         
-        # Create order
+        # Create order (convert USD to INR for Razorpay processing)
+        # Razorpay primarily supports INR, so convert USD to INR
+        usd_to_inr_rate = 83  # Approximate conversion rate
+        inr_amount = int(amount * usd_to_inr_rate)
+        
         order_data = {
-            'amount': amount * 100,  # Razorpay expects amount in smallest currency unit (cents for USD)
-            'currency': 'USD',
-            'receipt': f'ku_coins_{plan_id}_{user_data["user_id"]}_{int(datetime.now().timestamp())}',
+            'amount': inr_amount * 100,  # Razorpay expects amount in paise for INR
+            'currency': 'INR',
+            'receipt': f'ku_{plan_id}_{int(datetime.now().timestamp())}',
             'notes': {
                 'user_id': user_data['user_id'],
                 'plan_id': plan_id,
@@ -2661,7 +2665,8 @@ def create_razorpay_order():
             'order_id': order['id'],
             'plan_id': plan_id,
             'credits': credits,
-            'amount': amount,
+            'amount': inr_amount,  # Store INR amount for verification
+            'usd_amount': amount,   # Also store original USD amount
             'user_id': user_data['user_id'],
             'created_at': datetime.now().isoformat()
         }
@@ -2757,7 +2762,7 @@ def verify_razorpay_payment():
                     plan_id=plan_id,
                     credits_purchased=int(credits),
                     amount_paid=stored_order['amount'],
-                    currency='USD',
+                    currency='INR',
                     status='completed',
                     payment_method='razorpay'
                 )
