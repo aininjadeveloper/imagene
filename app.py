@@ -783,49 +783,75 @@ def pricing():
     """Penora-style credit pricing page"""
     user_data = session.get('user_data')
     
-    # Mock packages for now - in a real app this would come from a service
+    # Penora-style packages matching exact pricing structure
     packages = {
-        'packages': [
+        'monthly': [
             {
-                'id': 'starter',
-                'name': 'Starter Pack',
-                'credits': 50,
-                'price': 499,  # in cents
-                'price_display': '$4.99',
+                'id': 'lite_monthly',
+                'name': 'Lite',
+                'credits': 500,
+                'price': 2000,  # $20.00 in cents
+                'price_display': '$20',
+                'billing': 'monthly',
                 'popular': False,
-                'description': 'Perfect for trying out ImageGene'
+                'description': 'Perfect for new writers & casual users'
             },
             {
-                'id': 'pro',
-                'name': 'Pro Pack',
-                'credits': 150,
-                'price': 999,  # in cents
-                'price_display': '$9.99',
+                'id': 'pro_monthly', 
+                'name': 'Pro',
+                'credits': 1500,
+                'price': 5000,  # $50.00 in cents
+                'price_display': '$50',
+                'billing': 'monthly',
                 'popular': True,
-                'description': 'Best value for regular users'
+                'description': 'Best value for consistent creators'
             },
             {
-                'id': 'premium',
-                'name': 'Premium Pack',
-                'credits': 350,
-                'price': 1999,  # in cents
-                'price_display': '$19.99',
+                'id': 'studio_monthly',
+                'name': 'Studio',
+                'credits': 5000,
+                'price': 15000,  # $150.00 in cents
+                'price_display': '$150',
+                'billing': 'monthly',
                 'popular': False,
-                'description': 'For power users and professionals'
+                'description': 'For teams & publishing workflows'
+            }
+        ],
+        'yearly': [
+            {
+                'id': 'lite_yearly',
+                'name': 'Lite (Yearly)',
+                'credits': 3000,  # 250/month x 12
+                'price': 12000,  # $120.00 in cents (50% off)
+                'price_display': '$120',
+                'billing': 'yearly',
+                'popular': False,
+                'description': 'Long-term casual usage'
             },
             {
-                'id': 'ultimate',
-                'name': 'Ultimate Pack',
-                'credits': 750,
-                'price': 3999,  # in cents
-                'price_display': '$39.99',
+                'id': 'pro_yearly',
+                'name': 'Pro (Yearly)', 
+                'credits': 9000,  # 750/month x 12
+                'price': 30000,  # $300.00 in cents (50% off)
+                'price_display': '$300',
+                'billing': 'yearly',
+                'popular': True,
+                'description': 'Best value for power users'
+            },
+            {
+                'id': 'studio_yearly',
+                'name': 'Studio (Yearly)',
+                'credits': 30000,  # 2500/month x 12
+                'price': 90000,  # $900.00 in cents (50% off)
+                'price_display': '$900',
+                'billing': 'yearly',
                 'popular': False,
-                'description': 'Maximum credits for heavy usage'
+                'description': 'For teams & enterprise usage'
             }
         ]
     }
     
-    return render_template('pricing.html', user=user_data, packages=packages['packages'], authenticated=True)
+    return render_template('pricing.html', user=user_data, packages=packages, authenticated=True)
 
 @app.route('/account')
 @require_auth

@@ -171,107 +171,128 @@ class CreditService:
             return {'success': False, 'error': str(e)}
     
     def get_credit_packages(self):
-        """Get available credit packages with enhanced Penora-style pricing tiers"""
+        """Get available Ku coin packages matching Penora's exact pricing structure"""
         return {
-            'packages': [
+            'monthly': [
                 {
-                    'id': 'starter_50',
-                    'credits': 50,
-                    'price': 2.99,
-                    'currency': '₹',
-                    'per_credit': 0.06,
-                    'description': 'Perfect for trying out ImageGene',
+                    'id': 'lite_monthly',
+                    'name': 'Lite',
+                    'credits': 500,
+                    'price': 20.00,
+                    'currency': '$',
+                    'per_credit': 0.04,
+                    'description': 'Perfect for new writers & casual users',
                     'popular': False,
-                    'discount': None,
-                    'tier': 'starter',
-                    'features': ['Text-to-Image generation', 'Basic image tools', 'Standard quality']
+                    'billing': 'monthly',
+                    'features': ['~250,000 words/month', '~250 images/month', '1 MB Storage', 'Standard Support']
                 },
                 {
-                    'id': 'basic_100',
-                    'credits': 100,
-                    'price': 5.99,
-                    'currency': '₹',
-                    'per_credit': 0.06,
-                    'description': 'Ideal for small creative projects',
-                    'popular': False,
-                    'discount': None,
-                    'tier': 'basic',
-                    'features': ['All starter features', 'Image enhancement', 'Background removal']
-                },
-                {
-                    'id': 'popular_250', 
-                    'credits': 250,
-                    'price': 12.99,
-                    'currency': '₹',
-                    'per_credit': 0.05,
-                    'description': 'Most popular for content creators',
+                    'id': 'pro_monthly',
+                    'name': 'Pro',
+                    'credits': 1500,
+                    'price': 50.00,
+                    'currency': '$',
+                    'per_credit': 0.033,
+                    'description': 'Best value for consistent creators',
                     'popular': True,
-                    'discount': '13% OFF',
-                    'tier': 'popular',
-                    'features': ['All basic features', 'AI upscaling', 'Bulk processing', 'Priority support']
+                    'billing': 'monthly',
+                    'features': ['~750,000 words/month', '~750 images/month', '1 MB Storage', 'Priority Support']
                 },
                 {
-                    'id': 'pro_500',
-                    'credits': 500, 
-                    'price': 23.99,
-                    'currency': '₹',
-                    'per_credit': 0.05,
-                    'description': 'Professional content production',
+                    'id': 'studio_monthly',
+                    'name': 'Studio',
+                    'credits': 5000,
+                    'price': 150.00,
+                    'currency': '$',
+                    'per_credit': 0.03,
+                    'description': 'For teams & publishing workflows',
                     'popular': False,
-                    'discount': '20% OFF',
-                    'tier': 'pro',
-                    'features': ['All popular features', 'Face restoration', 'Advanced models', 'Commercial license']
-                },
-                {
-                    'id': 'enterprise_1000',
-                    'credits': 1000,
-                    'price': 44.99,
-                    'currency': '₹', 
-                    'per_credit': 0.04,
-                    'description': 'Enterprise-grade image generation',
-                    'popular': False,
-                    'discount': '25% OFF',
-                    'tier': 'enterprise',
-                    'features': ['All pro features', 'API access', 'Custom models', 'Dedicated support']
-                },
-                {
-                    'id': 'mega_2500',
-                    'credits': 2500,
-                    'price': 99.99,
-                    'currency': '₹',
-                    'per_credit': 0.04,
-                    'description': 'Maximum value for heavy users',
-                    'popular': False,
-                    'discount': '33% OFF',
-                    'tier': 'mega',
-                    'features': ['All enterprise features', 'Unlimited storage', 'White-label option', 'SLA guarantee']
+                    'billing': 'monthly',
+                    'features': ['~2,500,000 words/month', '~2,500 images/month', '1 MB Storage', 'Priority+ Support']
                 }
-            ]
+            ],
+            'yearly': [
+                {
+                    'id': 'lite_yearly',
+                    'name': 'Lite (Yearly)',
+                    'credits': 3000,
+                    'price': 120.00,
+                    'currency': '$',
+                    'per_credit': 0.04,
+                    'description': 'Long-term casual usage',
+                    'popular': False,
+                    'billing': 'yearly',
+                    'discount': '50% OFF',
+                    'features': ['~125,000 words/month', '~125 images/month', '1 MB Storage', 'Standard Support']
+                },
+                {
+                    'id': 'pro_yearly',
+                    'name': 'Pro (Yearly)',
+                    'credits': 9000,
+                    'price': 300.00,
+                    'currency': '$',
+                    'per_credit': 0.033,
+                    'description': 'Best value for power users',
+                    'popular': True,
+                    'billing': 'yearly',
+                    'discount': '50% OFF',
+                    'features': ['~375,000 words/month', '~375 images/month', '1 MB Storage', 'Priority Support']
+                },
+                {
+                    'id': 'studio_yearly',
+                    'name': 'Studio (Yearly)',
+                    'credits': 30000,
+                    'price': 900.00,
+                    'currency': '$',
+                    'per_credit': 0.03,
+                    'description': 'For teams & enterprise usage',
+                    'popular': False,
+                    'billing': 'yearly',
+                    'discount': '50% OFF',
+                    'features': ['~1,250,000 words/month', '~1,250 images/month', '1 MB Storage', 'Priority+ Support']
+                }
+            ],
+            'packages': []  # Keep for backward compatibility
         }
     
     def create_razorpay_order(self, package_id, user_id):
-        """Create Razorpay order for credit purchase"""
+        """Create Razorpay order for Ku coin purchase matching Penora structure"""
         try:
-            packages = self.get_credit_packages()['packages']
-            package = next((p for p in packages if p['id'] == package_id), None)
+            packages_data = self.get_credit_packages()
+            
+            # Find package in either monthly or yearly
+            package = None
+            for plan_type in ['monthly', 'yearly']:
+                if plan_type in packages_data:
+                    package = next((p for p in packages_data[plan_type] if p['id'] == package_id), None)
+                    if package:
+                        break
+            
+            # Fallback to legacy packages for backward compatibility
+            if not package and 'packages' in packages_data:
+                package = next((p for p in packages_data['packages'] if p['id'] == package_id), None)
             
             if not package:
-                return {'success': False, 'error': 'Invalid package'}
+                return {'success': False, 'error': 'Invalid Ku coin package'}
             
             if not self.razorpay_client:
                 return {'success': False, 'error': 'Razorpay not configured'}
             
-            # Convert to paise (Razorpay uses paise)
-            amount_paise = int(package['price'] * 100)
+            # Convert USD to INR (approximate rate: 1 USD = 83 INR) and then to paise
+            usd_to_inr_rate = 83
+            amount_inr = package['price'] * usd_to_inr_rate
+            amount_paise = int(amount_inr * 100)
             
             order_data = {
                 'amount': amount_paise,
                 'currency': 'INR',
-                'receipt': f"cr_{user_id[:6]}_{package_id[-3:]}_{int(datetime.utcnow().timestamp())}",
+                'receipt': f"ku_{user_id[:6]}_{package_id[-3:]}_{int(datetime.utcnow().timestamp())}",
                 'notes': {
                     'user_id': str(user_id),
                     'package_id': package_id,
-                    'credits': str(package['credits'])
+                    'ku_coins': str(package['credits']),
+                    'plan_type': package.get('billing', 'one-time'),
+                    'package_name': package.get('name', package_id)
                 }
             }
             
@@ -314,14 +335,25 @@ class CreditService:
             if generated_signature != signature:
                 return {'success': False, 'error': 'Payment verification failed'}
             
-            packages = self.get_credit_packages()['packages']
-            package = next((p for p in packages if p['id'] == package_id), None)
+            packages_data = self.get_credit_packages()
+            
+            # Find package in either monthly or yearly
+            package = None
+            for plan_type in ['monthly', 'yearly']:
+                if plan_type in packages_data:
+                    package = next((p for p in packages_data[plan_type] if p['id'] == package_id), None)
+                    if package:
+                        break
+            
+            # Fallback to legacy packages for backward compatibility
+            if not package and 'packages' in packages_data:
+                package = next((p for p in packages_data['packages'] if p['id'] == package_id), None)
             
             if not package:
                 return {'success': False, 'error': 'Invalid package'}
             
-            # Add credits to user account
-            description = f"Credit purchase - {package['credits']} credits package"
+            # Add Ku coins to user account
+            description = f"Ku coin purchase - {package['credits']} Ku coins ({package.get('name', package_id)} plan)"
             result = self.add_credits(
                 user_id=user_id,
                 amount=package['credits'],
