@@ -34,10 +34,10 @@ class KUCreditSystem:
         
         # Cache miss or expired, fetch from Penora API
         endpoints = [
+            f"{PENORA_API_BASE}/user-credits?user_id={user_id}",
+            f"{PENORA_API_BASE}/credits?user_id={user_id}",
             f"{PENORA_API_BASE}/user/{user_id}/credits",
-            f"{PENORA_API_BASE}/credits/{user_id}",
-            f"{PENORA_API_FALLBACK}/user/{user_id}/credits",
-            f"{PENORA_API_FALLBACK}/imagegene/user/{user_id}/credits"
+            f"{PENORA_API_FALLBACK}/user/{user_id}/credits"
         ]
         
         headers = {
@@ -45,7 +45,7 @@ class KUCreditSystem:
             'Accept': 'application/json',
             'X-App-Source': 'imagegene',
             'Content-Type': 'application/json',
-            'Authorization': f'Bearer {os.getenv("PENORA_API_KEY", "")}'
+            'X-API-Key': os.getenv("PENORA_API_KEY", "")
         }
         
         for endpoint in endpoints:
@@ -80,7 +80,7 @@ class KUCreditSystem:
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
                 'X-App-Source': 'imagegene',
-                'Authorization': f'Bearer {os.getenv("PENORA_API_KEY", "")}'
+                'X-API-Key': os.getenv("PENORA_API_KEY", "")
             }
             
             response = requests.post(

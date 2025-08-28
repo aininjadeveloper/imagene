@@ -26,7 +26,7 @@ class UnifiedService:
         """Get user information from Penora API"""
         try:
             headers = {
-                'Authorization': f'Bearer {self.penora_api_key}',
+                'X-API-Key': self.penora_api_key,
                 'Content-Type': 'application/json',
                 'X-App-Source': self.app_name
             }
