@@ -17,42 +17,40 @@ class UnifiedService:
     """Service for unified credit and workspace management with Penora"""
     
     def __init__(self):
-        self.base_url = "https://penora.com/api"
+        self.base_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
         self.app_name = "imagegene"
-        self.penora_api_key = os.getenv("PENORA_API_KEY", "")
-        logger.info("UnifiedService initialized with Penora API integration")
+        self.penora_api_key = os.getenv("PENORA_API_KEY", "Pl2UbWIUMgFNQ-iUtQZSozcSUTd1cyNtsNDMhw87bTRST2fN15qT8DP0MG8ZihhZLDcX14xZlikbuwqlIQZ-og")
+        self.headers = {
+            'X-API-Key': self.penora_api_key,
+            'Content-Type': 'application/json'
+        }
+        logger.info("UnifiedService initialized with Penora unified API integration")
     
     def get_user_info(self, user_id: str) -> Dict[str, Any]:
-        """Get user information from Penora API"""
+        """Get user information from Penora unified API"""
         try:
-            headers = {
-                'Authorization': f'Bearer {self.penora_api_key}',
-                'Content-Type': 'application/json',
-                'X-App-Source': self.app_name
-            }
-            
             response = requests.get(
-                f"{self.base_url}/user/{user_id}/info",
-                headers=headers,
+                f"{self.base_url}/api/unified/user-info?user_id={user_id}",
+                headers=self.headers,
                 timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
                 if data.get('success', True):
-                    logger.info(f"Retrieved Penora user info for {user_id}")
+                    logger.info(f"✅ Retrieved unified user info for {user_id}: {data.get('credits', 0)} credits")
                     return {
                         'success': True,
-                        'credits': data.get('credits', data.get('ku_balance', 0)),
-                        'storage': data.get('storage', {'used_mb': 0, 'limit_mb': 1.0}),
+                        'credits': data.get('credits', 0),
+                        'storage': data.get('storage', {'used_mb': 0, 'limit_mb': 1.0, 'available_mb': 1.0}),
                         'user_info': data.get('user_info', {})
                     }
             
-            logger.warning(f"Failed to get Penora user info: {response.status_code}")
-            return {'success': False, 'error': 'Failed to retrieve user info from Penora'}
+            logger.warning(f"❌ Failed to get unified user info: {response.status_code}")
+            return {'success': False, 'error': f'API returned {response.status_code}'}
             
         except Exception as e:
-            logger.error(f"Error getting Penora user info: {e}")
+            logger.error(f"❌ Error getting unified user info: {e}")
             return {'success': False, 'error': str(e)}
     
     def get_user_credits(self, user_id: str) -> int:
@@ -76,38 +74,32 @@ class UnifiedService:
             return False
     
     def deduct_credits(self, user_id: str, amount: int, description: str, project_code: Optional[str] = None) -> Dict[str, Any]:
-        """Deduct KU coins from Penora API"""
+        """Deduct KU coins from unified Penora API"""
         try:
-            headers = {
-                'Authorization': f'Bearer {self.penora_api_key}',
-                'Content-Type': 'application/json',
-                'X-App-Source': self.app_name
-            }
-            
             response = requests.post(
-                f"{self.base_url}/deduct-credits",
+                f"{self.base_url}/api/unified/deduct-credits",
                 json={
                     'user_id': user_id,
                     'amount': amount,
-                    'app_source': self.app_name,
+                    'app_name': self.app_name,
                     'description': description,
-                    'project_code': project_code or 'default'
+                    'project_code': project_code or f'IMG_{int(os.urandom(4).hex(), 16)}'
                 },
-                headers=headers,
+                headers=self.headers,
                 timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
                 if data.get('success'):
-                    logger.info(f"Deducted {amount} credits from {user_id} via Penora for: {description}")
+                    logger.info(f"✅ Deducted {amount} KU from {user_id}: {description} (New balance: {data.get('new_balance', 'unknown')})")
                     return data
             
-            logger.warning(f"Failed to deduct credits via Penora: {response.status_code}")
-            return {'success': False, 'error': 'Failed to deduct credits from Penora'}
+            logger.warning(f"❌ Failed to deduct credits via unified API: {response.status_code}")
+            return {'success': False, 'error': f'Failed to deduct credits: {response.status_code}'}
             
         except Exception as e:
-            logger.error(f"Error deducting credits via Penora: {e}")
+            logger.error(f"❌ Error deducting credits via unified API: {e}")
             return {'success': False, 'error': str(e)}
     
     def save_project(self, user_id: str, project_type: str, title: str, 
@@ -124,7 +116,8 @@ class UnifiedService:
                     'content': content,
                     'metadata': metadata if metadata is not None else {}
                 },
-                timeout=10  # Shorter timeout for file uploads
+                headers=self.headers,
+                timeout=10
             )
             
             if response.status_code == 200:
@@ -145,20 +138,21 @@ class UnifiedService:
         try:
             params = {'user_id': user_id}
             if app_filter:
-                params['app'] = app_filter
-            params = params if params else {'user_id': user_id}
+                params['app_filter'] = app_filter
             
             response = requests.get(
-                f"{self.base_url}/api/unified/projects",
+                f"{self.base_url}/api/unified/user-projects",
                 params=params,
-                timeout=3
+                headers=self.headers,
+                timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
                 if data.get('success'):
-                    logger.info(f"Retrieved {data['total_count']} projects for {user_id}")
-                    return data.get('all_projects', [])
+                    projects = data.get('projects', [])
+                    logger.info(f"✅ Retrieved {len(projects)} projects for {user_id}")
+                    return projects
             
             logger.warning(f"Failed to get projects: {response.status_code}")
             return []
@@ -195,15 +189,15 @@ class UnifiedService:
         """Get storage statistics across both apps"""
         try:
             response = requests.get(
-                f"{self.base_url}/api/unified/storage-stats",
-                params={'user_id': user_id},
-                timeout=3
+                f"{self.base_url}/api/unified/user-info?user_id={user_id}",
+                headers=self.headers,
+                timeout=5
             )
             
             if response.status_code == 200:
                 data = response.json()
-                if data.get('success'):
-                    return data['storage_stats']
+                if data.get('success') and 'storage' in data:
+                    return data['storage']
             
             return {
                 "used_mb": 0,

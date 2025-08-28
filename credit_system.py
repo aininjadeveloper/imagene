@@ -3,22 +3,18 @@ Unified KU Credit System for ImageGene
 Synchronized with Penora API for cross-app credit sharing
 """
 
-import requests
 import logging
-import os
 from functools import wraps
 from flask import session, jsonify, request
+from unified_service import UnifiedService
 import time
-
-# Penora API configuration - Production endpoints
-PENORA_API_BASE = "https://penora.com/api"
-PENORA_API_FALLBACK = "https://api.penora.com"  # Alternative endpoint
 
 class KUCreditSystem:
     def __init__(self):
         self.session_timeout = 3600  # 1 hour
         self.cache = {}  # Simple cache for credits
         self.cache_timeout = 30  # Cache for 30 seconds
+        self.unified_service = UnifiedService()
         
     def get_user_credits(self, user_id):
         """Get current credit balance from Penora unified system with caching"""
@@ -32,87 +28,41 @@ class KUCreditSystem:
                 logging.info(f"💾 CACHE HIT: User {user_id} credits: {cached_data}")
                 return cached_data
         
-        # Cache miss or expired, fetch from Penora API
-        endpoints = [
-            f"{PENORA_API_BASE}/user/{user_id}/credits",
-            f"{PENORA_API_BASE}/imagegene/user/{user_id}/credits",
-            f"{PENORA_API_FALLBACK}/user/{user_id}/credits"
-        ]
+        # Cache miss or expired, fetch from unified API
+        try:
+            credits = self.unified_service.get_user_credits(user_id)
+            if credits >= 0:  # Valid credits response
+                # Cache the result
+                self.cache[cache_key] = (credits, current_time)
+                logging.info(f"✅ UNIFIED API: User {user_id} has {credits} KU credits")
+                return int(credits)
+        except Exception as e:
+            logging.error(f"❌ Error getting credits via unified service: {e}")
         
-        headers = {
-            'User-Agent': 'ImageGene-App/1.0',
-            'Accept': 'application/json',
-            'X-App-Source': 'imagegene',
-            'Content-Type': 'application/json',
-            'Authorization': f'Bearer {os.getenv("PENORA_API_KEY", "")}'
-        }
-        
-        for endpoint in endpoints:
-            try:
-                logging.info(f"🔍 TRYING: {endpoint}")
-                response = requests.get(endpoint, headers=headers, timeout=3)
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    credits = data.get('credits', data.get('ku_balance', data.get('balance')))
-                    if credits is not None:
-                        # Cache the result
-                        self.cache[cache_key] = (credits, current_time)
-                        logging.info(f"✅ PENORA SUCCESS: User {user_id} has {credits} KU from {endpoint}")
-                        return int(credits)
-                        
-                logging.warning(f"❌ ENDPOINT FAILED: {endpoint} returned {response.status_code}")
-                        
-            except Exception as e:
-                logging.warning(f"❌ ENDPOINT ERROR: {endpoint} - {e}")
-                continue
-        
-        # If all Penora endpoints fail, return 0 credits
-        logging.error(f"🚨 ALL PENORA ENDPOINTS FAILED for user {user_id}. No credits available.")
+        logging.error(f"🚨 FAILED to get credits for user {user_id}")
         return 0
     
     def deduct_credits(self, user_id, amount, operation):
-        """Deduct credits from Penora API"""
+        """Deduct credits using unified service"""
         try:
-            headers = {
-                'User-Agent': 'ImageGene-App/1.0',
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-                'X-App-Source': 'imagegene',
-                'Authorization': f'Bearer {os.getenv("PENORA_API_KEY", "")}'
-            }
-            
-            response = requests.post(
-                f"{PENORA_API_BASE}/deduct-credits",
-                json={
-                    "user_id": user_id,
-                    "amount": amount,
-                    "description": operation,
-                    "app_source": "imagegene"
-                },
-                headers=headers,
-                timeout=5
-            )
-            
-            if response.status_code == 200:
-                data = response.json()
-                if data.get('success'):
-                    # Clear cache after successful deduction
-                    cache_key = f"credits_{user_id}"
-                    if cache_key in self.cache:
-                        del self.cache[cache_key]
-                    
-                    return {
-                        "success": True,
-                        "remaining_credits": data.get('remaining_credits', 0),
-                        "deducted": amount
-                    }
-            
-            logging.warning(f"Penora credit deduction failed: {response.status_code}")
-            return {"success": False, "error": "Penora API deduction failed"}
+            result = self.unified_service.deduct_credits(user_id, amount, operation)
+            if result.get('success'):
+                # Clear cache after successful deduction
+                cache_key = f"credits_{user_id}"
+                if cache_key in self.cache:
+                    del self.cache[cache_key]
+                
+                return {
+                    "success": True,
+                    "remaining_credits": result.get('new_balance', 0),
+                    "deducted": amount
+                }
+            else:
+                logging.warning(f"Credit deduction failed: {result.get('error', 'Unknown error')}")
+                return {"success": False, "error": result.get('error', 'Deduction failed')}
                 
         except Exception as e:
-            logging.error(f"Penora credit deduction error: {e}")
+            logging.error(f"Unified service credit deduction error: {e}")
             return {"success": False, "error": str(e)}
     
     def check_sufficient_credits(self, user_id, required_amount):
