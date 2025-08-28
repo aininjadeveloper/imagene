@@ -133,8 +133,18 @@ class KUCreditSystem:
         }
     
     def sync_session_credits(self, user_id):
-        """Sync credits between Penora and local session"""
+        """Sync credits between Penora and local session - DEPRECATED: JWT system is now primary"""
         try:
+            # Check if JWT credit system is active (do not override JWT credits)
+            from jwt_credit_service import jwt_credit_service
+            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
+            
+            if jwt_credits is not None:
+                # JWT system is active, use those credits instead
+                logging.info(f"🎫 JWT ACTIVE: Using JWT credits ({jwt_credits} KU) instead of credit_system for user {user_id}")
+                return jwt_credits
+                
+            # Fallback to old system only if no JWT available
             current_credits = self.get_user_credits(user_id)
             
             # Update session with latest credits

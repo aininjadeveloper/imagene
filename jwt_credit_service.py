@@ -21,13 +21,13 @@ class JWTCreditService:
             jwt_token = session.get('jwt_token', '')
             if not jwt_token:
                 logger.warning("No JWT token found in session")
-                return 0
+                return None  # Return None instead of 0 to indicate no JWT token
             
             # Decode JWT token (without verification for credit extraction)
             parts = jwt_token.split('.')
             if len(parts) != 3:
                 logger.warning("Invalid JWT token format")
-                return 0
+                return None
             
             # Decode the payload (second part)
             payload = parts[1]
@@ -50,11 +50,11 @@ class JWTCreditService:
                 
             except Exception as e:
                 logger.error(f"Error decoding JWT payload: {e}")
-                return 0
+                return None
                 
         except Exception as e:
             logger.error(f"Error extracting credits from JWT: {e}")
-            return 0
+            return None
     
     def get_user_info_from_jwt(self):
         """Extract complete user info from JWT token"""
@@ -92,6 +92,23 @@ class JWTCreditService:
         except Exception as e:
             logger.error(f"Error extracting user info from JWT: {e}")
             return None
+
+    def extract_credits_from_jwt(self):
+        """Direct method to extract credits"""
+        return self.get_user_credits_from_jwt()
+    
+    def update_session_credits(self, user_id):
+        """Update session credits using JWT token and prevent other systems from overriding"""
+        jwt_credits = self.get_user_credits_from_jwt(user_id)
+        if jwt_credits is not None:
+            # Update session with JWT credits
+            if 'user_data' in session:
+                session['user_data']['credits'] = jwt_credits
+                session.modified = True
+                session.permanent = True
+                logger.info(f"✅ FRONTEND: Updated session credits to {jwt_credits} for user {user_id}")
+                return jwt_credits
+        return None
 
 # Global instance
 jwt_credit_service = JWTCreditService()

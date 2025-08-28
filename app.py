@@ -420,19 +420,13 @@ def index():
                              authenticated=False,
                              projects=[])
     
-    # Force refresh credits for authenticated users using JWT system
+    # Force refresh credits for authenticated users using JWT system (SINGLE SOURCE OF TRUTH)
     user_id = user_data.get('user_id')
     if user_id:
-        try:
-            # Get fresh credits from JWT token system (same as Penora)
-            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
-            if jwt_credits is not None:
-                user_data['credits'] = jwt_credits
-                session['user_data'] = user_data
-                session.permanent = True
-                logging.info(f"✅ FRONTEND: Updated session credits to {jwt_credits} for user {user_id}")
-        except Exception as e:
-            logging.error(f"Error refreshing credits: {e}")
+        # Use JWT system as the ONLY source of credits to prevent conflicts
+        jwt_credits = jwt_credit_service.update_session_credits(user_id)
+        if jwt_credits is not None:
+            user_data = session.get('user_data', user_data)  # Get updated session data
     
     # Get Penora projects for authenticated users
     penora_result = get_penora_projects()
@@ -885,36 +879,20 @@ def account():
                                  authenticated=False,
                                  user={}), 401
         
-        # Get current credits from JWT system (same as Penora)
-        try:
-            jwt_credits = jwt_credit_service.extract_credits_from_jwt()
-            if jwt_credits is not None:
-                current_credits = jwt_credits
-                # Update user_data with JWT credits
-                user_data = dict(user_data)  # Make a copy to avoid dict mutation issues
-                user_data['credits'] = current_credits
-                session['user_data'] = user_data
-                session.permanent = True
-                logging.info(f"✅ ACCOUNT: Updated session credits to {current_credits} for user {user_id}")
-            else:
-                current_credits = user_data.get('credits', 0)
-            
-            credit_info = {
-                'success': True,
-                'credits': current_credits,
-                'original_credits': current_credits,
-                'used_credits': 0
-            }
-            
-        except Exception as e:
-            logging.error(f"Error getting credits: {e}")
+        # Get current credits from JWT system (SINGLE SOURCE OF TRUTH)
+        jwt_credits = jwt_credit_service.update_session_credits(user_id)
+        if jwt_credits is not None:
+            current_credits = jwt_credits
+            user_data = session.get('user_data', user_data)  # Get updated session data
+        else:
             current_credits = user_data.get('credits', 0)
-            credit_info = {
-                'success': True,
-                'credits': current_credits,
-                'original_credits': current_credits,
-                'used_credits': 0
-            }
+        
+        credit_info = {
+            'success': True,
+            'credits': current_credits,
+            'original_credits': current_credits,
+            'used_credits': 0
+        }
         
         # Get transaction history
         try:
