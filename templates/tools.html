@@ -276,7 +276,7 @@
                     <!-- KU Coins Display -->
                     <button onclick="window.location.href='/pricing'" class="flex items-center space-x-2 btn-brand px-3 py-2 rounded-lg transition-colors cursor-pointer" title="Click to buy more KU credits">
                         <i data-feather="zap" class="w-4 h-4 text-white"></i>
-                        <span class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
+                        <span id="credits-count" class="text-sm font-medium text-white">{{ user.credits if user.credits is not none else 1000 }} KU</span>
                     </button>
                     {% else %}
                     <!-- Sign In Button for Unauthenticated Users -->
