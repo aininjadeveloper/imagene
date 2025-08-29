@@ -807,23 +807,23 @@
                     
                     // Update card styling
                     document.querySelectorAll('.creative-type-card > div').forEach(div => {
-                        div.classList.remove('border-primary-200', 'bg-primary-50');
-                        div.classList.add('border-gray-200');
+                        div.classList.remove('border-red-200', 'bg-red-50', 'dark:bg-red-900/20', 'dark:border-red-700');
+                        div.classList.add('border-gray-200', 'dark:border-gray-600');
                         const icon = div.querySelector('i');
                         if (icon) {
-                            icon.classList.remove('text-primary-600');
-                            icon.classList.add('text-gray-600');
+                            icon.classList.remove('text-red-600', 'dark:text-red-400');
+                            icon.classList.add('text-gray-600', 'dark:text-gray-400');
                         }
                     });
                     
                     const activeDiv = this.querySelector('div');
                     if (activeDiv) {
-                        activeDiv.classList.add('border-primary-200', 'bg-primary-50');
-                        activeDiv.classList.remove('border-gray-200');
+                        activeDiv.classList.add('border-red-200', 'bg-red-50', 'dark:bg-red-900/20', 'dark:border-red-700');
+                        activeDiv.classList.remove('border-gray-200', 'dark:border-gray-600');
                         const activeIcon = activeDiv.querySelector('i');
                         if (activeIcon) {
-                            activeIcon.classList.add('text-primary-600');
-                            activeIcon.classList.remove('text-gray-600');
+                            activeIcon.classList.add('text-red-600', 'dark:text-red-400');
+                            activeIcon.classList.remove('text-gray-600', 'dark:text-gray-400');
                         }
                     }
                 });

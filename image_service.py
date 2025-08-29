@@ -31,14 +31,10 @@ class ImageService:
             if seed is None:
                 seed = random.randint(0, 2**32 - 1)
             
-            # Build full prompt with negative prompt if provided
-            full_prompt = prompt
-            if negative_prompt:
-                full_prompt += f". Negative: {negative_prompt}"
-            
             # Prepare request payload for OpenAI-compatible API
+            # Note: DeepInfra's OpenAI-compatible endpoint doesn't support negative prompts
             payload = {
-                "prompt": full_prompt,
+                "prompt": prompt,
                 "model": self.diffusion_model,
                 "size": f"{width}x{height}",
                 "n": num_images,
