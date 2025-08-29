@@ -633,14 +633,23 @@ def generate_image():
             if result.get('images'):
                 import base64
                 
-                # Fix base64 padding if needed
+                # Handle base64 decoding more robustly
                 b64_string = result['images'][0]
-                # Add padding if missing
+                
+                # Clean the base64 string - remove any whitespace and handle padding
+                b64_string = b64_string.strip().replace('\n', '').replace('\r', '')
+                
+                # Add proper padding
                 missing_padding = len(b64_string) % 4
                 if missing_padding:
                     b64_string += '=' * (4 - missing_padding)
                 
-                image_data = base64.b64decode(b64_string)
+                try:
+                    image_data = base64.b64decode(b64_string, validate=True)
+                except Exception as e:
+                    logging.error(f"Base64 decode failed: {e}")
+                    # Try without validation
+                    image_data = base64.b64decode(b64_string)
                 
                 # Save image to static directory for immediate display
                 image_id = str(uuid.uuid4())
@@ -655,25 +664,43 @@ def generate_image():
                 image_path = os.path.join(static_dir, image_filename)
                 
                 try:
+                    # First verify the image data is valid
+                    from PIL import Image
+                    import io
+                    
+                    # Try to open the image to verify it's valid
+                    img = Image.open(io.BytesIO(image_data))
+                    w, h = img.size
+                    
+                    # Convert to PNG format to ensure compatibility
+                    png_buffer = io.BytesIO()
+                    img.save(png_buffer, format='PNG')
+                    png_data = png_buffer.getvalue()
+                    
+                    # Save the PNG data
                     with open(image_path, 'wb') as f:
-                        f.write(image_data)
+                        f.write(png_data)
                     
                     url = f"/static/generated/{image_filename}"
                     session['current_image_id'] = image_id
                     storage_success = True
                     
-                    # Get image dimensions
-                    from PIL import Image
-                    import io
-                    img = Image.open(io.BytesIO(image_data))
-                    w, h = img.size
-                    
-                    logging.info(f"Successfully saved image to {image_path}")
+                    logging.info(f"Successfully saved image to {image_path} (size: {w}x{h})")
                 except Exception as e:
                     logging.error(f"Failed to save image file: {e}")
-                    storage_success = False
-                    url = f"/static/generated/temp_{int(datetime.utcnow().timestamp())}.png"
-                    w, h = 1024, 1024
+                    # Try saving raw data as fallback
+                    try:
+                        with open(image_path, 'wb') as f:
+                            f.write(image_data)
+                        url = f"/static/generated/{image_filename}"
+                        storage_success = True
+                        w, h = 1024, 1024
+                        logging.info(f"Saved raw image data as fallback")
+                    except Exception as e2:
+                        logging.error(f"Fallback save also failed: {e2}")
+                        storage_success = False
+                        url = f"/static/generated/temp_{int(datetime.utcnow().timestamp())}.png"
+                        w, h = 1024, 1024
                 
                 # Save to database for workspace functionality
                 from models import ImageGeneration
