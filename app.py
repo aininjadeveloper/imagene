@@ -978,7 +978,7 @@ def manual_auth():
             <div class="mt-6 text-center">
                 <p class="text-xs text-gray-500">
                     Need help? Visit your 
-                    <a href="https://c1ba9609-94a3-4895-8d7d-a2f5a0c196c7-00-1q7j60lf4r7la.riker.replit.dev/account" 
+                    <a href="https://sukusuku.ai/account" 
                        target="_blank" class="text-red-600 hover:text-red-700 underline">
                         sukusuku.ai account page
                     </a>
