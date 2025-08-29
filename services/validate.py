@@ -5,7 +5,7 @@ import hashlib
 import logging
 from io import BytesIO
 from PIL import Image
-from fastapi import HTTPException
+from flask import abort
 
 logger = logging.getLogger(__name__)
 
@@ -51,18 +51,12 @@ def assert_changed(input_b: bytes, output_b: bytes):
     output_hash = sha256_bytes(output_b)
     
     if input_hash == output_hash:
-        raise HTTPException(
-            status_code=422, 
-            detail="No change detected - output image is identical to input"
-        )
+        abort(422, "No change detected - output image is identical to input")
 
 def assert_size_increased(w0: int, h0: int, W: int, H: int):
     """Raise 422 if output is not larger when scale was requested"""
     if W <= w0 or H <= h0:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Size not increased: {w0}x{h0} -> {W}x{H}. Expected larger dimensions."
-        )
+        abort(422, f"Size not increased: {w0}x{h0} -> {W}x{H}. Expected larger dimensions.")
 
 def assert_mask_respected(orig_b: bytes, out_b: bytes, mask_b: bytes):
     """
@@ -113,20 +107,15 @@ def assert_mask_respected(orig_b: bytes, out_b: bytes, mask_b: bytes):
         logger.info(f"Mask validation - Inside changed: {inside_change_ratio:.2f}, Outside preserved: {outside_preserve_ratio:.2f}")
         
         if inside_change_ratio < 0.1:  # Less than 10% change inside mask
-            raise HTTPException(
-                status_code=422,
-                detail="Mask not respected - insufficient changes inside masked area"
-            )
+            abort(422, "Mask not respected - insufficient changes inside masked area")
         
         if outside_preserve_ratio < 0.8:  # Less than 80% preserved outside mask
-            raise HTTPException(
-                status_code=422,
-                detail="Mask not respected - too many changes outside masked area"
-            )
+            abort(422, "Mask not respected - too many changes outside masked area")
             
-    except HTTPException:
-        raise
     except Exception as e:
+        # Handle abort exceptions by re-raising them
+        if hasattr(e, 'code') and e.code == 422:
+            raise
         logger.warning(f"Mask validation failed: {e}")
         # Don't fail the request for validation errors, just log
         pass
