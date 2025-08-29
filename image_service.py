@@ -33,15 +33,13 @@ class ImageService:
             
             # Prepare request payload for native DeepInfra API
             payload = {
-                "input": {
-                    "prompt": prompt,
-                    "width": width,
-                    "height": height,
-                    "num_inference_steps": steps,
-                    "guidance_scale": guidance_scale,
-                    "seed": seed,
-                    "num_images": num_images
-                }
+                "prompt": prompt,
+                "width": width,
+                "height": height,
+                "num_inference_steps": steps,
+                "guidance_scale": guidance_scale,
+                "seed": seed,
+                "num_images": num_images
             }
             
             headers = {
