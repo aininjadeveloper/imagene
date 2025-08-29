@@ -642,16 +642,38 @@ def generate_image():
                 
                 image_data = base64.b64decode(b64_string)
                 
-                # Save to new storage system for immediate AI tool access
+                # Save image to static directory for immediate display
+                image_id = str(uuid.uuid4())
+                
+                # Ensure static/generated directory exists
+                import os
+                static_dir = os.path.join('static', 'generated')
+                os.makedirs(static_dir, exist_ok=True)
+                
+                # Save image file
+                image_filename = f"{image_id}.png"
+                image_path = os.path.join(static_dir, image_filename)
+                
                 try:
-                    image_id, path, url, w, h = save_image_bytes(image_data, ext_hint="png")
+                    with open(image_path, 'wb') as f:
+                        f.write(image_data)
+                    
+                    url = f"/static/generated/{image_filename}"
                     session['current_image_id'] = image_id
                     storage_success = True
+                    
+                    # Get image dimensions
+                    from PIL import Image
+                    import io
+                    img = Image.open(io.BytesIO(image_data))
+                    w, h = img.size
+                    
+                    logging.info(f"Successfully saved image to {image_path}")
                 except Exception as e:
-                    logging.error(f"Failed to save to new storage: {e}")
+                    logging.error(f"Failed to save image file: {e}")
                     storage_success = False
-                    image_id = str(uuid.uuid4())
-                    url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+                    url = f"/static/generated/temp_{int(datetime.utcnow().timestamp())}.png"
+                    w, h = 1024, 1024
                 
                 # Save to database for workspace functionality
                 from models import ImageGeneration
