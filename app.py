@@ -632,7 +632,15 @@ def generate_image():
             # Get image data and save to storage system
             if result.get('images'):
                 import base64
-                image_data = base64.b64decode(result['images'][0])
+                
+                # Fix base64 padding if needed
+                b64_string = result['images'][0]
+                # Add padding if missing
+                missing_padding = len(b64_string) % 4
+                if missing_padding:
+                    b64_string += '=' * (4 - missing_padding)
+                
+                image_data = base64.b64decode(b64_string)
                 
                 # Save to new storage system for immediate AI tool access
                 try:
