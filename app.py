@@ -633,23 +633,30 @@ def generate_image():
             if result.get('images'):
                 import base64
                 
-                # Handle base64 decoding more robustly
+                # Handle base64 decoding with multiple strategies
                 b64_string = result['images'][0]
+                logging.info(f"Original base64 length: {len(b64_string)}")
                 
-                # Clean the base64 string - remove any whitespace and handle padding
-                b64_string = b64_string.strip().replace('\n', '').replace('\r', '')
+                # Strategy 1: Clean and validate the base64 string
+                b64_string = b64_string.strip()
+                
+                # Remove any non-base64 characters
+                import re
+                b64_string = re.sub(r'[^A-Za-z0-9+/=]', '', b64_string)
                 
                 # Add proper padding
                 missing_padding = len(b64_string) % 4
                 if missing_padding:
                     b64_string += '=' * (4 - missing_padding)
                 
+                logging.info(f"Cleaned base64 length: {len(b64_string)}")
+                
                 try:
-                    image_data = base64.b64decode(b64_string, validate=True)
+                    image_data = base64.b64decode(b64_string)
+                    logging.info(f"Successfully decoded image data: {len(image_data)} bytes")
                 except Exception as e:
                     logging.error(f"Base64 decode failed: {e}")
-                    # Try without validation
-                    image_data = base64.b64decode(b64_string)
+                    return {"error": f"Failed to decode image data: {str(e)}"}
                 
                 # Save image to static directory for immediate display
                 image_id = str(uuid.uuid4())

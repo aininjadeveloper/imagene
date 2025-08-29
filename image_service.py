@@ -60,30 +60,18 @@ class ImageService:
             result = response.json()
             logging.info(f"API Response keys: {list(result.keys())}")
             
+            # Log the first 100 characters of the images array to debug
+            if "images" in result and result["images"]:
+                first_image_sample = result["images"][0][:100] if len(result["images"][0]) > 100 else result["images"][0]
+                logging.info(f"First image sample: {first_image_sample}...")
+                logging.info(f"Image string length: {len(result['images'][0])}")
+            
             # Extract base64 images from native DeepInfra response
             images = []
-            
-            # The native API returns the image directly as a string
-            if isinstance(result, str):
-                images = [result]
-            elif "image" in result:
-                images = [result["image"]]
-            elif "images" in result:
+            if "images" in result and result["images"]:
                 images = result["images"]
-            elif "output" in result and isinstance(result["output"], list):
-                images = result["output"]
-            elif "output" in result and isinstance(result["output"], str):
-                images = [result["output"]]
             else:
-                # Check if result is a direct base64 string
-                if isinstance(result, str) and len(result) > 1000:
-                    images = [result]
-                else:
-                    # Log the actual structure for debugging
-                    logging.error(f"Unexpected response structure: {result}")
-            
-            if not images:
-                error_msg = f"No images returned from API. Response structure: {list(result.keys()) if isinstance(result, dict) else type(result)}"
+                error_msg = f"No images in API response. Response: {result}"
                 logging.error(error_msg)
                 return {"error": error_msg}
             
