@@ -637,11 +637,27 @@
                 
                 // Check KU coins for other tools
                 const creditsNeeded = getCreditsNeeded(tool);
-                const currentCreditsText = document.getElementById('credits-count')?.textContent || '0';
-                const currentCredits = parseInt(currentCreditsText.replace(' KU', '')) || 0;
+                
+                // Get current credits from multiple possible sources
+                let currentCredits = 0;
+                const creditElement = document.getElementById('credits-count') || 
+                                    document.querySelector('[data-credits]') ||
+                                    document.querySelector('.credits-display');
+                
+                if (creditElement) {
+                    const creditText = creditElement.textContent || creditElement.getAttribute('data-credits') || '0';
+                    currentCredits = parseInt(creditText.replace(/[^\d]/g, '')) || 0;
+                }
+                
+                // Fallback: try to get from global window object if set
+                if (currentCredits === 0 && window.userCredits) {
+                    currentCredits = window.userCredits;
+                }
+                
+                console.log('Credits check:', { tool, creditsNeeded, currentCredits, creditElement });
                 
                 if (currentCredits < creditsNeeded) {
-                    showToast(`Not enough KU coins. Need ${creditsNeeded} KU for this tool.`, 'error');
+                    showToast(`Not enough KU coins. Need ${creditsNeeded} KU for this tool. You have ${currentCredits} KU.`, 'error');
                     return;
                 }
                 
@@ -1088,6 +1104,17 @@
             initializeTheme();
             initializeThemeToggle();
             feather.replace();
+            
+            // Initialize credits from the UI
+            const creditElement = document.getElementById('credits-count') || 
+                                document.querySelector('[data-credits]') ||
+                                document.querySelector('.credits-display');
+            
+            if (creditElement) {
+                const creditText = creditElement.textContent || creditElement.getAttribute('data-credits') || '0';
+                window.userCredits = parseInt(creditText.replace(/[^\d]/g, '')) || 0;
+                console.log('Initialized user credits:', window.userCredits);
+            }
         });
     </script>
 </body>
