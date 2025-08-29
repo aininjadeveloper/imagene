@@ -633,23 +633,29 @@ def generate_image():
             if result.get('images'):
                 import base64
                 
-                # Handle base64 decoding with multiple strategies
+                # Handle base64 decoding - API returns data URL format
                 b64_string = result['images'][0]
-                logging.info(f"Original base64 length: {len(b64_string)}")
+                logging.info(f"Original response length: {len(b64_string)}")
                 
-                # Strategy 1: Clean and validate the base64 string
+                # Check if it's a data URL format and extract base64 part
+                if b64_string.startswith('data:image/'):
+                    # Extract base64 part after the comma
+                    if ',' in b64_string:
+                        b64_string = b64_string.split(',', 1)[1]
+                        logging.info(f"Extracted base64 from data URL, length: {len(b64_string)}")
+                    else:
+                        logging.error("Data URL format detected but no comma found")
+                        return {"error": "Invalid data URL format"}
+                
+                # Clean the base64 string
                 b64_string = b64_string.strip()
                 
-                # Remove any non-base64 characters
-                import re
-                b64_string = re.sub(r'[^A-Za-z0-9+/=]', '', b64_string)
-                
-                # Add proper padding
+                # Add proper padding if needed
                 missing_padding = len(b64_string) % 4
                 if missing_padding:
                     b64_string += '=' * (4 - missing_padding)
                 
-                logging.info(f"Cleaned base64 length: {len(b64_string)}")
+                logging.info(f"Final base64 length: {len(b64_string)}")
                 
                 try:
                     image_data = base64.b64decode(b64_string)
