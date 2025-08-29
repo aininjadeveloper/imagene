@@ -7,7 +7,7 @@ from typing import Dict, List, Optional, Any
 class ImageService:
     def __init__(self):
         self.api_key = os.getenv('DEEPINFRA_TOKEN', 'your_token_here')
-        self.base_url = "https://api.deepinfra.com/v1/openai/images/generations"
+        self.base_url = "https://api.deepinfra.com/v1/inference/stabilityai/sd3.5-medium"
         self.diffusion_model = "stabilityai/sd3.5-medium"  # Updated to latest available model
         self.upscale_model = "real-esrgan/RealESRGAN_x4plus"
         
@@ -31,14 +31,17 @@ class ImageService:
             if seed is None:
                 seed = random.randint(0, 2**32 - 1)
             
-            # Prepare request payload for OpenAI-compatible API
-            # Note: DeepInfra's OpenAI-compatible endpoint doesn't support negative prompts
+            # Prepare request payload for native DeepInfra API
             payload = {
-                "prompt": prompt,
-                "model": self.diffusion_model,
-                "size": f"{width}x{height}",
-                "n": num_images,
-                "response_format": "b64_json"
+                "input": {
+                    "prompt": prompt,
+                    "width": width,
+                    "height": height,
+                    "num_inference_steps": steps,
+                    "guidance_scale": guidance_scale,
+                    "seed": seed,
+                    "num_images": num_images
+                }
             }
             
             headers = {
@@ -58,15 +61,17 @@ class ImageService:
             
             result = response.json()
             
-            # Extract base64 images from OpenAI-compatible response
+            # Extract base64 images from native DeepInfra response
             images = []
-            if "data" in result:
-                for item in result["data"]:
-                    if "b64_json" in item:
-                        images.append(item["b64_json"])
+            if "images" in result:
+                images = result["images"]
+            elif "output" in result and isinstance(result["output"], list):
+                images = result["output"]
+            elif "output" in result and isinstance(result["output"], str):
+                images = [result["output"]]
             
             if not images:
-                error_msg = "No images returned from API"
+                error_msg = f"No images returned from API. Response: {result}"
                 logging.error(error_msg)
                 return {"error": error_msg}
             
