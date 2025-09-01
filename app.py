@@ -311,8 +311,10 @@ def require_auth(f):
         
         # Check for SukuSuku.ai redirect parameters (direct app access)
         user_id = request.args.get('user_id')
-        username = request.args.get('username') or request.args.get('name')
         email = request.args.get('email')
+        first_name = request.args.get('first_name')
+        last_name = request.args.get('last_name')
+        username = request.args.get('username') or request.args.get('name')
         credits = request.args.get('credits') or request.args.get('imagegene_credits')
         token = request.args.get('token')
         
@@ -325,16 +327,22 @@ def require_auth(f):
                 return f(*args, **kwargs)
         
         # If we have user parameters directly from SukuSuku.ai
-        if user_id and (username or email):
+        if user_id and email:
+            # Create username from first/last name or email
+            if first_name or last_name:
+                username = f"{first_name or ''} {last_name or ''}".strip() or email.split('@')[0]
+            else:
+                username = username or email.split('@')[0] if email else 'User'
+            
             session['user_data'] = {
                 'valid': True,
                 'user_id': user_id,
-                'username': username or email.split('@')[0] if email else 'User',
-                'email': email or '',
+                'username': username,
+                'email': email,
                 'credits': int(credits) if credits else 1000,
                 'plan': request.args.get('plan', 'free'),
-                'first_name': request.args.get('first_name') or (username.split()[0] if username else 'User'),
-                'last_name': request.args.get('last_name') or (username.split()[-1] if username and len(username.split()) > 1 else ''),
+                'first_name': first_name or '',
+                'last_name': last_name or '',
                 'profile_image': request.args.get('profile_image'),
             }
             session.permanent = True
@@ -360,23 +368,31 @@ def index():
     
     # Check for SukuSuku.ai redirect parameters
     user_id = request.args.get('user_id')
-    username = request.args.get('username') or request.args.get('name')
     email = request.args.get('email')
+    first_name = request.args.get('first_name') 
+    last_name = request.args.get('last_name')
+    username = request.args.get('username') or request.args.get('name')
     credits = request.args.get('credits') or request.args.get('imagegene_credits')
     
     # Handle direct parameter-based auth from SukuSuku.ai
-    if user_id and (username or email):
-        logging.info(f"SukuSuku.ai auth params: user_id={user_id}, username={username}, email={email}")
+    if user_id and email:
+        logging.info(f"SukuSuku.ai auth params: user_id={user_id}, email={email}, first_name={first_name}, last_name={last_name}")
+        
+        # Create username from first/last name or email
+        if first_name or last_name:
+            username = f"{first_name or ''} {last_name or ''}".strip() or email.split('@')[0]
+        else:
+            username = username or email.split('@')[0] if email else 'User'
         
         user_data = {
             'valid': True,
             'user_id': user_id,
-            'username': username or email.split('@')[0] if email else 'User',
-            'email': email or '',
+            'username': username,
+            'email': email,
             'credits': int(credits) if credits else 1000,
             'plan': request.args.get('plan', 'free'),
-            'first_name': request.args.get('first_name') or (username.split()[0] if username else 'User'),
-            'last_name': request.args.get('last_name') or (username.split()[-1] if username and len(username.split()) > 1 else ''),
+            'first_name': first_name or '',
+            'last_name': last_name or '',
             'profile_image': request.args.get('profile_image'),
         }
         
@@ -393,7 +409,8 @@ def index():
             user_data['email']
         )
         
-        return redirect(url_for('index'))
+        # Redirect to main app (generate page)
+        return redirect(url_for('generate'))
     
     # Check existing session
     user_data = session.get('user_data', {})
