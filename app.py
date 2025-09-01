@@ -410,7 +410,7 @@ def index():
         )
         
         # Redirect to main app (generate page)
-        return redirect(url_for('generate'))
+        return redirect(url_for('generate_page'))
     
     # Check existing session
     user_data = session.get('user_data', {})
