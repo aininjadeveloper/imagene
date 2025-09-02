@@ -612,6 +612,40 @@
                 alert('Error verifying payment');
             });
         }
+
+        // Handle Quick Top Up URL parameters
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const packageType = urlParams.get('package');
+            const coins = urlParams.get('coins');
+            const price = urlParams.get('price');
+            
+            // If quick top-up parameters are present, show a highlighted section or auto-purchase
+            if (packageType && coins && price) {
+                // Show a notification that this came from Quick Top Up
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 bg-yellow-600 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+                notification.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <i data-feather="zap" class="w-4 h-4"></i>
+                        <span>Quick Top Up: ${coins} KU Coins for $${price} - Ready to purchase!</span>
+                        <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-white hover:text-gray-200">×</button>
+                    </div>
+                `;
+                document.body.appendChild(notification);
+                feather.replace();
+                
+                // Auto-trigger purchase after 2 seconds if user doesn't close notification
+                setTimeout(() => {
+                    if (notification.parentElement) {
+                        purchasePlan(packageType, parseInt(coins), parseInt(price));
+                        notification.remove();
+                    }
+                }, 3000);
+            }
+            
+            feather.replace();
+        });
     </script>
 </body>
 </html>
