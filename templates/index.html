@@ -2895,6 +2895,15 @@
             let currentAuthorFile = null;
             let currentBaseImageUrl = null;
             
+            // Initialize the canvas composer
+            const canvas = document.getElementById('composition-canvas');
+            let composer = null;
+            
+            if (canvas) {
+                composer = new CanvasComposer(canvas);
+                window.composer = composer; // Make it globally available
+            }
+            
             // Text input character counter and live update
             if (authorTextInput && authorTextCount) {
                 authorTextInput.addEventListener('input', function() {
