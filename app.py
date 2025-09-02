@@ -448,8 +448,8 @@ def index():
             user_data['email']
         )
         
-        # Redirect to landing page to give users a proper introduction  
-        return redirect(url_for('landing'))
+        # Redirect to main page to give users a proper introduction  
+        return redirect(url_for('index'))
     
     # Check existing session
     user_data = session.get('user_data', {})
@@ -567,6 +567,81 @@ def logout():
     
     # Redirect to SukuSuku.ai logout or main page
     return redirect('https://sukusuku.ai/logout?app=imagegene')
+
+@app.route('/auth')
+def auth():
+    """Handle SukuSuku.ai authentication with user parameters"""
+    try:
+        # Get authentication parameters from URL
+        jwt_token = request.args.get('jwt_token')
+        user_id = request.args.get('user_id')
+        first_name = request.args.get('first_name')
+        last_name = request.args.get('last_name')
+        email = request.args.get('email')
+        username = request.args.get('username')
+        
+        logging.info(f"Auth request received with token: {jwt_token[:10] if jwt_token else 'None'}...")
+        logging.info(f"User details: {user_id}, {email}, {first_name} {last_name}")
+        
+        # If we have authentication parameters, validate and set session
+        if jwt_token and user_id and email:
+            # Validate token with auth service
+            auth_result = auth_service.validate_token(jwt_token)
+            
+            if auth_result.get('valid'):
+                # Use provided user details and merge with auth result
+                user_data = {
+                    'valid': True,
+                    'user_id': user_id,
+                    'email': email,
+                    'first_name': first_name,
+                    'last_name': last_name,
+                    'username': username or f"{first_name}_{last_name}".lower() if first_name and last_name else email.split('@')[0],
+                    'credits': auth_result.get('credits', 1000),
+                    'plan': auth_result.get('plan', 'free'),
+                    'jwt_token': jwt_token
+                }
+                
+                # Store user data in session
+                session['user_data'] = user_data
+                session['auth_token'] = jwt_token
+                session.permanent = True
+                session.modified = True
+                
+                logging.info(f"✅ Authentication successful for user: {email}")
+                
+                # Redirect to main app (index page)
+                return redirect(url_for('index'))
+            else:
+                logging.warning(f"❌ Token validation failed for user: {email}")
+        
+        # If direct auth parameters are provided without token (fallback)
+        if user_id and email and first_name:
+            user_data = {
+                'valid': True,
+                'user_id': user_id,
+                'email': email,
+                'first_name': first_name,
+                'last_name': last_name,
+                'username': username or f"{first_name}_{last_name}".lower() if first_name and last_name else email.split('@')[0],
+                'credits': 1000,  # Default credits
+                'plan': 'free'
+            }
+            
+            session['user_data'] = user_data
+            session.permanent = True
+            session.modified = True
+            
+            logging.info(f"✅ Direct auth successful for user: {email}")
+            return redirect(url_for('index'))
+        
+        # No valid authentication parameters, redirect to manual auth
+        logging.warning("❌ No valid authentication parameters provided")
+        return redirect(url_for('manual_auth'))
+        
+    except Exception as e:
+        logging.error(f"Authentication error: {e}")
+        return redirect(url_for('manual_auth'))
 
 @app.route('/auth/callback')
 def auth_callback():
