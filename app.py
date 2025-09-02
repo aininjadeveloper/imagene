@@ -958,11 +958,39 @@ def account():
             logging.error(f"Error getting transactions: {e}")
             transactions = []
         
+        # Get recent generated images
+        recent_generations = []
+        try:
+            import os
+            import glob
+            from datetime import datetime
+            
+            # Get recent images from static/generated directory
+            generated_dir = os.path.join('static', 'generated')
+            if os.path.exists(generated_dir):
+                # Get all PNG files, sorted by modification time (newest first)
+                image_files = glob.glob(os.path.join(generated_dir, '*.png'))
+                image_files.sort(key=lambda x: os.path.getmtime(x), reverse=True)
+                
+                # Take the first 6 recent images
+                for image_path in image_files[:6]:
+                    filename = os.path.basename(image_path)
+                    # Create a mock generation object for template
+                    recent_generations.append({
+                        'image_url': f'/static/generated/{filename}',
+                        'prompt': f'AI Generated Image',  # We don't store prompts, so use generic text
+                        'created_at': datetime.fromtimestamp(os.path.getmtime(image_path))
+                    })
+        except Exception as e:
+            logging.error(f"Error getting recent images: {e}")
+            recent_generations = []
+        
         return render_template('account.html', 
                              user=user_data,
                              authenticated=True,
                              credit_info=credit_info,
-                             transactions=transactions)
+                             transactions=transactions,
+                             recent_generations=recent_generations)
                              
     except Exception as e:
         logging.error(f"Error in account page: {e}")
