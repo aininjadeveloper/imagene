@@ -323,8 +323,36 @@
 
         <!-- Recent Generations -->
         <div class="feature-card rounded-xl shadow-sm p-8 mt-8">
-            <h2 class="text-2xl font-bold text-app mb-6">Recent Generations</h2>
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-app">Recent Generations</h2>
+                <a href="/gallery" class="btn-brand px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    View All
+                </a>
+            </div>
             
+            {% if recent_generations %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for gen in recent_generations %}
+                <div class="bg-surface rounded-lg overflow-hidden hover:shadow-md transition-shadow cursor-pointer" onclick="openImagePreview('{{ gen.image_url }}')">
+                    <div class="relative group">
+                        <img src="{{ gen.image_url }}" alt="Generated image" class="w-full h-32 object-cover group-hover:scale-105 transition-transform duration-200">
+                        <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-200 flex items-center justify-center">
+                            <div class="text-white opacity-0 group-hover:opacity-100 transition-opacity bg-black bg-opacity-50 rounded-full p-2">
+                                <i data-feather="eye" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-1 right-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded text-xs">
+                            ✓
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-sm text-app line-clamp-2 mb-1">{{ gen.prompt[:50] }}...</p>
+                        <p class="text-xs text-muted">{{ gen.created_at.strftime('%b %d, %Y') if gen.created_at else 'Recently' }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
             <div class="text-center py-8">
                 <i data-feather="image" class="w-12 h-12 text-gray-400 mx-auto mb-4"></i>
                 <h3 class="text-lg font-medium text-app mb-2">No content generated yet</h3>
@@ -333,6 +361,7 @@
                     Create Your First Generation
                 </a>
             </div>
+            {% endif %}
         </div>
     </div>
 
