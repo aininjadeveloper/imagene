@@ -659,19 +659,19 @@
                 <!-- Author Photo Upload -->
                 <div class="mb-6">
                     <h4 class="font-semibold text-white mb-3">Step 1: Upload Author Photo</h4>
-                    <div id="author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-red-400 transition-colors cursor-pointer">
-                        <input type="file" id="author-image-input" class="hidden" accept="image/*">
-                        <div id="author-upload-content">
+                    <div id="canvas-author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-red-400 transition-colors cursor-pointer">
+                        <input type="file" id="canvas-author-image-input" class="hidden" accept="image/*">
+                        <div id="canvas-author-upload-content">
                             <i data-feather="user" class="w-10 h-10 text-gray-500 mx-auto mb-3"></i>
                             <p class="text-gray-300 mb-2">Upload your author photo</p>
                             <p class="text-sm text-gray-500">PNG, JPG up to 10MB</p>
                         </div>
-                        <div id="author-uploaded-preview" class="hidden">
-                            <img id="author-preview-image" class="max-w-full max-h-32 mx-auto rounded-lg mb-3">
-                            <p id="author-preview-name" class="text-sm text-gray-300 mb-2"></p>
+                        <div id="canvas-author-uploaded-preview" class="hidden">
+                            <img id="canvas-author-preview-image" class="max-w-full max-h-32 mx-auto rounded-lg mb-3">
+                            <p id="canvas-author-preview-name" class="text-sm text-gray-300 mb-2"></p>
                             <div class="flex justify-center space-x-3">
 
-                                <button id="author-change-image" class="px-3 py-1 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-500 transition-colors">
+                                <button id="canvas-author-change-image" class="px-3 py-1 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-500 transition-colors">
                                     Change Photo
                                 </button>
                             </div>
@@ -2877,14 +2877,13 @@
 
         // Canvas Composer Integration
         function initializeCanvasComposer() {
-            // Use the canvas composer specific elements to avoid conflicts
-            const canvasSection = document.getElementById('canvas-composer-section');
-            const authorUploadArea = canvasSection?.querySelector('#author-upload-area');
-            const authorImageInput = canvasSection?.querySelector('#author-image-input');
-            const authorUploadContent = canvasSection?.querySelector('#author-upload-content');
-            const authorUploadedPreview = canvasSection?.querySelector('#author-uploaded-preview');
-            const authorPreviewImage = canvasSection?.querySelector('#author-preview-image');
-            const authorPreviewName = canvasSection?.querySelector('#author-preview-name');
+            // Use the canvas-specific IDs to avoid conflicts
+            const authorUploadArea = document.getElementById('canvas-author-upload-area');
+            const authorImageInput = document.getElementById('canvas-author-image-input');
+            const authorUploadContent = document.getElementById('canvas-author-upload-content');
+            const authorUploadedPreview = document.getElementById('canvas-author-uploaded-preview');
+            const authorPreviewImage = document.getElementById('canvas-author-preview-image');
+            const authorPreviewName = document.getElementById('canvas-author-preview-name');
             const compositionControls = document.getElementById('composition-controls');
             const canvasArea = document.getElementById('canvas-area');
             const exportOptions = document.getElementById('export-options');
@@ -2950,7 +2949,7 @@
 
             
             // Change image handler
-            const changeImageBtn = canvasSection?.querySelector('#author-change-image');
+            const changeImageBtn = document.getElementById('canvas-author-change-image');
             if (changeImageBtn && authorImageInput) {
                 changeImageBtn.addEventListener('click', () => {
                     authorImageInput.click();
