@@ -2131,6 +2131,13 @@
             link.click();
         }
 
+        // Download image with selected format from dropdown
+        function downloadImageWithFormat(imageUrl, imageId) {
+            const formatSelect = document.getElementById(`format-select-${imageId}`);
+            const format = formatSelect ? formatSelect.value : 'png';
+            downloadImageAs(imageUrl, format);
+        }
+
         async function downloadImageAs(imageUrl, format) {
             try {
                 // Create a canvas to convert the image
@@ -2431,23 +2438,29 @@
             resultCard.className = 'bg-gray-800 border border-gray-700 rounded-lg overflow-hidden hover:shadow-lg transition-all';
             
             resultCard.innerHTML = `
-                <div class="aspect-square overflow-hidden bg-gray-700 relative">
-                    <img src="${result.url}" alt="Generated result" class="w-full h-full object-cover">
-                    <div class="absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
-                        IMG2IMG
+                <div class="flex justify-center p-4 bg-gray-700">
+                    <div class="relative max-w-sm">
+                        <img src="${result.url}" alt="Generated result" class="w-full h-auto rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity" onclick="openImageFullscreen('${result.url}')">
+                        <div class="absolute top-2 left-2 bg-black bg-opacity-75 text-white text-xs px-2 py-1 rounded">
+                            IMG2IMG
+                        </div>
                     </div>
                 </div>
                 <div class="p-3">
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-sm text-gray-300">${result.filename || 'generated.png'}</span>
-                        <div class="flex space-x-1">
-                            <button onclick="downloadImageAs('${result.url}', 'png')" 
-                                    class="text-white hover:text-gray-100 text-xs px-2 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
-                                PNG
-                            </button>
-                            <button onclick="downloadImageAs('${result.url}', 'jpg')" 
-                                    class="text-white hover:text-gray-100 text-xs px-2 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
-                                JPG
+                        <div class="mb-2">
+                            <select id="format-select-${result.image_id || Date.now()}" class="w-full text-xs px-2 py-1 border border-gray-600 bg-gray-700 text-gray-100 rounded focus:ring-1 focus:ring-red-500">
+                                <option value="png">PNG - Best quality</option>
+                                <option value="jpg">JPG - Smaller size</option>
+                                <option value="webp">WebP - Modern format</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-center">
+                            <button onclick="downloadImageWithFormat('${result.url}', '${result.image_id || Date.now()}')" 
+                                    class="text-white hover:text-gray-100 text-xs px-3 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
+                                <i data-feather="download" class="w-3 h-3 mr-1 inline"></i>
+                                Download
                             </button>
                         </div>
                     </div>
@@ -2456,6 +2469,11 @@
                                 class="flex-1 text-white hover:text-gray-100 text-xs px-2 py-1 bg-penora-red hover:bg-red-600 rounded transition-colors">
                             <i data-feather="refresh-cw" class="w-3 h-3 mr-1 inline"></i>
                             Generate Another
+                        </button>
+                        <button onclick="openCanvasComposer('${result.url}')" 
+                                class="flex-1 text-white hover:text-gray-100 text-xs px-2 py-1 bg-purple-600 hover:bg-purple-700 rounded transition-colors">
+                            <i data-feather="layers" class="w-3 h-3 mr-1 inline"></i>
+                            Add Author Photo
                         </button>
                     </div>
                 </div>
