@@ -75,6 +75,45 @@ def get_user_credits_status():
         logging.error(f"Error getting user credits: {e}")
         return jsonify({'error': 'Failed to get credits'}), 500
 
+@app.route('/api/user-credits')
+def get_user_credits():
+    """API endpoint for dashboard real-time credit sync - ImageGene format"""
+    try:
+        user_id = request.args.get('user_id')
+        if not user_id:
+            return jsonify({'error': 'user_id parameter required'}), 400
+            
+        # Get current credits from unified system
+        try:
+            user_info = unified_service.get_user_info(user_id)
+            current_credits = user_info.get('remaining_ku', 0)
+            if current_credits == 0:
+                # Also try the 'credits' field for compatibility
+                current_credits = user_info.get('credits', 0)
+        except Exception as e:
+            logging.error(f"Error getting credits from unified system: {e}")
+            # Fallback to direct credit check
+            try:
+                current_credits = unified_service.get_user_credits(user_id)
+            except:
+                # Final fallback to local database
+                from models import User
+                user = User.query.filter_by(id=user_id).first()
+                current_credits = user.credits if user else 0
+        
+        # Calculate used credits (assuming they started with 1000)
+        total_credits = 1000  # Default starting amount
+        used_credits = max(0, total_credits - current_credits)
+        
+        return jsonify({
+            'credits': current_credits,
+            'used': used_credits,
+            'total': total_credits
+        })
+    except Exception as e:
+        logging.error(f"Error getting user credits: {e}")
+        return jsonify({'error': 'Failed to get credits'}), 500
+
 @app.route('/api/credits/sync')
 def sync_credits():
     """API endpoint to manually sync credits with Penora"""
@@ -839,7 +878,7 @@ def download_image(filename):
 
 @app.route('/api/user/credits')
 @require_auth
-def get_user_credits():
+def get_user_credits_old():
     """Get current user credits using Penora credit system"""
     user_data = session.get('user_data')
     if not user_data:
