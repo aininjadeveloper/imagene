@@ -742,7 +742,40 @@
             }
             
             feather.replace();
+            initializeUserMenu();
         });
+
+        // User menu functionality
+        function initializeUserMenu() {
+            const userMenuBtn = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
+            
+            if (userMenuBtn && userDropdown) {
+                // Remove any existing event listeners
+                userMenuBtn.removeEventListener('click', toggleDropdown);
+                
+                // Add click handler
+                userMenuBtn.addEventListener('click', toggleDropdown);
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(event) {
+                    if (!userMenuBtn.contains(event.target) && !userDropdown.contains(event.target)) {
+                        userDropdown.classList.add('hidden');
+                    }
+                });
+                
+                // Prevent dropdown from closing when clicking inside
+                userDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+            }
+            
+            function toggleDropdown(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                userDropdown.classList.toggle('hidden');
+            }
+        }
     </script>
 </body>
 </html>

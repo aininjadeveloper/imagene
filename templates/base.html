@@ -85,7 +85,7 @@
                         
                         <!-- User Menu -->
                         <div class="relative">
-                            <button id="user-menu-button" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-surface transition-colors">
+                            <button id="user-menu" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-surface transition-colors">
                                 {% if user.profile_image %}
                                     <img src="{{ user.profile_image }}" alt="Profile" class="w-6 h-6 rounded-full object-cover">
                                 {% else %}
@@ -98,7 +98,7 @@
                             </button>
                             
                             <!-- Dropdown Menu -->
-                            <div id="user-menu" class="hidden absolute right-0 mt-2 w-56 bg-surface rounded-lg shadow-lg border border-app py-1 z-50">
+                            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-surface rounded-lg shadow-lg border border-app py-1 z-50">
                                 <div class="p-3 border-b border-app">
                                     <p class="text-sm font-medium text-app">{{ user.username or user.email.split('@')[0] if user.email else 'User' }}</p>
                                     <p class="text-xs text-muted">{{ user.email or 'No email available' }}</p>
@@ -247,21 +247,39 @@
         // Initialize Feather icons
         feather.replace();
         
-        // User menu toggle
-        const userMenuButton = document.getElementById('user-menu-button');
-        const userMenu = document.getElementById('user-menu');
-        
-        if (userMenuButton && userMenu) {
-            userMenuButton.addEventListener('click', function(e) {
-                e.stopPropagation();
-                userMenu.classList.toggle('hidden');
-            });
+        // User menu functionality
+        function initializeUserMenu() {
+            const userMenuBtn = document.getElementById('user-menu');
+            const userDropdown = document.getElementById('user-dropdown');
             
-            // Close menu when clicking outside
-            document.addEventListener('click', function() {
-                userMenu.classList.add('hidden');
-            });
+            if (userMenuBtn && userDropdown) {
+                // Remove any existing event listeners
+                userMenuBtn.removeEventListener('click', toggleDropdown);
+                
+                // Add click handler
+                userMenuBtn.addEventListener('click', toggleDropdown);
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(event) {
+                    if (!userMenuBtn.contains(event.target) && !userDropdown.contains(event.target)) {
+                        userDropdown.classList.add('hidden');
+                    }
+                });
+                
+                // Prevent dropdown from closing when clicking inside
+                userDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+            }
+            
+            function toggleDropdown(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                userDropdown.classList.toggle('hidden');
+            }
         }
+        
+        initializeUserMenu();
         
         // Initialize app
         document.addEventListener('DOMContentLoaded', function() {
