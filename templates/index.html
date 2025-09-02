@@ -374,7 +374,15 @@
                             <p class="text-sm text-gray-500">PNG, JPG up to 10MB</p>
                         </div>
                         <div id="img2img-preview" class="hidden">
-                            <img id="img2img-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-3">
+                            <div class="relative">
+                                <img id="img2img-preview-image" class="max-w-full max-h-64 mx-auto rounded-lg mb-3 cursor-pointer hover:opacity-80 transition-opacity" title="Click to preview transformation">
+                                <div class="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black bg-opacity-50 rounded-lg">
+                                    <div class="text-white text-center">
+                                        <i data-feather="eye" class="w-8 h-8 mx-auto mb-2"></i>
+                                        <p class="text-sm">Click to Preview</p>
+                                    </div>
+                                </div>
+                            </div>
                             <p id="img2img-preview-name" class="text-sm text-gray-300 mb-2"></p>
                             <button type="button" id="img2img-change" class="px-3 py-1 bg-gray-700 text-gray-300 text-sm rounded-lg hover:bg-gray-600 transition-colors">
                                 Change Image
@@ -429,23 +437,14 @@
                 </div>
 
                 <!-- Generate Button -->
-                <div class="text-center space-y-3">
-                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
-                        <button 
-                            type="button" 
-                            id="img2img-preview-btn"
-                            class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
-                            <i data-feather="eye" class="w-5 h-5 mr-2"></i>
-                            <span id="img2img-preview-text">Preview (Free)</span>
-                        </button>
-                        <button 
-                            type="submit" 
-                            id="img2img-generate-btn"
-                            class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg hover:from-red-600 hover:to-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
-                            <i data-feather="image" class="w-5 h-5 mr-2"></i>
-                            <span id="img2img-generate-text">Transform & Save (4 KU coins)</span>
-                        </button>
-                    </div>
+                <div class="text-center">
+                    <button 
+                        type="submit" 
+                        id="img2img-generate-btn"
+                        class="inline-flex items-center px-8 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg hover:from-red-600 hover:to-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-feather="image" class="w-5 h-5 mr-2"></i>
+                        <span id="img2img-generate-text">Transform Image (4 KU coins)</span>
+                    </button>
                 </div>
             </form>
         </div>
@@ -1641,6 +1640,10 @@
                     previewName.textContent = file.name;
                     if (uploadContent) uploadContent.classList.add('hidden');
                     if (preview) preview.classList.remove('hidden');
+                    
+                    // Add click event listener for preview after image is loaded
+                    previewImage.addEventListener('click', handleImg2ImgPreview);
+                    previewImage.style.cursor = 'pointer';
                 }
             };
             reader.readAsDataURL(file);
@@ -1728,8 +1731,6 @@
             const fileInput = document.getElementById('img2img-input');
             const prompt = document.getElementById('img2img-prompt').value.trim();
             const strength = document.getElementById('img2img-strength').value;
-            const previewBtn = document.getElementById('img2img-preview-btn');
-            const previewText = document.getElementById('img2img-preview-text');
 
             if (!fileInput.files[0]) {
                 showToast('Please upload a base image first', 'error');
@@ -1741,9 +1742,13 @@
                 return;
             }
 
-            const originalText = previewText.textContent;
-            previewBtn.disabled = true;
-            previewText.textContent = 'Generating Preview...';
+            // Show loading state on the image
+            const previewImage = document.getElementById('img2img-preview-image');
+            const originalCursor = previewImage.style.cursor;
+            previewImage.style.cursor = 'wait';
+            previewImage.style.opacity = '0.7';
+            
+            showToast('Generating preview...', 'info');
 
             try {
                 const shapeSelect = document.getElementById('img2img-shape-select');
@@ -1777,8 +1782,9 @@
                 console.error('Error:', error);
                 showToast(error.message || 'Failed to generate preview', 'error');
             } finally {
-                previewBtn.disabled = false;
-                previewText.textContent = originalText;
+                // Restore image state
+                previewImage.style.cursor = originalCursor;
+                previewImage.style.opacity = '1';
             }
         }
 
@@ -1976,14 +1982,8 @@
 
         // Initialize all img2img functionality including new features
         function initializeImg2ImgEnhanced() {
-            initializeImg2Img(); // Original functionality
+            initializeImg2ImgUpload(); // Original functionality
             initializeAuthorPhotoUpload();
-
-            // Preview button
-            const previewBtn = document.getElementById('img2img-preview-btn');
-            if (previewBtn) {
-                previewBtn.addEventListener('click', handleImg2ImgPreview);
-            }
 
             // Add author photo button
             const addAuthorBtn = document.getElementById('add-author-photo-btn');
