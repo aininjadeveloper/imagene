@@ -448,8 +448,8 @@ def index():
             user_data['email']
         )
         
-        # Redirect to main app (generate page)
-        return redirect(url_for('generate_page'))
+        # Redirect to landing page to give users a proper introduction  
+        return redirect(url_for('landing'))
     
     # Check existing session
     user_data = session.get('user_data', {})
