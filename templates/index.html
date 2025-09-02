@@ -2877,12 +2877,14 @@
 
         // Canvas Composer Integration
         function initializeCanvasComposer() {
-            const authorUploadArea = document.getElementById('author-upload-area');
-            const authorImageInput = document.getElementById('author-image-input');
-            const authorUploadContent = document.getElementById('author-upload-content');
-            const authorUploadedPreview = document.getElementById('author-uploaded-preview');
-            const authorPreviewImage = document.getElementById('author-preview-image');
-            const authorPreviewName = document.getElementById('author-preview-name');
+            // Use the canvas composer specific elements to avoid conflicts
+            const canvasSection = document.getElementById('canvas-composer-section');
+            const authorUploadArea = canvasSection?.querySelector('#author-upload-area');
+            const authorImageInput = canvasSection?.querySelector('#author-image-input');
+            const authorUploadContent = canvasSection?.querySelector('#author-upload-content');
+            const authorUploadedPreview = canvasSection?.querySelector('#author-uploaded-preview');
+            const authorPreviewImage = canvasSection?.querySelector('#author-preview-image');
+            const authorPreviewName = canvasSection?.querySelector('#author-preview-name');
             const compositionControls = document.getElementById('composition-controls');
             const canvasArea = document.getElementById('canvas-area');
             const exportOptions = document.getElementById('export-options');
@@ -2925,26 +2927,35 @@
                 });
             }
             
-            // Upload area click handler
-            authorUploadArea.addEventListener('click', () => {
-                if (!authorUploadedPreview.classList.contains('hidden')) return;
-                authorImageInput.click();
-            });
+            // Upload area click handler with proper error checking
+            if (authorUploadArea && authorImageInput) {
+                authorUploadArea.addEventListener('click', () => {
+                    if (authorUploadedPreview && !authorUploadedPreview.classList.contains('hidden')) return;
+                    authorImageInput.click();
+                });
+            } else {
+                console.error('Canvas composer upload elements not found');
+            }
             
-            // File input change handler
-            authorImageInput.addEventListener('change', (e) => {
-                const file = e.target.files[0];
-                if (file) {
-                    handleAuthorUpload(file);
-                }
-            });
+            // File input change handler with error checking
+            if (authorImageInput) {
+                authorImageInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        handleAuthorUpload(file);
+                    }
+                });
+            }
             
 
             
             // Change image handler
-            document.getElementById('author-change-image').addEventListener('click', () => {
-                authorImageInput.click();
-            });
+            const changeImageBtn = canvasSection?.querySelector('#author-change-image');
+            if (changeImageBtn && authorImageInput) {
+                changeImageBtn.addEventListener('click', () => {
+                    authorImageInput.click();
+                });
+            }
             
             // Control handlers
             setupComposerControls();
