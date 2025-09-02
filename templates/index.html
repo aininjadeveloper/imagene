@@ -429,16 +429,122 @@
                 </div>
 
                 <!-- Generate Button -->
-                <div class="text-center">
-                    <button 
-                        type="submit" 
-                        id="img2img-generate-btn"
-                        class="inline-flex items-center px-8 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg hover:from-red-600 hover:to-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i data-feather="image" class="w-5 h-5 mr-2"></i>
-                        <span id="img2img-generate-text">Transform Image (4 KU coins)</span>
-                    </button>
+                <div class="text-center space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <button 
+                            type="button" 
+                            id="img2img-preview-btn"
+                            class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold rounded-lg hover:from-blue-600 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-feather="eye" class="w-5 h-5 mr-2"></i>
+                            <span id="img2img-preview-text">Preview (Free)</span>
+                        </button>
+                        <button 
+                            type="submit" 
+                            id="img2img-generate-btn"
+                            class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg hover:from-red-600 hover:to-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i data-feather="image" class="w-5 h-5 mr-2"></i>
+                            <span id="img2img-generate-text">Transform & Save (4 KU coins)</span>
+                        </button>
+                    </div>
                 </div>
             </form>
+        </div>
+
+        <!-- Image Preview and Author Photo Section -->
+        <div id="img2img-preview-section" class="bg-gray-800 border border-gray-700 rounded-2xl shadow-lg p-8 mb-8 hidden">
+            <h3 class="text-xl font-bold text-white mb-6">Image Preview & Enhancement</h3>
+            
+            <!-- Preview Image Display -->
+            <div id="preview-display" class="hidden mb-6">
+                <div class="text-center">
+                    <img id="preview-image" class="max-w-full max-h-96 mx-auto rounded-lg shadow-lg mb-4" alt="Preview">
+                    <div class="flex justify-center items-center space-x-4 text-sm text-gray-400">
+                        <span id="preview-dimensions"></span>
+                        <span id="preview-size"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Author Photo Section -->
+            <div id="author-photo-section" class="hidden">
+                <div class="border-t border-gray-600 pt-6">
+                    <h4 class="text-lg font-semibold text-white mb-4">Add Author Photo</h4>
+                    <form id="author-photo-form" class="space-y-4">
+                        <!-- Author Photo Upload -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Upload Your Photo</label>
+                            <div id="author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-4 text-center cursor-pointer hover:border-red-400 transition-colors">
+                                <input type="file" id="author-photo-input" class="hidden" accept="image/*">
+                                <div id="author-upload-content">
+                                    <i data-feather="user" class="w-8 h-8 text-gray-500 mx-auto mb-2"></i>
+                                    <p class="text-gray-300 mb-1">Upload your author photo</p>
+                                    <p class="text-xs text-gray-500">PNG, JPG up to 5MB</p>
+                                </div>
+                                <div id="author-preview" class="hidden">
+                                    <img id="author-preview-image" class="w-16 h-16 rounded-full mx-auto mb-2">
+                                    <p id="author-preview-name" class="text-sm text-gray-300 mb-2"></p>
+                                    <button type="button" id="author-change" class="px-3 py-1 bg-gray-700 text-gray-300 text-sm rounded-lg hover:bg-gray-600 transition-colors">
+                                        Change Photo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Position and Size Controls -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="author-position" class="block text-sm font-medium text-gray-300 mb-2">Position</label>
+                                <select id="author-position" class="w-full px-3 py-2 border border-gray-600 bg-gray-700 text-gray-100 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                                    <option value="bottom-right">Bottom Right</option>
+                                    <option value="bottom-left">Bottom Left</option>
+                                    <option value="top-right">Top Right</option>
+                                    <option value="top-left">Top Left</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="author-size" class="block text-sm font-medium text-gray-300 mb-2">Size</label>
+                                <select id="author-size" class="w-full px-3 py-2 border border-gray-600 bg-gray-700 text-gray-100 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+                                    <option value="0.05">Very Small (5%)</option>
+                                    <option value="0.08">Small (8%)</option>
+                                    <option value="0.1" selected>Medium (10%)</option>
+                                    <option value="0.15">Large (15%)</option>
+                                    <option value="0.2">Extra Large (20%)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                            <button type="button" id="author-preview-btn" class="inline-flex items-center px-6 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i data-feather="eye" class="w-4 h-4 mr-2"></i>
+                                Preview with Photo
+                            </button>
+                            <button type="button" id="author-save-btn" class="inline-flex items-center px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i data-feather="save" class="w-4 h-4 mr-2"></i>
+                                Save with Photo (1 KU)
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Action Buttons for Preview -->
+            <div id="preview-actions" class="hidden border-t border-gray-600 pt-6">
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button type="button" id="add-author-photo-btn" class="inline-flex items-center px-6 py-2 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-colors">
+                        <i data-feather="user-plus" class="w-4 h-4 mr-2"></i>
+                        Add Author Photo
+                    </button>
+                    <button type="button" id="save-preview-btn" class="inline-flex items-center px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-colors">
+                        <i data-feather="save" class="w-4 h-4 mr-2"></i>
+                        Save This Image (4 KU)
+                    </button>
+                    <button type="button" id="new-preview-btn" class="inline-flex items-center px-6 py-2 bg-gray-600 text-white font-medium rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors">
+                        <i data-feather="refresh-cw" class="w-4 h-4 mr-2"></i>
+                        Generate New
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- AI Tools Section -->
@@ -1451,7 +1557,7 @@
                 imageToImageCard.addEventListener('click', () => {
                     typeSelection.classList.add('hidden');
                     imageToImageForm.classList.remove('hidden');
-                    initializeImg2ImgUpload();
+                    initializeImg2ImgEnhanced();
                 });
             }
 
@@ -1610,6 +1716,317 @@
             } finally {
                 generateBtn.disabled = false;
                 generateText.textContent = originalText;
+            }
+        }
+
+        // Global variables for preview functionality
+        let currentPreviewImage = null;
+        let currentAuthorPhoto = null;
+
+        // Handle img2img preview button
+        async function handleImg2ImgPreview() {
+            const fileInput = document.getElementById('img2img-input');
+            const prompt = document.getElementById('img2img-prompt').value.trim();
+            const strength = document.getElementById('img2img-strength').value;
+            const previewBtn = document.getElementById('img2img-preview-btn');
+            const previewText = document.getElementById('img2img-preview-text');
+
+            if (!fileInput.files[0]) {
+                showToast('Please upload a base image first', 'error');
+                return;
+            }
+
+            if (!prompt) {
+                showToast('Please enter a transformation description', 'error');
+                return;
+            }
+
+            const originalText = previewText.textContent;
+            previewBtn.disabled = true;
+            previewText.textContent = 'Generating Preview...';
+
+            try {
+                const shapeSelect = document.getElementById('img2img-shape-select');
+                const shape = shapeSelect ? shapeSelect.value : 'original';
+                
+                const formData = new FormData();
+                formData.append('image', fileInput.files[0]);
+                formData.append('prompt', prompt);
+                formData.append('strength', strength);
+                formData.append('shape', shape);
+
+                const response = await fetch('/api/img2img/preview', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Store preview image data
+                    currentPreviewImage = result.preview_url;
+                    
+                    // Show preview section
+                    showImagePreview(result.preview_url, result.dimensions, result.size_kb);
+                    
+                    showToast('Preview generated successfully!', 'success');
+                } else {
+                    throw new Error(result.error || 'Preview generation failed');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(error.message || 'Failed to generate preview', 'error');
+            } finally {
+                previewBtn.disabled = false;
+                previewText.textContent = originalText;
+            }
+        }
+
+        // Show image preview
+        function showImagePreview(previewUrl, dimensions, sizeKb) {
+            const previewSection = document.getElementById('img2img-preview-section');
+            const previewDisplay = document.getElementById('preview-display');
+            const previewImage = document.getElementById('preview-image');
+            const previewDimensions = document.getElementById('preview-dimensions');
+            const previewSize = document.getElementById('preview-size');
+            const previewActions = document.getElementById('preview-actions');
+
+            // Show preview section
+            previewSection.classList.remove('hidden');
+            previewDisplay.classList.remove('hidden');
+            previewActions.classList.remove('hidden');
+
+            // Set preview image and metadata
+            previewImage.src = previewUrl;
+            previewDimensions.textContent = dimensions;
+            previewSize.textContent = `${sizeKb} KB`;
+
+            // Scroll to preview
+            previewSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Handle author photo upload
+        function initializeAuthorPhotoUpload() {
+            const uploadArea = document.getElementById('author-upload-area');
+            const fileInput = document.getElementById('author-photo-input');
+            const uploadContent = document.getElementById('author-upload-content');
+            const preview = document.getElementById('author-preview');
+            const previewImage = document.getElementById('author-preview-image');
+            const previewName = document.getElementById('author-preview-name');
+            const changeBtn = document.getElementById('author-change');
+
+            if (!uploadArea) return;
+
+            // Upload area click
+            uploadArea.addEventListener('click', () => {
+                if (!preview.classList.contains('hidden')) return;
+                fileInput.click();
+            });
+
+            // File input change
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleAuthorPhotoFileSelect(e.target.files[0]);
+                }
+            });
+
+            // Change button
+            changeBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            // File selection handler
+            function handleAuthorPhotoFileSelect(file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast('File too large. Please select an image under 5MB.', 'error');
+                    return;
+                }
+
+                currentAuthorPhoto = file;
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.src = e.target.result;
+                    previewName.textContent = file.name;
+                    uploadContent.classList.add('hidden');
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Handle author photo preview
+        async function handleAuthorPhotoPreview() {
+            if (!currentPreviewImage) {
+                showToast('Please generate an image preview first', 'error');
+                return;
+            }
+
+            if (!currentAuthorPhoto) {
+                showToast('Please upload your author photo', 'error');
+                return;
+            }
+
+            const previewBtn = document.getElementById('author-preview-btn');
+            const position = document.getElementById('author-position').value;
+            const sizeRatio = document.getElementById('author-size').value;
+
+            previewBtn.disabled = true;
+            previewBtn.innerHTML = '<i data-feather="loader" class="w-4 h-4 mr-2 animate-spin"></i>Generating...';
+
+            try {
+                const formData = new FormData();
+                formData.append('base_image_data', currentPreviewImage);
+                formData.append('author_photo', currentAuthorPhoto);
+                formData.append('position', position);
+                formData.append('size_ratio', sizeRatio);
+                formData.append('save', 'false');
+
+                const response = await fetch('/api/img2img/add-author-photo', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Update preview image
+                    currentPreviewImage = result.preview_url;
+                    document.getElementById('preview-image').src = result.preview_url;
+                    
+                    showToast('Author photo added to preview!', 'success');
+                } else {
+                    throw new Error(result.error || 'Failed to add author photo');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(error.message || 'Failed to add author photo', 'error');
+            } finally {
+                previewBtn.disabled = false;
+                previewBtn.innerHTML = '<i data-feather="eye" class="w-4 h-4 mr-2"></i>Preview with Photo';
+                feather.replace();
+            }
+        }
+
+        // Handle saving author photo
+        async function handleAuthorPhotoSave() {
+            if (!currentPreviewImage) {
+                showToast('Please generate an image preview first', 'error');
+                return;
+            }
+
+            if (!currentAuthorPhoto) {
+                showToast('Please upload your author photo', 'error');
+                return;
+            }
+
+            // Check credits
+            const currentCredits = parseInt(document.getElementById('credits-count').textContent);
+            if (currentCredits < 1) {
+                showToast('Insufficient credits. You need 1 credit to save with author photo.', 'error');
+                return;
+            }
+
+            const saveBtn = document.getElementById('author-save-btn');
+            const position = document.getElementById('author-position').value;
+            const sizeRatio = document.getElementById('author-size').value;
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i data-feather="loader" class="w-4 h-4 mr-2 animate-spin"></i>Saving...';
+
+            try {
+                const formData = new FormData();
+                formData.append('base_image_data', currentPreviewImage);
+                formData.append('author_photo', currentAuthorPhoto);
+                formData.append('position', position);
+                formData.append('size_ratio', sizeRatio);
+                formData.append('save', 'true');
+
+                const response = await fetch('/api/img2img/add-author-photo', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Update credits
+                    updateCreditsDisplay(result.remaining_credits || (currentCredits - 1));
+                    
+                    // Show result
+                    displayGenerationResult([{
+                        url: result.output_url,
+                        filename: `author_photo_${result.image_id}.png`,
+                        metadata: {}
+                    }]);
+                    
+                    showToast('Image with author photo saved successfully!', 'success');
+                } else {
+                    throw new Error(result.error || 'Failed to save with author photo');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(error.message || 'Failed to save with author photo', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i data-feather="save" class="w-4 h-4 mr-2"></i>Save with Photo (1 KU)';
+                feather.replace();
+            }
+        }
+
+        // Initialize all img2img functionality including new features
+        function initializeImg2ImgEnhanced() {
+            initializeImg2Img(); // Original functionality
+            initializeAuthorPhotoUpload();
+
+            // Preview button
+            const previewBtn = document.getElementById('img2img-preview-btn');
+            if (previewBtn) {
+                previewBtn.addEventListener('click', handleImg2ImgPreview);
+            }
+
+            // Add author photo button
+            const addAuthorBtn = document.getElementById('add-author-photo-btn');
+            if (addAuthorBtn) {
+                addAuthorBtn.addEventListener('click', () => {
+                    document.getElementById('author-photo-section').classList.remove('hidden');
+                    document.getElementById('author-photo-section').scrollIntoView({ behavior: 'smooth' });
+                });
+            }
+
+            // Author photo preview button
+            const authorPreviewBtn = document.getElementById('author-preview-btn');
+            if (authorPreviewBtn) {
+                authorPreviewBtn.addEventListener('click', handleAuthorPhotoPreview);
+            }
+
+            // Author photo save button
+            const authorSaveBtn = document.getElementById('author-save-btn');
+            if (authorSaveBtn) {
+                authorSaveBtn.addEventListener('click', handleAuthorPhotoSave);
+            }
+
+            // Save preview button
+            const savePreviewBtn = document.getElementById('save-preview-btn');
+            if (savePreviewBtn) {
+                savePreviewBtn.addEventListener('click', () => {
+                    // Convert preview to saved image (this would require backend implementation)
+                    handleImg2ImgSubmission(new Event('submit'));
+                });
+            }
+
+            // New preview button
+            const newPreviewBtn = document.getElementById('new-preview-btn');
+            if (newPreviewBtn) {
+                newPreviewBtn.addEventListener('click', () => {
+                    // Hide preview section and reset
+                    document.getElementById('img2img-preview-section').classList.add('hidden');
+                    document.getElementById('preview-display').classList.add('hidden');
+                    document.getElementById('author-photo-section').classList.add('hidden');
+                    document.getElementById('preview-actions').classList.add('hidden');
+                    currentPreviewImage = null;
+                    currentAuthorPhoto = null;
+                });
             }
         }
 

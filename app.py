@@ -54,6 +54,7 @@ from services.router import do_img2img, do_inpaint, do_upscale
 from services.realesrgan_upscale import upscale_image_with_fallback
 from services.io import to_png_bytes, save_static, b64_data_url
 from services.validate import dims, sha256_bytes, assert_changed, png_has_transparency, assert_size_increased, assert_mask_respected
+from services.image_effects import image_effects_service
 from credit_system import credit_system, require_credits, get_credit_status
 from credit_utils import check_and_deduct_credits, get_tool_credit_costs
 from storage_service import storage_service
@@ -1518,6 +1519,146 @@ def api_img2img():
         return jsonify({
             'error': f'Image transformation failed: {str(e)[:300]}'
         }), 500
+
+@app.route('/api/img2img/preview', methods=['POST'])
+@require_auth
+def api_img2img_preview():
+    """Generate a preview of img2img transformation without saving"""
+    try:
+        # Get input bytes from either upload or source_id
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
+        prompt = request.form.get('prompt', '')
+        strength = float(request.form.get('strength', 0.7))
+        shape = request.form.get('shape', 'original')
+        
+        if not prompt:
+            return jsonify({'error': 'Prompt is required'}), 400
+        
+        if not (0.1 <= strength <= 0.9):
+            return jsonify({'error': 'Strength must be between 0.1 and 0.9'}), 400
+        
+        # Convert to PNG bytes
+        img_bytes = to_png_bytes_from_data(img_bytes)
+        
+        # Try local diffusers first for preview
+        try:
+            from services.diffusers_img2img import diffusers_img2img_transform
+            
+            diffusers_result = diffusers_img2img_transform(
+                img_bytes, 
+                prompt, 
+                strength=strength,
+                guidance_scale=7.5,
+                num_inference_steps=15,  # Fewer steps for faster preview
+                shape=shape
+            )
+            
+            if diffusers_result["success"]:
+                result_bytes = diffusers_result["image_data"]
+            else:
+                # Fallback to DeepInfra for preview
+                result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength, shape)
+                
+        except Exception as e:
+            # Fallback to DeepInfra
+            result_bytes, provider_info = image_service.img2img_deepinfra(img_bytes, prompt, strength, shape)
+        
+        if not result_bytes:
+            return jsonify({'error': 'Failed to generate preview'}), 500
+        
+        # Create base64 preview for immediate display
+        preview_data_url = image_effects_service.create_image_preview(result_bytes)
+        
+        # Get dimensions for metadata
+        new_w, new_h = dims(result_bytes)
+        
+        return jsonify({
+            'success': True,
+            'preview_url': preview_data_url,
+            'dimensions': f"{new_w}x{new_h}",
+            'size_kb': len(result_bytes) // 1024,
+            'preview_only': True
+        })
+        
+    except Exception as e:
+        logging.error(f"Preview API error: {e}")
+        return jsonify({'error': 'Failed to generate preview'}), 500
+
+@app.route('/api/img2img/add-author-photo', methods=['POST'])
+@require_auth  
+def api_add_author_photo():
+    """Add author photo to an existing generated image"""
+    import base64
+    try:
+        # Get the base image (from preview or generated)
+        base_image_data = request.form.get('base_image_data')  # Base64 data URL
+        author_photo = request.files.get('author_photo')
+        position = request.form.get('position', 'bottom-right')
+        size_ratio = float(request.form.get('size_ratio', 0.1))
+        
+        if not base_image_data and not request.files.get('base_image'):
+            return jsonify({'error': 'Base image is required'}), 400
+        
+        if not author_photo:
+            return jsonify({'error': 'Author photo is required'}), 400
+        
+        # Get base image bytes
+        if base_image_data:
+            # Remove data URL prefix if present
+            if base_image_data.startswith('data:image'):
+                base_image_data = base_image_data.split(',')[1]
+            base_img_bytes = base64.b64decode(base_image_data)
+        else:
+            base_img_bytes = request.files.get('base_image').read()
+        
+        # Get author photo bytes
+        author_photo_bytes = author_photo.read()
+        
+        # Add author photo
+        result_bytes = image_effects_service.add_author_photo(
+            base_img_bytes, 
+            author_photo_bytes, 
+            position=position, 
+            size_ratio=size_ratio
+        )
+        
+        # Check if user wants to save or just preview
+        save_image = request.form.get('save', 'false').lower() == 'true'
+        
+        if save_image:
+            # Check and deduct credits
+            user_data = session.get('user_data', {})
+            credits_needed = 1  # Small credit cost for author photo addition
+            
+            success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+            if not success:
+                return jsonify({'error': error_msg}), 402
+            
+            # Save result
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
+            
+            return jsonify({
+                'success': True,
+                'output_url': url,
+                'image_id': new_image_id,
+                'credits_used': credits_needed,
+                'remaining_credits': session['user_data']['credits'],
+                'saved': True
+            })
+        else:
+            # Just return preview
+            preview_data_url = image_effects_service.create_image_preview(result_bytes)
+            return jsonify({
+                'success': True,
+                'preview_url': preview_data_url,
+                'saved': False
+            })
+        
+    except Exception as e:
+        logging.error(f"Add author photo API error: {e}")
+        return jsonify({'error': 'Failed to add author photo'}), 500
 
 @app.route('/api/convert-format', methods=['POST'])
 @require_auth
