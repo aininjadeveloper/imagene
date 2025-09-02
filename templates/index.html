@@ -659,19 +659,19 @@
                 <!-- Author Photo Upload -->
                 <div class="mb-6">
                     <h4 class="font-semibold text-white mb-3">Step 1: Upload Author Photo</h4>
-                    <div id="canvas-author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-red-400 transition-colors cursor-pointer">
-                        <input type="file" id="canvas-author-image-input" class="hidden" accept="image/*">
-                        <div id="canvas-author-upload-content">
+                    <div id="author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-6 text-center hover:border-red-400 transition-colors cursor-pointer">
+                        <input type="file" id="author-image-input" class="hidden" accept="image/*">
+                        <div id="author-upload-content">
                             <i data-feather="user" class="w-10 h-10 text-gray-500 mx-auto mb-3"></i>
                             <p class="text-gray-300 mb-2">Upload your author photo</p>
                             <p class="text-sm text-gray-500">PNG, JPG up to 10MB</p>
                         </div>
-                        <div id="canvas-author-uploaded-preview" class="hidden">
-                            <img id="canvas-author-preview-image" class="max-w-full max-h-32 mx-auto rounded-lg mb-3">
-                            <p id="canvas-author-preview-name" class="text-sm text-gray-300 mb-2"></p>
+                        <div id="author-uploaded-preview" class="hidden">
+                            <img id="author-preview-image" class="max-w-full max-h-32 mx-auto rounded-lg mb-3">
+                            <p id="author-preview-name" class="text-sm text-gray-300 mb-2"></p>
                             <div class="flex justify-center space-x-3">
 
-                                <button id="canvas-author-change-image" class="px-3 py-1 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-500 transition-colors">
+                                <button id="author-change-image" class="px-3 py-1 bg-gray-600 text-white text-sm rounded-lg hover:bg-gray-500 transition-colors">
                                     Change Photo
                                 </button>
                             </div>
@@ -679,36 +679,9 @@
                     </div>
                 </div>
 
-                <!-- Text Input for Author Info -->
-                <div class="mb-6">
-                    <h4 class="font-semibold text-white mb-3">Step 2: Add Author Text (Optional)</h4>
-                    <div class="space-y-4">
-                        <div>
-                            <label for="author-text-input" class="block text-sm font-medium text-gray-300 mb-2">Author Text</label>
-                            <input 
-                                type="text" 
-                                id="author-text-input" 
-                                placeholder="e.g., @yourname, Created by John, etc."
-                                maxlength="50"
-                                class="w-full px-4 py-2 border border-gray-600 bg-gray-700 text-gray-100 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
-                            <div class="text-xs text-gray-400 mt-1">
-                                <span id="author-text-count">0</span>/50 characters
-                            </div>
-                        </div>
-                        <div>
-                            <label for="author-text-size" class="block text-sm font-medium text-gray-300 mb-2">Text Size</label>
-                            <select id="author-text-size" class="w-full px-3 py-2 border border-gray-600 bg-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-500">
-                                <option value="small">Small</option>
-                                <option value="medium" selected>Medium</option>
-                                <option value="large">Large</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- Composition Controls -->
                 <div id="composition-controls" class="mb-6 hidden">
-                    <h4 class="font-semibold text-white mb-3">Step 3: Customize Photo Overlay</h4>
+                    <h4 class="font-semibold text-white mb-3">Step 2: Customize Overlay</h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <!-- Size Control -->
                         <div>
@@ -767,7 +740,7 @@
 
                 <!-- Canvas Area -->
                 <div id="canvas-area" class="mb-6 hidden">
-                    <h4 class="font-semibold text-white mb-3">Step 4: Preview & Export</h4>
+                    <h4 class="font-semibold text-white mb-3">Step 3: Preview & Export</h4>
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-4">
                         <div class="text-center mb-4">
                             <p class="text-sm text-gray-300 mb-2">Drag the author photo to reposition</p>
@@ -2699,11 +2672,6 @@
             });
         }
 
-        // Function to open canvas composer (alias for activateCanvasComposer)
-        function openCanvasComposer(imageUrl) {
-            activateCanvasComposer(imageUrl);
-        }
-
         // Function to activate canvas composer with base image
         function activateCanvasComposer(imageUrl) {
             // Show canvas composer section first
@@ -2877,84 +2845,39 @@
 
         // Canvas Composer Integration
         function initializeCanvasComposer() {
-            // Use the canvas-specific IDs to avoid conflicts
-            const authorUploadArea = document.getElementById('canvas-author-upload-area');
-            const authorImageInput = document.getElementById('canvas-author-image-input');
-            const authorUploadContent = document.getElementById('canvas-author-upload-content');
-            const authorUploadedPreview = document.getElementById('canvas-author-uploaded-preview');
-            const authorPreviewImage = document.getElementById('canvas-author-preview-image');
-            const authorPreviewName = document.getElementById('canvas-author-preview-name');
+            const authorUploadArea = document.getElementById('author-upload-area');
+            const authorImageInput = document.getElementById('author-image-input');
+            const authorUploadContent = document.getElementById('author-upload-content');
+            const authorUploadedPreview = document.getElementById('author-uploaded-preview');
+            const authorPreviewImage = document.getElementById('author-preview-image');
+            const authorPreviewName = document.getElementById('author-preview-name');
             const compositionControls = document.getElementById('composition-controls');
             const canvasArea = document.getElementById('canvas-area');
             const exportOptions = document.getElementById('export-options');
             
-            // Text input elements
-            const authorTextInput = document.getElementById('author-text-input');
-            const authorTextCount = document.getElementById('author-text-count');
-            const authorTextSize = document.getElementById('author-text-size');
-            
             let currentAuthorFile = null;
             let currentBaseImageUrl = null;
             
-            // Initialize the canvas composer
-            const canvas = document.getElementById('composition-canvas');
-            let composer = null;
+            // Upload area click handler
+            authorUploadArea.addEventListener('click', () => {
+                if (!authorUploadedPreview.classList.contains('hidden')) return;
+                authorImageInput.click();
+            });
             
-            if (canvas) {
-                composer = new CanvasComposer(canvas);
-                window.composer = composer; // Make it globally available
-            }
-            
-            // Text input character counter and live update
-            if (authorTextInput && authorTextCount) {
-                authorTextInput.addEventListener('input', function() {
-                    authorTextCount.textContent = this.value.length;
-                    
-                    // Update canvas composer with new text
-                    if (window.composer) {
-                        window.composer.updateSetting('authorText', this.value);
-                    }
-                });
-            }
-            
-            // Text size change handler
-            if (authorTextSize) {
-                authorTextSize.addEventListener('change', function() {
-                    if (window.composer) {
-                        window.composer.updateSetting('textSize', this.value);
-                    }
-                });
-            }
-            
-            // Upload area click handler with proper error checking
-            if (authorUploadArea && authorImageInput) {
-                authorUploadArea.addEventListener('click', () => {
-                    if (authorUploadedPreview && !authorUploadedPreview.classList.contains('hidden')) return;
-                    authorImageInput.click();
-                });
-            } else {
-                console.error('Canvas composer upload elements not found');
-            }
-            
-            // File input change handler with error checking
-            if (authorImageInput) {
-                authorImageInput.addEventListener('change', (e) => {
-                    const file = e.target.files[0];
-                    if (file) {
-                        handleAuthorUpload(file);
-                    }
-                });
-            }
+            // File input change handler
+            authorImageInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    handleAuthorUpload(file);
+                }
+            });
             
 
             
             // Change image handler
-            const changeImageBtn = document.getElementById('canvas-author-change-image');
-            if (changeImageBtn && authorImageInput) {
-                changeImageBtn.addEventListener('click', () => {
-                    authorImageInput.click();
-                });
-            }
+            document.getElementById('author-change-image').addEventListener('click', () => {
+                authorImageInput.click();
+            });
             
             // Control handlers
             setupComposerControls();

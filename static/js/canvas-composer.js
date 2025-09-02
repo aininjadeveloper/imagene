@@ -21,12 +21,7 @@ class CanvasComposer {
             opacity: 1.0,        // Author image opacity
             circular: false,     // Circular mask
             borderWidth: 0,      // Border width
-            borderColor: '#ffffff',
-            // Text settings
-            authorText: '',      // Text to display
-            textSize: 'medium',  // small, medium, large
-            textColor: '#ffffff',
-            textShadow: true
+            borderColor: '#ffffff'
         };
         
         // Author image position (will be calculated)
@@ -216,53 +211,8 @@ class CanvasComposer {
             this.ctx.stroke();
             this.ctx.restore();
         }
-        
-        // Draw author text if provided
-        if (this.settings.authorText && this.settings.authorText.trim()) {
-            this.drawAuthorText(x, y, width, height);
-        }
     }
     
-    drawAuthorText(photoX, photoY, photoWidth, photoHeight) {
-        this.ctx.save();
-        
-        // Calculate font size based on canvas size and text size setting
-        let fontSize;
-        const canvasSize = Math.min(this.canvas.width, this.canvas.height);
-        
-        switch (this.settings.textSize) {
-            case 'small':
-                fontSize = Math.max(12, canvasSize * 0.02);
-                break;
-            case 'large':
-                fontSize = Math.max(20, canvasSize * 0.04);
-                break;
-            default: // medium
-                fontSize = Math.max(16, canvasSize * 0.03);
-                break;
-        }
-        
-        this.ctx.font = `${fontSize}px Inter, system-ui, sans-serif`;
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'top';
-        
-        // Calculate text position (below the photo)
-        const textX = photoX + photoWidth / 2;
-        const textY = photoY + photoHeight + 8; // 8px gap below photo
-        
-        // Draw text shadow if enabled
-        if (this.settings.textShadow) {
-            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-            this.ctx.fillText(this.settings.authorText, textX + 1, textY + 1);
-        }
-        
-        // Draw main text
-        this.ctx.fillStyle = this.settings.textColor;
-        this.ctx.fillText(this.settings.authorText, textX, textY);
-        
-        this.ctx.restore();
-    }
-
     createRoundedRectPath(x, y, width, height, radius) {
         radius = Math.min(radius, width / 2, height / 2);
         this.ctx.moveTo(x + radius, y);
