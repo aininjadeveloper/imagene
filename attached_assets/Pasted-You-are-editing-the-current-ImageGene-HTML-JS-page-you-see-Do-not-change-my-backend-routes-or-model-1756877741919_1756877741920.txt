@@ -1,0 +1,136 @@
+You are editing the current ImageGene HTML/JS page you see. Do not change my backend routes or models. Keep /api/generate exactly as is and keep my credit system calls (/api/credits/check, /api/credits/deduct). Add a single-flow “Generate + Author Overlay” that lets the user pick an author photo and place it on the generated image immediately (same step), then download the merged result as PNG, JPG, or WEBP from a dropdown.
+
+What to add (frontend only)
+
+Overlay controls (under Aspect Ratio in the Text-to-Image card):
+
+Checkbox: “Add Author’s Photo” (id: overlay-enabled)
+
+File input (id: overlay-photo, accept .png,.jpg,.jpeg,.webp), enabled only when checkbox is on
+
+Position select (id: overlay-position): Bottom-Right (default), Bottom-Left, Top-Right, Top-Left, Custom (drag)
+
+Sliders (only visible when overlay is on):
+
+Scale (id: overlay-scale, range 10–60, default 22) – percentage of base width
+
+Opacity (id: overlay-opacity, range 40–100, default 90)
+
+Padding (id: overlay-padding, range 0–48, default 24)
+
+Corner Radius (id: overlay-radius, range 0–32, default 16)
+
+Generated Result block → canvas preview:
+
+Replace the <img id="generated-image"> with a canvas (id: generated-canvas) and a hidden <img> fallback (only for no-JS).
+
+When overlay is enabled:
+
+Load the selected author photo and render it on top of the generated image.
+
+If Position = Custom (drag), make the overlay draggable & resizable with mouse/touch. Keep aspect ratio.
+
+If a preset is selected, auto-place using padding.
+
+Live-update the canvas when any overlay control changes.
+
+Download format dropdown + button (in the same “Generated Image” card):
+
+Add a dropdown (id: download-format) with options: PNG (default), JPG, WEBP.
+
+Change the existing Download button to use the dropdown choice and export the merged canvas:
+
+PNG → canvas.toDataURL('image/png')
+
+JPG → canvas.toDataURL('image/jpeg', 0.92)
+
+WEBP → canvas.toDataURL('image/webp', 0.92)
+
+Name file imagegene-merged.<ext>.
+
+Hook into your existing generateImage() function:
+
+Keep your current credit check and /api/generate call unchanged.
+
+After a successful generate:
+
+If overlay is OFF → keep current behavior (show image, allow normal download).
+
+If overlay is ON → instead of <img>, render the base image to the canvas, then render the author overlay on top using the chosen options.
+
+Do not add any new backend endpoints; all compositing happens client-side with Canvas.
+
+Keep your existing deduction of 3 credits for generation. No extra credits for overlay.
+
+Implementation details (JS helpers to add near your existing script):
+
+const overlayState = { img: null, x: 0, y: 0, w: 0, h: 0, opacity: 0.9, radius: 16, dragging: false, resizing: false }
+
+async function renderPreviewCanvas(baseUrl)
+
+Loads base image, sets canvas size to base dimensions.
+
+Draw base image.
+
+If overlay-enabled:
+
+If overlayState.img is null and file chosen, read via FileReader → Image.
+
+Compute overlay width from overlay-scale % of base width; compute height preserving aspect ratio.
+
+For preset positions, compute (x,y) from padding; for Custom keep existing (x,y).
+
+Draw rounded-corner overlay: create a path with roundRect (if supported) or manual arcs; apply globalAlpha for opacity; draw image clipped to rounded rect.
+
+Drag/resize (only when Custom):
+
+Add pointerdown/move/up listeners on the canvas.
+
+If pointer is near overlay bottom-right corner → resize; else if inside rect → drag.
+
+Update overlayState.x/y/w/h then re-renderPreviewCanvas.
+
+Wire change events on all overlay controls to call renderPreviewCanvas(imageBus.dataUrl).
+
+Download merged in selected format:
+
+function downloadMerged() reads download-format and calls:
+
+const fmt = document.getElementById('download-format').value; // 'png'|'jpg'|'webp'
+const mime = fmt === 'jpg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png';
+const url = generatedCanvas.toDataURL(mime, 0.92);
+const a = document.createElement('a');
+a.href = url;
+a.download = `imagegene-merged.${fmt}`;
+a.click();
+
+
+Keep your existing downloadImage() for the non-overlay path.
+
+UI polish:
+
+Disable overlay controls until a file is selected.
+
+Show a small note “Tip: choose Custom (drag) to reposition/resize the author photo”.
+
+Maintain your dark theme classes (bg-dark-bg, border-dark-border, etc.).
+
+Do not modify these:
+
+My /api/generate, /api/img2img, /api/upscale, /api/convert-format routes.
+
+My credit endpoints and their return handling.
+
+My header/user/credits UI.
+
+Deliverables
+
+One-step Generate + Author Overlay: user selects author photo before generating, hits Generate, sees a canvas with the base image and the author overlay already placed.
+
+Overlay is draggable/resizable when “Custom (drag)” is selected.
+
+Download dropdown exports PNG/JPG/WEBP of the merged canvas.
+
+No backend/model changes; all compositing is client-side.
+
+Add clear comments in the new JS functions and minimal CSS if needed for the new controls.
