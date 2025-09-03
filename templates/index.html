@@ -3030,10 +3030,11 @@
             e.preventDefault();
             
             const formData = new FormData(e.target);
+            const activeCard = document.querySelector('.creative-type-card.active');
             const data = {
                 prompt: formData.get('prompt'),
                 negative_prompt: formData.get('negative_prompt'),
-                creative_type: document.querySelector('.creative-type-card.active').dataset.type,
+                creative_type: activeCard ? activeCard.dataset.type : 'single_image',
                 style: formData.get('style'),
                 aspect_ratio: formData.get('aspect_ratio'),
                 steps: formData.get('steps'),
@@ -3361,12 +3362,18 @@
             const canvasArea = document.getElementById('canvas-area');
             const exportOptions = document.getElementById('export-options');
             
+            // Early return if required elements don't exist
+            if (!authorUploadArea || !authorImageInput) {
+                console.log('Canvas composer elements not found, skipping initialization');
+                return;
+            }
+            
             let currentAuthorFile = null;
             let currentBaseImageUrl = null;
             
             // Upload area click handler
             authorUploadArea.addEventListener('click', () => {
-                if (!authorUploadedPreview.classList.contains('hidden')) return;
+                if (authorUploadedPreview && !authorUploadedPreview.classList.contains('hidden')) return;
                 authorImageInput.click();
             });
             
@@ -3378,32 +3385,47 @@
                 }
             });
             
-
-            
             // Change image handler
-            document.getElementById('author-change-image').addEventListener('click', () => {
-                authorImageInput.click();
-            });
+            const changeImageBtn = document.getElementById('author-change-image');
+            if (changeImageBtn) {
+                changeImageBtn.addEventListener('click', () => {
+                    authorImageInput.click();
+                });
+            }
             
             // Control handlers
-            setupComposerControls();
+            if (typeof setupComposerControls === 'function') {
+                setupComposerControls();
+            }
             
             // Export handlers
-            document.getElementById('download-png').addEventListener('click', () => {
-                if (composer) {
-                    composer.downloadImage('composed-image', 'png');
-                }
-            });
+            const downloadPngBtn = document.getElementById('download-png');
+            const downloadJpgBtn = document.getElementById('download-jpg');
+            const resetCompositionBtn = document.getElementById('reset-composition');
             
-            document.getElementById('download-jpg').addEventListener('click', () => {
-                if (composer) {
-                    composer.downloadImage('composed-image', 'jpeg');
-                }
-            });
+            if (downloadPngBtn) {
+                downloadPngBtn.addEventListener('click', () => {
+                    if (composer) {
+                        composer.downloadImage('composed-image', 'png');
+                    }
+                });
+            }
             
-            document.getElementById('reset-composition').addEventListener('click', () => {
-                resetComposer();
-            });
+            if (downloadJpgBtn) {
+                downloadJpgBtn.addEventListener('click', () => {
+                    if (composer) {
+                        composer.downloadImage('composed-image', 'jpeg');
+                    }
+                });
+            }
+            
+            if (resetCompositionBtn) {
+                resetCompositionBtn.addEventListener('click', () => {
+                    if (typeof resetComposer === 'function') {
+                        resetComposer();
+                    }
+                });
+            }
             
             // Function to handle author photo upload
             async function handleAuthorUpload(file) {
