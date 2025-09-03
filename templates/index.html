@@ -2176,14 +2176,17 @@
 
         // Initialize overlay system when DOM loads
         function initializeOverlaySystem() {
+            // Only initialize if overlay elements exist (text-to-image form)
             const overlayEnabled = document.getElementById('overlay-enabled');
+            if (!overlayEnabled) return; // Exit if overlay controls don't exist
+            
             const overlayControls = document.getElementById('overlay-controls');
             const overlayPhoto = document.getElementById('overlay-photo');
             const overlayPosition = document.getElementById('overlay-position');
             const customTip = document.getElementById('custom-tip');
             
             // Handle overlay enabled checkbox
-            if (overlayEnabled) {
+            if (overlayEnabled && overlayControls) {
                 overlayEnabled.addEventListener('change', function() {
                     if (this.checked) {
                         overlayControls.classList.remove('opacity-50', 'pointer-events-none');
@@ -2399,8 +2402,10 @@
 
         // Add drag and resize functionality for custom position
         function initializeDragResize() {
-            const canvas = document.getElementById('generated-canvas');
-            if (!canvas) return;
+            // Use timeout to ensure canvas is fully rendered
+            setTimeout(() => {
+                const canvas = document.getElementById('generated-canvas');
+                if (!canvas) return;
             
             let isDragging = false;
             let isResizing = false;
@@ -2518,6 +2523,7 @@
             canvas.addEventListener('touchstart', handlePointerDown);
             canvas.addEventListener('touchmove', handlePointerMove);
             canvas.addEventListener('touchend', handlePointerUp);
+            }, 100); // Close setTimeout
         }
 
         // Canvas fullscreen view
@@ -3075,7 +3081,8 @@
 
         function showGeneratedImage(result) {
             const container = document.getElementById('image-container');
-            const overlayEnabled = document.getElementById('overlay-enabled').checked;
+            const overlayEnabledEl = document.getElementById('overlay-enabled');
+            const overlayEnabled = overlayEnabledEl ? overlayEnabledEl.checked : false;
             
             if (overlayEnabled) {
                 // Canvas-based display for overlay
