@@ -2176,17 +2176,14 @@
 
         // Initialize overlay system when DOM loads
         function initializeOverlaySystem() {
-            // Only initialize if overlay elements exist (text-to-image form)
             const overlayEnabled = document.getElementById('overlay-enabled');
-            if (!overlayEnabled) return; // Exit if overlay controls don't exist
-            
             const overlayControls = document.getElementById('overlay-controls');
             const overlayPhoto = document.getElementById('overlay-photo');
             const overlayPosition = document.getElementById('overlay-position');
             const customTip = document.getElementById('custom-tip');
             
             // Handle overlay enabled checkbox
-            if (overlayEnabled && overlayControls) {
+            if (overlayEnabled) {
                 overlayEnabled.addEventListener('change', function() {
                     if (this.checked) {
                         overlayControls.classList.remove('opacity-50', 'pointer-events-none');
@@ -2402,10 +2399,8 @@
 
         // Add drag and resize functionality for custom position
         function initializeDragResize() {
-            // Use timeout to ensure canvas is fully rendered
-            setTimeout(() => {
-                const canvas = document.getElementById('generated-canvas');
-                if (!canvas) return;
+            const canvas = document.getElementById('generated-canvas');
+            if (!canvas) return;
             
             let isDragging = false;
             let isResizing = false;
@@ -2523,7 +2518,6 @@
             canvas.addEventListener('touchstart', handlePointerDown);
             canvas.addEventListener('touchmove', handlePointerMove);
             canvas.addEventListener('touchend', handlePointerUp);
-            }, 100); // Close setTimeout
         }
 
         // Canvas fullscreen view
@@ -3030,11 +3024,10 @@
             e.preventDefault();
             
             const formData = new FormData(e.target);
-            const activeCard = document.querySelector('.creative-type-card.active');
             const data = {
                 prompt: formData.get('prompt'),
                 negative_prompt: formData.get('negative_prompt'),
-                creative_type: activeCard ? activeCard.dataset.type : 'single_image',
+                creative_type: document.querySelector('.creative-type-card.active').dataset.type,
                 style: formData.get('style'),
                 aspect_ratio: formData.get('aspect_ratio'),
                 steps: formData.get('steps'),
@@ -3082,8 +3075,7 @@
 
         function showGeneratedImage(result) {
             const container = document.getElementById('image-container');
-            const overlayEnabledEl = document.getElementById('overlay-enabled');
-            const overlayEnabled = overlayEnabledEl ? overlayEnabledEl.checked : false;
+            const overlayEnabled = document.getElementById('overlay-enabled').checked;
             
             if (overlayEnabled) {
                 // Canvas-based display for overlay
@@ -3362,18 +3354,12 @@
             const canvasArea = document.getElementById('canvas-area');
             const exportOptions = document.getElementById('export-options');
             
-            // Early return if required elements don't exist
-            if (!authorUploadArea || !authorImageInput) {
-                console.log('Canvas composer elements not found, skipping initialization');
-                return;
-            }
-            
             let currentAuthorFile = null;
             let currentBaseImageUrl = null;
             
             // Upload area click handler
             authorUploadArea.addEventListener('click', () => {
-                if (authorUploadedPreview && !authorUploadedPreview.classList.contains('hidden')) return;
+                if (!authorUploadedPreview.classList.contains('hidden')) return;
                 authorImageInput.click();
             });
             
@@ -3385,47 +3371,32 @@
                 }
             });
             
+
+            
             // Change image handler
-            const changeImageBtn = document.getElementById('author-change-image');
-            if (changeImageBtn) {
-                changeImageBtn.addEventListener('click', () => {
-                    authorImageInput.click();
-                });
-            }
+            document.getElementById('author-change-image').addEventListener('click', () => {
+                authorImageInput.click();
+            });
             
             // Control handlers
-            if (typeof setupComposerControls === 'function') {
-                setupComposerControls();
-            }
+            setupComposerControls();
             
             // Export handlers
-            const downloadPngBtn = document.getElementById('download-png');
-            const downloadJpgBtn = document.getElementById('download-jpg');
-            const resetCompositionBtn = document.getElementById('reset-composition');
+            document.getElementById('download-png').addEventListener('click', () => {
+                if (composer) {
+                    composer.downloadImage('composed-image', 'png');
+                }
+            });
             
-            if (downloadPngBtn) {
-                downloadPngBtn.addEventListener('click', () => {
-                    if (composer) {
-                        composer.downloadImage('composed-image', 'png');
-                    }
-                });
-            }
+            document.getElementById('download-jpg').addEventListener('click', () => {
+                if (composer) {
+                    composer.downloadImage('composed-image', 'jpeg');
+                }
+            });
             
-            if (downloadJpgBtn) {
-                downloadJpgBtn.addEventListener('click', () => {
-                    if (composer) {
-                        composer.downloadImage('composed-image', 'jpeg');
-                    }
-                });
-            }
-            
-            if (resetCompositionBtn) {
-                resetCompositionBtn.addEventListener('click', () => {
-                    if (typeof resetComposer === 'function') {
-                        resetComposer();
-                    }
-                });
-            }
+            document.getElementById('reset-composition').addEventListener('click', () => {
+                resetComposer();
+            });
             
             // Function to handle author photo upload
             async function handleAuthorUpload(file) {
