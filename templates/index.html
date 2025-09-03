@@ -472,8 +472,8 @@
                         <!-- Author Photo Upload -->
                         <div>
                             <label class="block text-sm font-medium text-gray-300 mb-2">Upload Your Photo</label>
-                            <div id="author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-4 text-center cursor-pointer hover:border-red-400 transition-colors">
-                                <input type="file" id="author-photo-input" class="hidden" accept="image/*">
+                            <div id="img2img-author-upload-area" class="border-2 border-dashed border-gray-600 rounded-lg p-4 text-center cursor-pointer hover:border-red-400 transition-colors">
+                                <input type="file" id="img2img-author-photo-input" class="hidden" accept="image/*">
                                 <div id="author-upload-content">
                                     <i data-feather="user" class="w-8 h-8 text-gray-500 mx-auto mb-2"></i>
                                     <p class="text-gray-300 mb-1">Upload your author photo</p>
@@ -1813,20 +1813,28 @@
 
         // Handle author photo upload
         function initializeAuthorPhotoUpload() {
-            const uploadArea = document.getElementById('author-upload-area');
-            const fileInput = document.getElementById('author-photo-input');
+            const uploadArea = document.getElementById('img2img-author-upload-area');
+            const fileInput = document.getElementById('img2img-author-photo-input');
             const uploadContent = document.getElementById('author-upload-content');
             const preview = document.getElementById('author-preview');
             const previewImage = document.getElementById('author-preview-image');
             const previewName = document.getElementById('author-preview-name');
             const changeBtn = document.getElementById('author-change');
 
-            if (!uploadArea) return;
+            if (!uploadArea) {
+                console.log('Author upload area not found!');
+                return;
+            }
+            console.log('Author photo upload initialized successfully');
 
             // Upload area click
-            uploadArea.addEventListener('click', () => {
+            uploadArea.addEventListener('click', (e) => {
+                console.log('Upload area clicked!', e);
                 if (preview.classList.contains('hidden')) {
+                    console.log('Triggering file input click');
                     fileInput.click();
+                } else {
+                    console.log('Preview is visible, not triggering file input');
                 }
             });
 
