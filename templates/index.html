@@ -1825,8 +1825,9 @@
 
             // Upload area click
             uploadArea.addEventListener('click', () => {
-                if (!preview.classList.contains('hidden')) return;
-                fileInput.click();
+                if (preview.classList.contains('hidden')) {
+                    fileInput.click();
+                }
             });
 
             // File input change
@@ -2180,7 +2181,7 @@
                     
                     <div class="mb-4">
                         <label class="block text-sm font-medium text-gray-300 mb-2">Upload Author Photo</label>
-                        <input type="file" id="author-photo-input" accept="image/*" 
+                        <input type="file" id="modal-author-photo-input" accept="image/*" 
                                class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-gray-700 file:text-white hover:file:bg-gray-600">
                     </div>
                     
@@ -2252,7 +2253,7 @@
             
             const canvas = document.getElementById('overlay-canvas');
             const ctx = canvas.getContext('2d');
-            const photoInput = document.getElementById('author-photo-input');
+            const photoInput = document.getElementById('modal-author-photo-input');
             const positionSelect = document.getElementById('overlay-position');
             const sizeSlider = document.getElementById('overlay-size');
             const sizeValue = document.getElementById('overlay-size-value');
