@@ -17,14 +17,15 @@ class UnifiedService:
     """Service for unified credit and workspace management with Penora"""
     
     def __init__(self):
-        self.base_url = "https://e1e07499-d292-4451-b55b-9647412a4052-00-3cl7v3i6gfvjy.spock.replit.dev"
+        # Use localhost for local testing - will be updated to sukusuku.ai in production
+        self.base_url = os.getenv("UNIFIED_API_URL", "http://localhost:5000")
         self.app_name = "imagegene"
-        self.penora_api_key = os.getenv("PENORA_API_KEY", "Pl2UbWIUMgFNQ-iUtQZSozcSUTd1cyNtsNDMhw87bTRST2fN15qT8DP0MG8ZihhZLDcX14xZlikbuwqlIQZ-og")
+        self.penora_api_key = os.getenv("PENORA_API_KEY", "dev-key-local-testing")
         self.headers = {
             'X-API-Key': self.penora_api_key,
             'Content-Type': 'application/json'
         }
-        logger.info("UnifiedService initialized with Penora unified API integration")
+        logger.info(f"UnifiedService initialized - Base URL: {self.base_url}")
     
     def get_user_info(self, user_id: str) -> Dict[str, Any]:
         """Get user information from Penora unified API"""

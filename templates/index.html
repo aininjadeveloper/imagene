@@ -861,13 +861,40 @@
     <script src="/static/js/canvas-composer.js"></script>
     
     <script>
+        // Handle generation type from URL parameter immediately
+        const urlParams = new URLSearchParams(window.location.search);
+        const generationType = urlParams.get('type');
+        
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             feather.replace();
+            
+            // Handle type parameter first
+            const typeSelection = document.getElementById('type-selection');
+            const textToImageForm = document.getElementById('text-to-image-form');
+            const imageToImageForm = document.getElementById('image-to-image-form');
+            
+            if (generationType === 'text-to-image' && typeSelection && textToImageForm) {
+                typeSelection.style.display = 'none';
+                textToImageForm.classList.remove('hidden');
+                setTimeout(() => {
+                    const promptInput = document.getElementById('prompt');
+                    if (promptInput) promptInput.focus();
+                }, 100);
+            } else if (generationType === 'image-to-image' && typeSelection && imageToImageForm) {
+                typeSelection.style.display = 'none';
+                imageToImageForm.classList.remove('hidden');
+            }
+            
             initializeApp();
             initializeUserMenu();
             fetchUserCredits();
             initializeCanvasComposer();
+            
+            // Initialize img2img if needed
+            if (generationType === 'image-to-image') {
+                setTimeout(() => initializeImg2ImgEnhanced(), 200);
+            }
         });
 
         function initializeApp() {
@@ -1134,16 +1161,19 @@
 
         async function fetchUserCredits() {
             try {
-                const response = await fetch('/api/user/credits');
+                const response = await fetch('/api/credits');
                 if (response.ok) {
                     const data = await response.json();
-                    const creditsElement = document.getElementById('credits-count');
-                    if (creditsElement) {
-                        creditsElement.textContent = data.credits || 0;
+                        console.log('Credits API response:', data);
+                        const creditsElement = document.getElementById('credits-count');
+                        if (creditsElement && data.ok) {
+                            const credits = data.ku_balance || data.credits || 0;
+                            console.log('Updating credits display to:', credits);
+                            creditsElement.textContent = `${credits} KU`;
                     }
                 }
             } catch (error) {
-                console.log('Could not fetch user credits');
+                console.error('Could not fetch user credits:', error);
             }
         }
 
@@ -1546,17 +1576,15 @@
             // Type card click handlers
             if (textToImageCard) {
                 textToImageCard.addEventListener('click', () => {
-                    typeSelection.classList.add('hidden');
-                    textToImageForm.classList.remove('hidden');
-                    document.getElementById('prompt').focus();
+                    // Navigate to text-to-image page
+                    window.location.href = '/generate?type=text-to-image';
                 });
             }
 
             if (imageToImageCard) {
                 imageToImageCard.addEventListener('click', () => {
-                    typeSelection.classList.add('hidden');
-                    imageToImageForm.classList.remove('hidden');
-                    initializeImg2ImgEnhanced();
+                    // Navigate to image-to-image page
+                    window.location.href = '/generate?type=image-to-image';
                 });
             }
 
@@ -2745,21 +2773,6 @@
                 document.addEventListener('click', function() {
                     userDropdown.classList.add('hidden');
                 });
-            }
-        }
-
-        async function fetchUserCredits() {
-            try {
-                const response = await fetch('/api/user/credits');
-                if (response.ok) {
-                    const data = await response.json();
-                    const creditsElement = document.getElementById('credits-count');
-                    if (creditsElement) {
-                        creditsElement.textContent = data.credits;
-                    }
-                }
-            } catch (error) {
-                console.log('Could not fetch credits:', error);
             }
         }
 

@@ -459,14 +459,21 @@
             const userDropdown = document.getElementById('user-dropdown');
             
             if (userMenu && userDropdown) {
-                userMenu.addEventListener('click', function(e) {
+                const newBtn = userMenu.cloneNode(true);
+                userMenu.parentNode.replaceChild(newBtn, userMenu);
+
+                newBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
                     e.stopPropagation();
                     userDropdown.classList.toggle('hidden');
                 });
                 
                 // Close dropdown when clicking outside
-                document.addEventListener('click', function() {
-                    userDropdown.classList.add('hidden');
+                document.addEventListener('click', function(event) {
+                    const inside = newBtn.contains(event.target) || userDropdown.contains(event.target);
+                    if (!inside) {
+                        userDropdown.classList.add('hidden');
+                    }
                 });
             }
         }

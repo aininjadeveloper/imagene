@@ -499,10 +499,12 @@
         }
 
         function updateCreditsDisplay(newBalance) {
-            // Ensure balance never shows as 0
-            const displayBalance = newBalance || 1000;
-            userCredits = displayBalance;
-            document.getElementById('credits-display').textContent = `${displayBalance} KU`;
+            const credits = Number.isFinite(newBalance) ? newBalance : 0;
+            userCredits = credits;
+            const el = document.getElementById('credits-display');
+            if (el) el.textContent = `${credits} KU`;
+            const headerEl = document.getElementById('credits-count');
+            if (headerEl) headerEl.textContent = `${credits} KU`;
         }
 
         // UI state functions
@@ -568,10 +570,12 @@
                 const result = await response.json();
 
                 if (result.success) {
-                    // Deduct credits
-                    const deductResult = await deductCredits('text2img', 3, opId);
-                    if (deductResult.ok) {
-                        updateCreditsDisplay(deductResult.newBalance);
+                    // Update credits directly from API response (backend already deducts)
+                    if (typeof result.remaining_credits !== 'undefined') {
+                        updateCreditsDisplay(result.remaining_credits);
+                        // Notify global listeners to refresh credit UI
+                        window.dispatchEvent(new Event('imageGenerated'));
+                        window.dispatchEvent(new Event('creditsDeducted'));
                     }
 
                     // Update image bus
@@ -696,14 +700,10 @@
                     };
                     showImagePreview(result.output_url, result.filename, toolNames[tool]);
 
-                    // Deduct credits for paid tools
-                    if (tool !== 'convert') {
-                        const creditCosts = {'upscale': 3, 'img2img': 3};
-                        const cost = creditCosts[tool];
-                        const deductResult = await deductCredits(tool, cost, opId);
-                        if (deductResult.ok) {
-                            updateCreditsDisplay(deductResult.newBalance);
-                        }
+                    // Credits are deducted server-side; update display from response
+                    if (typeof result.remaining_credits !== 'undefined') {
+                        updateCreditsDisplay(result.remaining_credits);
+                        window.dispatchEvent(new Event('creditsDeducted'));
                     }
 
                     // Update image bus
@@ -909,7 +909,23 @@
             setFormat('png');
             updateImageBusDisplay();
             updateToolStates();
+            fetchAndUpdateCredits();
         });
+        
+        async function fetchAndUpdateCredits() {
+            try {
+                const response = await fetch('/api/credits');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.ok) {
+                        const credits = data.ku_balance || data.credits || 0;
+                        updateCreditsDisplay(credits);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching credits:', error);
+            }
+        }
     </script>
 </body>
 </html>

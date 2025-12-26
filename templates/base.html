@@ -247,21 +247,56 @@
         // Initialize Feather icons
         feather.replace();
         
+        // Unified credit fetching function for all pages
+        async function fetchAndUpdateCredits() {
+            try {
+                const response = await fetch('/api/credits');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.ok) {
+                        const credits = data.ku_balance || data.credits || 0;
+                        // Update all credit display elements
+                        const creditsDisplay = document.getElementById('credits-display');
+                        const creditsCount = document.getElementById('credits-count');
+                        
+                        if (creditsDisplay) {
+                            creditsDisplay.textContent = `${credits} KU`;
+                        }
+                        if (creditsCount) {
+                            creditsCount.textContent = `${credits} KU`;
+                        }
+                        
+                        // Update session credits for consistency
+                        return credits;
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching credits:', error);
+            }
+            return null;
+        }
+        
         // User menu functionality
         function initializeUserMenu() {
             const userMenuBtn = document.getElementById('user-menu');
             const userDropdown = document.getElementById('user-dropdown');
             
             if (userMenuBtn && userDropdown) {
-                // Remove any existing event listeners
-                userMenuBtn.removeEventListener('click', toggleDropdown);
+                // Clear any existing handlers
+                const newUserMenuBtn = userMenuBtn.cloneNode(true);
+                userMenuBtn.parentNode.replaceChild(newUserMenuBtn, userMenuBtn);
                 
-                // Add click handler
-                userMenuBtn.addEventListener('click', toggleDropdown);
+                // Add click handler to toggle dropdown
+                newUserMenuBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('hidden');
+                });
                 
                 // Close dropdown when clicking outside
                 document.addEventListener('click', function(event) {
-                    if (!userMenuBtn.contains(event.target) && !userDropdown.contains(event.target)) {
+                    const isClickInside = newUserMenuBtn.contains(event.target) || userDropdown.contains(event.target);
+                    if (!isClickInside) {
                         userDropdown.classList.add('hidden');
                     }
                 });
@@ -271,20 +306,31 @@
                     e.stopPropagation();
                 });
             }
-            
-            function toggleDropdown(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                userDropdown.classList.toggle('hidden');
-            }
         }
         
-        initializeUserMenu();
-        
-        // Initialize app
+        // Initialize everything on page load
         document.addEventListener('DOMContentLoaded', function() {
-            window.ImageGeneApp.init();
+            // Initialize Feather icons
+            feather.replace();
+            
+            // Initialize user menu dropdown
+            initializeUserMenu();
+            
+            // Fetch and update credits
+            {% if authenticated %}
+                fetchAndUpdateCredits();
+            {% endif %}
+            
+            // Initialize app if available
+            if (window.ImageGeneApp && typeof window.ImageGeneApp.init === 'function') {
+                window.ImageGeneApp.init();
+            }
         });
+        
+        // Auto-refresh credits every 30 seconds
+        {% if authenticated %}
+            setInterval(fetchAndUpdateCredits, 30000);
+        {% endif %}
     </script>
     
     {% block scripts %}{% endblock %}

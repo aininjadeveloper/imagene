@@ -3,8 +3,6 @@ Credit management utilities for ImageGene Studio
 """
 import logging
 from flask import session
-from models import User
-from app import db
 
 def check_and_deduct_credits(user_data, credits_needed):
     """
@@ -12,6 +10,9 @@ def check_and_deduct_credits(user_data, credits_needed):
     Returns tuple: (success: bool, remaining_credits: int, error_message: str)
     """
     try:
+        from models import User
+        from app import db
+        
         current_credits = user_data.get('credits', 0)
         
         # Check if user has sufficient credits
@@ -47,12 +48,15 @@ def get_tool_credit_costs():
         'upscale': 2,       # AI upscaling
         'face_restore': 1,  # Face enhancement
         'inpaint': 2,       # Inpainting
-        'outpaint': 2       # Outpainting
+        'outpaint': 2,      # Outpainting
+        'unblur': 2         # Unblur/deblur
     }
 
 def refresh_user_credits(user_data):
     """Refresh credits from database and update session"""
     try:
+        from models import User
+        
         user_id = user_data.get('user_id')
         if user_id:
             user = User.query.filter_by(id=user_id).first()

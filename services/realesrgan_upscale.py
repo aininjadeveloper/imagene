@@ -11,24 +11,14 @@ import io
 import logging
 import sys
 from typing import Dict, Any, Tuple
-import torch
 
 # Add Real-ESRGAN model to path
 current_dir = os.path.dirname(__file__)
 realesrgan_model_path = os.path.join(current_dir, 'realesrgan_model')
 sys.path.insert(0, realesrgan_model_path)
 
-# Import Real-ESRGAN (simplified approach without complex dependencies)
-try:
-    # Try to import the core Real-ESRGAN components
-    import torch
-    import torch.nn as nn
-    import torch.nn.functional as F
-    REALESRGAN_AVAILABLE = True
-    logging.info("Real-ESRGAN simplified model available")
-except ImportError as e:
-    logging.error(f"PyTorch not available for Real-ESRGAN: {e}")
-    REALESRGAN_AVAILABLE = False
+# Avoid importing PyTorch at module import to keep startup fast.
+REALESRGAN_AVAILABLE = None  # lazily determined
 
 class RealESRGANUpscaler:
     """Simplified high-quality image upscaling service"""
@@ -39,6 +29,19 @@ class RealESRGANUpscaler:
         
     def load_model(self):
         """Check if upscaling is available"""
+        # Lazily detect PyTorch availability
+        global REALESRGAN_AVAILABLE
+        if REALESRGAN_AVAILABLE is None:
+            try:
+                import torch  # noqa: F401
+                import torch.nn as nn  # noqa: F401
+                import torch.nn.functional as F  # noqa: F401
+                REALESRGAN_AVAILABLE = True
+                logging.info("Real-ESRGAN simplified model available (PyTorch detected)")
+            except ImportError as e:
+                logging.warning(f"PyTorch not available for Real-ESRGAN: {e}")
+                REALESRGAN_AVAILABLE = False
+
         if not REALESRGAN_AVAILABLE:
             logging.error("PyTorch not available for upscaling")
             return False

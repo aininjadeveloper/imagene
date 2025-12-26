@@ -1,0 +1,19 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run ImageGene (local testing)",
+			"type": "shell",
+			"command": "powershell",
+			"args": [
+				"-NoLogo",
+				"-NoProfile",
+				"-Command",
+				"$env:PORT=8000; $env:SUKUSUKU_BASE_URL='https://sukusuku.ai'; $env:SUKUSUKU_API_BASE='https://sukusuku.ai/api'; $env:SHARED_AUTH_SECRET='4b331df7421b0673dbf715b523e6eef5e6fd06ca234b2df4d8ddfe3c5856876f'; python main.py"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

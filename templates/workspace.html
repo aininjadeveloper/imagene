@@ -546,16 +546,17 @@
 
         async function fetchUserCredits() {
             try {
-                const response = await fetch('/api/user/credits');
+                const response = await fetch('/api/credits');
                 if (response.ok) {
                     const data = await response.json();
                     const creditsElement = document.getElementById('credits-count');
-                    if (creditsElement) {
-                        creditsElement.textContent = data.credits || 0;
+                    if (creditsElement && data.ok) {
+                        const credits = data.ku_balance || data.credits || 0;
+                        creditsElement.textContent = `${credits} KU`;
                     }
                 }
             } catch (error) {
-                console.log('Could not fetch user credits');
+                console.error('Could not fetch user credits:', error);
             }
         }
 
@@ -600,14 +601,25 @@
             const userDropdown = document.getElementById('user-dropdown');
             
             if (userMenu && userDropdown) {
-                userMenu.addEventListener('click', function(e) {
+                const newBtn = userMenu.cloneNode(true);
+                userMenu.parentNode.replaceChild(newBtn, userMenu);
+
+                newBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
                     e.stopPropagation();
                     userDropdown.classList.toggle('hidden');
                 });
                 
                 // Close dropdown when clicking outside
-                document.addEventListener('click', function() {
-                    userDropdown.classList.add('hidden');
+                document.addEventListener('click', function(event) {
+                    const inside = newBtn.contains(event.target) || userDropdown.contains(event.target);
+                    if (!inside) {
+                        userDropdown.classList.add('hidden');
+                    }
+                });
+
+                userDropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
                 });
             }
         }

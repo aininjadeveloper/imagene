@@ -1,9 +1,0 @@
-Collecting safetensors
-  Using cached safetensors-0.6.2-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
-Using cached safetensors-0.6.2-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (485 kB)
-Installing collected packages: safetensors
-  Attempting uninstall: safetensors
-    Found existing installation: safetensors 0.6.2
-    Uninstalling safetensors-0.6.2:
-      Successfully uninstalled safetensors-0.6.2
-Successfully installed safetensors-0.6.2

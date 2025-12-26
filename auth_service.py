@@ -7,8 +7,9 @@ import jwt
 
 class AuthService:
     def __init__(self):
-        self.sukusuku_api_base = "http://localhost:5000/api"
-        self.sukusuku_base_url = "http://localhost:5000"
+        # Configure SukuSuku.ai endpoints via env for testing/production
+        self.sukusuku_base_url = os.getenv('SUKUSUKU_BASE_URL', 'https://sukusuku.ai')
+        self.sukusuku_api_base = os.getenv('SUKUSUKU_API_BASE', f"{self.sukusuku_base_url}/api")
         self.shared_secret = os.getenv('SHARED_AUTH_SECRET', 'shared-secret-key')
         self.session_timeout = timedelta(hours=24)
         

@@ -36,6 +36,19 @@ class Base(DeclarativeBase):
 db = SQLAlchemy(model_class=Base)
 db.init_app(app)
 
+# Simple CORS for SukuSuku.ai browser-origin requests
+@app.after_request
+def add_cors_headers(response):
+    try:
+        allowed_origin = os.getenv("CORS_ORIGIN", "https://sukusuku.ai")
+        response.headers["Access-Control-Allow-Origin"] = allowed_origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    except Exception:
+        pass
+    return response
+
 # Import services
 from image_service import ImageService
 from auth_service import AuthService
@@ -60,6 +73,77 @@ from credit_utils import check_and_deduct_credits, get_tool_credit_costs
 from storage_service import storage_service
 from unified_service import UnifiedService
 unified_service = UnifiedService()
+
+##############################
+# User Testing Utilities
+##############################
+
+@app.route('/api/test/health')
+def test_health():
+    """Lightweight healthcheck for user testing."""
+    return jsonify({
+        'ok': True,
+        'app': 'ImageGene',
+        'version': 'test-mode-ready',
+    })
+
+@app.route('/test')
+def test_page():
+    """User testing page with demo login and credit checks."""
+    return render_template('test.html')
+
+@app.route('/api/test/demo-login', methods=['POST'])
+def test_demo_login():
+    """Create/attach a demo user to session for quick user testing.
+
+    Body (JSON, all optional):
+    - email: tester email
+    - username: display name
+    - credits: initial KU credits (default 200)
+    - user_id: custom id (default generated UUID)
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        email = data.get('email') or 'tester@example.com'
+        username = data.get('username') or 'Tester'
+        credits = int(data.get('credits') or 200)
+        provided_user_id = data.get('user_id')
+
+        # Ensure DB user exists/updated
+        from models import User
+        user_id = provided_user_id or str(uuid.uuid4())
+        user = User.query.filter_by(id=user_id).first()
+        if not user:
+            user = User(id=user_id, email=email, first_name=username, credits=credits, original_credits=credits)
+            db.session.add(user)
+        else:
+            user.email = email
+            user.first_name = username
+            user.credits = credits
+        db.session.commit()
+
+        # Attach to session in ImageGene format
+        session['user_data'] = {
+            'valid': True,
+            'user_id': user_id,
+            'username': username,
+            'email': email,
+            'credits': credits,
+            'plan': 'free',
+        }
+        session.permanent = True
+        session.modified = True
+
+        return jsonify({
+            'success': True,
+            'user_id': user_id,
+            'username': username,
+            'email': email,
+            'credits': credits,
+        })
+    except Exception as e:
+        logging.error(f"Demo login failed: {e}")
+        return jsonify({'success': False, 'error': 'Demo login failed'}), 500
 
 @app.route('/api/user/credits-status')
 def get_user_credits_status():
@@ -134,6 +218,7 @@ def sync_credits():
     except Exception as e:
         logging.error(f"Error syncing credits: {e}")
         return jsonify({'error': 'Failed to sync credits'}), 500
+
 
 # Create static directories if they don't exist
 os.makedirs('static/images', exist_ok=True)
@@ -681,6 +766,8 @@ def generate_image():
         style = data.get('style', '')
         aspect_ratio = data.get('aspect_ratio', '1:1')
         steps = int(data.get('steps', 50))
+        # Clamp steps to DeepInfra maximum of 10
+        steps = min(steps, 10)
         guidance_scale = float(data.get('guidance_scale', 7.5))
         seed = data.get('seed')
         
@@ -978,6 +1065,56 @@ def get_user_credits_old():
             'storage': {'used_mb': 0, 'limit_mb': 1.0, 'available_mb': 1.0}
         })
 
+# Lightweight credits API for frontend syncing (placed after require_auth is defined)
+@app.route('/api/credits', methods=['GET'])
+@require_auth
+def api_credits():
+    try:
+        user_data = session.get('user_data', {})
+        user_id = user_data.get('user_id')
+        # Use local credit system so balances match session/DB (unified_service may return 0 for demo users)
+        credits = credit_system.get_user_credits(user_id) if user_id else 0
+        return jsonify({'ok': True, 'ku_balance': credits, 'credits': credits})
+    except Exception as e:
+        logging.error(f"/api/credits error: {e}")
+        return jsonify({'ok': False, 'error': 'Unable to fetch credits'}), 500
+
+@app.route('/api/credits/check', methods=['POST'])
+@require_auth
+def api_credits_check():
+    try:
+        user_data = session.get('user_data', {})
+        user_id = user_data.get('user_id')
+        credits = credit_system.get_user_credits(user_id) if user_id else 0
+        data = request.get_json(silent=True) or {}
+        required = int(data.get('required', 0))
+        return jsonify({'ok': True, 'canRun': credits >= required, 'balance': credits, 'required': required})
+    except Exception as e:
+        logging.error(f"/api/credits/check error: {e}")
+        return jsonify({'ok': False, 'error': 'Unable to check credits'}), 500
+
+@app.route('/api/credits/deduct', methods=['POST'])
+@require_auth
+def api_credits_deduct():
+    try:
+        user_data = session.get('user_data', {})
+        user_id = user_data.get('user_id')
+        data = request.get_json(silent=True) or {}
+        amount = int(data.get('amount', 0))
+        operation = data.get('operation', 'operation')
+
+        if amount <= 0:
+            return jsonify({'ok': False, 'error': 'Invalid amount'}), 400
+
+        result = credit_system.deduct_credits(user_id, amount=amount, operation=operation)
+        if result.get('success'):
+            session['user_data']['credits'] = result.get('remaining_credits', session['user_data'].get('credits', 0))
+            return jsonify({'ok': True, 'newBalance': session['user_data']['credits']})
+        else:
+            return jsonify({'ok': False, 'error': result.get('error', 'Deduction failed')}), 400
+    except Exception as e:
+        logging.error(f"/api/credits/deduct error: {e}")
+        return jsonify({'ok': False, 'error': 'Unable to deduct credits'}), 500
 # Penora-style Credit Management Routes
 
 @app.route('/account')
@@ -1226,7 +1363,7 @@ def manual_auth():
 
 @app.route('/set_user', methods=['POST'])
 def set_user():
-    """Set user details manually"""
+    """Set user details manually and save to database"""
     username = request.form.get('username', '').strip()
     email = request.form.get('email', '').strip()
     credits = request.form.get('credits', '50')
@@ -1236,13 +1373,48 @@ def set_user():
         # Create unique user ID from email to ensure different users get different sessions
         user_id = 'user_' + hashlib.md5(email.encode()).hexdigest()[:8]
         
+        # Parse credits value
+        credit_amount = int(credits) if str(credits).isdigit() else 50
+        
+        # IMPORTANT: Save user to database FIRST
+        try:
+            from models import User
+            user = User.query.filter_by(id=user_id).first()
+            if not user:
+                # Create new user in database
+                user = User(
+                    id=user_id,
+                    email=email,
+                    first_name=username.split()[0] if username else 'User',
+                    last_name=username.split()[-1] if len(username.split()) > 1 else '',
+                    credits=credit_amount,
+                    original_credits=credit_amount,
+                    total_purchased=0,
+                    total_used=0,
+                    plan_type='free'
+                )
+                db.session.add(user)
+                db.session.commit()
+                logging.info(f"✅ Created user {user_id} in database with {credit_amount} KU credits")
+            else:
+                # Update existing user credits
+                user.credits = credit_amount
+                user.first_name = username.split()[0] if username else user.first_name
+                db.session.commit()
+                logging.info(f"✅ Updated user {user_id} credits to {credit_amount} KU in database")
+        except Exception as e:
+            logging.error(f"Error saving user to database: {e}")
+            import traceback
+            traceback.print_exc()
+        
+        # Set session data
         session['auth_token'] = user_id
         session['user_data'] = {
             'valid': True,
             'user_id': user_id,
             'username': username,
             'email': email,
-            'credits': int(credits) if str(credits).isdigit() else 100,
+            'credits': credit_amount,
             'plan': 'free',
             'first_name': username.split()[0] if username else 'User',
             'last_name': username.split()[-1] if len(username.split()) > 1 else '',
@@ -1251,10 +1423,11 @@ def set_user():
         }
         session.permanent = True
         session.modified = True  # Force session update
-        logging.info(f"Manual user auth set for unique user {user_id}: {session['user_data']}")
+        logging.info(f"✅ Manual user auth set for {user_id} with {credit_amount} KU: {session['user_data']}")
         return redirect(url_for('index'))
     else:
-        return redirect(url_for('test_auth') + '?error=missing_fields')
+        return redirect(url_for('manual_auth') + '?error=missing_fields')
+
 
 @app.route('/api/manual_auth', methods=['POST'])
 def api_manual_auth():
@@ -1372,7 +1545,7 @@ def api_img2img():
                 prompt, 
                 strength=strength,
                 guidance_scale=7.5,
-                num_inference_steps=20,
+                num_inference_steps=10,
                 shape=shape  # Pass shape parameter
             )
             
@@ -1434,7 +1607,7 @@ def api_img2img():
                 creative_type='image_to_image',  # Mark as img2img for workspace filtering
                 style='transformation',
                 aspect_ratio=f"{new_w}:{new_h}",
-                steps=20,  # Default for img2img
+                steps=10,  # Default for img2img (max for DeepInfra)
                 guidance_scale=strength * 10,  # Convert strength to guidance scale equivalent
                 seed=None,
                 image_filename=f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
@@ -1551,7 +1724,7 @@ def api_img2img_preview():
                 prompt, 
                 strength=strength,
                 guidance_scale=7.5,
-                num_inference_steps=15,  # Fewer steps for faster preview
+                num_inference_steps=10,  # DeepInfra maximum
                 shape=shape
             )
             
@@ -1751,12 +1924,13 @@ def api_inpaint():
         if not prompt:
             return jsonify({'error': 'Prompt is required'}), 400
         
-        # Check credits
+        # Check and deduct credits using unified credit system
         user_data = session.get('user_data', {})
-        credits_needed = 3  # Higher cost for inpainting
+        credits_needed = get_tool_credit_costs()['inpaint']
         
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
         
         # Convert to PNG bytes
         img_bytes = to_png_bytes(image_file)
@@ -1780,8 +1954,7 @@ def api_inpaint():
         output_hash = sha256_bytes(result_bytes)
         duration_ms = int((time.time() - start_time) * 1000)
         
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
+        # Credits already deducted in check_and_deduct_credits
         
         return jsonify({
             'success': True,
@@ -1789,7 +1962,7 @@ def api_inpaint():
             'image_url': output_url,  # Keep backward compatibility
             'filename': output_url.split('/')[-1],
             'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
+            'remaining_credits': remaining_credits,
             'meta': {
                 'provider_primary': 'deepinfra',
                 'provider_used': provider_info['provider_used'],
@@ -1855,12 +2028,13 @@ def api_outpaint():
         if not prompt:
             return jsonify({'error': 'Prompt is required'}), 400
         
-        # Check credits
+        # Check and deduct credits using unified credit system
         user_data = session.get('user_data', {})
-        credits_needed = 4  # Higher cost for outpainting
+        credits_needed = get_tool_credit_costs()['outpaint']
         
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
         
         # Convert to PNG bytes
         img_bytes = image_file.read()
@@ -1881,8 +2055,7 @@ def api_outpaint():
         output_hash = sha256_bytes(result_bytes)
         duration_ms = int((time.time() - start_time) * 1000)
         
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
+        # Credits already deducted in check_and_deduct_credits
         
         return jsonify({
             'success': True,
@@ -1890,7 +2063,7 @@ def api_outpaint():
             'image_url': output_url,  # Keep backward compatibility
             'filename': filename,
             'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
+            'remaining_credits': remaining_credits,
             'meta': {
                 'space_id': 'enhancement_as_outpaint',
                 'orig_w': orig_w,
@@ -1923,12 +2096,13 @@ def api_unblur():
         
         image_file = request.files['image']
         
-        # Check credits
+        # Check and deduct credits using unified credit system
         user_data = session.get('user_data', {})
-        credits_needed = 2
+        credits_needed = get_tool_credit_costs().get('unblur', 2)
         
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
         
         # Convert to PNG bytes
         img_bytes = image_file.read()
@@ -1948,8 +2122,7 @@ def api_unblur():
         output_hash = sha256_bytes(result_bytes)
         duration_ms = int((time.time() - start_time) * 1000)
         
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
+        # Credits already deducted in check_and_deduct_credits
         
         return jsonify({
             'success': True,
@@ -1957,7 +2130,7 @@ def api_unblur():
             'image_url': output_url,  # Keep backward compatibility
             'filename': filename,
             'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
+            'remaining_credits': remaining_credits,
             'meta': {
                 'space_id': os.environ.get('SPACE_UNBLUR', 'sczhou/Real-ESRGAN'),
                 'orig_w': orig_w,
@@ -1996,12 +2169,13 @@ def api_face_restore():
         if not img_bytes:
             return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
         
-        # Check credits
+        # Check and deduct credits using unified credit system
         user_data = session.get('user_data', {})
-        credits_needed = 2
+        credits_needed = get_tool_credit_costs()['face_restore']
         
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
         
         # Already have img_bytes from _get_input_bytes_from_request()
         # No need for additional conversion
@@ -2037,8 +2211,7 @@ def api_face_restore():
         if input_hash == output_hash:
             message = "No faces detected or image unchanged"
         
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
+        # Credits already deducted in check_and_deduct_credits
         
         return jsonify({
             'success': True,
@@ -2047,7 +2220,7 @@ def api_face_restore():
             'filename': f"{new_image_id}.png" if storage_success else filename,
             'image_id': new_image_id,  # For AI tools chaining
             'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
+            'remaining_credits': remaining_credits,
             'message': message,
             'meta': {
                 'space_id': os.environ.get('SPACE_FACE', 'akhaliq/GFPGAN'),
@@ -2125,6 +2298,91 @@ def api_health():
 
 
 
+@app.route('/api/remove-bg', methods=['POST'])
+@require_auth
+def api_remove_bg():
+    """Remove background from image"""
+    start_time = time.time()
+    
+    try:
+        # Get input bytes from either upload or source_id
+        img_bytes = _get_input_bytes_from_request()
+        if not img_bytes:
+            return jsonify({"ok": False, "code": "MISSING_IMAGE", "message": "Send file 'image' or 'source_id'"}), 400
+        
+        # Check and deduct credits using unified credit system
+        user_data = session.get('user_data', {})
+        credits_needed = get_tool_credit_costs()['remove_bg']
+        
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
+        
+        # Convert to PNG bytes
+        img_bytes = to_png_bytes_from_data(img_bytes)
+        
+        # Get original dimensions for metadata
+        orig_w, orig_h = dims(img_bytes)
+        input_hash = sha256_bytes(img_bytes)
+        
+        # Remove background using Spaces
+        result_bytes = spaces_adapters.remove_bg(img_bytes)
+        
+        # Validate transparency was added
+        if not png_has_transparency(result_bytes):
+            return jsonify({
+                'error': 'Background removal failed - result has no transparency',
+                'code': 'NO_TRANSPARENCY'
+            }), 422
+        
+        # Save result to new storage system
+        try:
+            new_image_id, path, url, w, h = save_image_bytes(result_bytes, ext_hint="png")
+            session['current_image_id'] = new_image_id
+            storage_success = True
+        except Exception as e:
+            logging.error(f"Failed to save to new storage: {e}")
+            storage_success = False
+            new_image_id = str(uuid.uuid4())
+            url = f"/static/images/temp_{int(datetime.utcnow().timestamp())}.png"
+            
+        # Also save to old system for compatibility
+        output_url = save_static(result_bytes)
+        
+        # Get output metadata
+        new_w, new_h = dims(result_bytes)
+        output_hash = sha256_bytes(result_bytes)
+        duration_ms = int((time.time() - start_time) * 1000)
+        
+        return jsonify({
+            'success': True,
+            'output_url': url if storage_success else output_url,
+            'image_url': url if storage_success else output_url,
+            'filename': f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
+            'image_id': new_image_id,
+            'credits_used': credits_needed,
+            'remaining_credits': remaining_credits,
+            'meta': {
+                'space_id': os.environ.get('SPACE_REMOVE_BG', 'ECCV2022/dis-background-removal'),
+                'orig_w': orig_w,
+                'orig_h': orig_h,
+                'new_w': new_w,
+                'new_h': new_h,
+                'input_sha256': input_hash,
+                'output_sha256': output_hash,
+                'duration_ms': duration_ms,
+                'has_transparency': True
+            }
+        })
+        
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 422
+    except Exception as e:
+        logging.error(f"Remove BG error: {e}")
+        return jsonify({
+            'error': f'Background removal failed: {str(e)[:300]}'
+        }), 500
+
 @app.route('/api/upscale', methods=['POST'])
 @require_auth
 def api_upscale():
@@ -2141,12 +2399,13 @@ def api_upscale():
         if scale and scale not in [2, 4]:
             return jsonify({'error': 'Scale must be 2 or 4'}), 400
         
-        # Check credits
+        # Check and deduct credits using unified credit system
         user_data = session.get('user_data', {})
-        credits_needed = 2 if scale == 2 else 3 if scale == 4 else 2
+        credits_needed = get_tool_credit_costs()['upscale']
         
-        if user_data.get('credits', 0) < credits_needed:
-            return jsonify({'error': f'Insufficient credits. Need {credits_needed} credits.'}), 402
+        success, remaining_credits, error_msg = check_and_deduct_credits(user_data, credits_needed)
+        if not success:
+            return jsonify({'error': error_msg}), 402
         
         # Convert to PNG bytes
         img_bytes = to_png_bytes_from_data(img_bytes)
@@ -2184,8 +2443,7 @@ def api_upscale():
         output_hash = sha256_bytes(result_bytes)
         duration_ms = int((time.time() - start_time) * 1000)
         
-        # Deduct credits
-        session['user_data']['credits'] -= credits_needed
+        # Credits already deducted in check_and_deduct_credits
         
         return jsonify({
             'success': True,
@@ -2194,7 +2452,7 @@ def api_upscale():
             'filename': f"{new_image_id}.png" if storage_success else output_url.split('/')[-1],
             'image_id': new_image_id,  # For AI tools chaining
             'credits_used': credits_needed,
-            'remaining_credits': session['user_data']['credits'],
+            'remaining_credits': remaining_credits,
             'meta': {
                 'provider_primary': 'local_hq_upscaling',
                 'provider_used': provider_info['provider_used'],
@@ -2593,8 +2851,8 @@ def get_storage_stats():
 
 
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True)
+# Note: Do not run the server from app.py.
+# Use main.py as the single entrypoint to avoid duplicate servers/reloaders.
 
 @app.route('/api/theme', methods=['POST'])
 def toggle_theme():
@@ -2644,84 +2902,6 @@ def debug_session():
         'user_data': session.get('user_data'),
         'authenticated': session.get('user_data', {}).get('valid', False)
     })
-
-# API endpoints for credits and account
-@app.route("/api/credits")
-def api_credits():
-    """Get user KU coins balance with unified Penora synchronization"""
-    user_data = session.get("user_data", {})
-    if user_data.get("valid"):
-        try:
-            user_id = user_data.get('user_id')
-            
-            # Get credits from unified service first for Penora sync
-            unified_credits = unified_service.get_user_credits(user_id)
-            
-            # Get local database credits
-            from models import User
-            user = User.query.filter_by(id=user_id).first()
-            local_credits = user.credits if user else 0
-            
-            # Use the higher value and sync both systems
-            current_credits = max(unified_credits, local_credits)
-            
-            # Update local database if needed
-            if user and user.credits != current_credits:
-                user.credits = current_credits
-                db.session.commit()
-                logging.info(f"Synchronized local credits to {current_credits} for user {user_id}")
-            
-            # Sync to unified system if local is higher
-            if local_credits > unified_credits and local_credits > 0:
-                try:
-                    import requests
-                    # Update unified system to match local database
-                    sync_response = requests.post(f"{unified_service.base_url}/api/unified/sync-credits", 
-                        json={
-                            'user_id': user_id,
-                            'credits': local_credits,
-                            'source': 'imagegene_local'
-                        }, timeout=10)
-                    if sync_response.status_code == 200:
-                        logging.info(f"✅ SYNC SUCCESS: Updated unified system to {local_credits} KU coins")
-                    else:
-                        logging.warning(f"Failed to sync to unified system: {sync_response.status_code}")
-                except Exception as e:
-                    logging.error(f"Error syncing to unified system: {e}")
-                
-                logging.info(f"Local credits ({current_credits}) synced to unified system")
-            
-            # Force session refresh
-            session['user_data']['credits'] = current_credits
-            session.permanent = True
-            
-            return jsonify({
-                "ok": True,
-                "credits": current_credits,
-                "ku_balance": current_credits,
-                "ku_coins": current_credits,
-                "plan": user_data.get("plan", "Free").title()
-            })
-            
-        except Exception as e:
-            logging.error(f"Error fetching credits: {e}")
-            # Safe fallback
-            return jsonify({
-                "ok": True,
-                "credits": 0,
-                "ku_balance": 0,
-                "ku_coins": 0,
-                "plan": "Free"
-            })
-    else:
-        # Return default for non-authenticated users
-        return jsonify({
-            "ok": True,
-            "credits": 0,
-            "ku_balance": 0,
-            "ku_coins": 0,
-            "plan": "Free"
-        })
 
 @app.route("/api/refresh-credits")
 def refresh_credits():
@@ -3165,9 +3345,3 @@ def verify_razorpay_payment():
     except Exception as e:
         logging.error(f"Error verifying payment: {e}")
         return jsonify({'error': str(e)}), 500
-
-# Initialize database tables on startup
-with app.app_context():
-    from models import User, ImageGeneration, PaymentRecord
-    db.create_all()
-    logging.info("Database tables created")

@@ -20,7 +20,7 @@ class ImageService:
                        width: int = 1024,
                        height: int = 1024,
                        guidance_scale: float = 7.0,
-                       steps: int = 30,
+                       steps: int = 10,
                        seed: Optional[int] = None,
                        num_images: int = 1) -> Dict[str, Any]:
         """
@@ -30,6 +30,9 @@ class ImageService:
             # Generate random seed if not provided
             if seed is None:
                 seed = random.randint(0, 2**32 - 1)
+            
+            # Clamp steps to DeepInfra maximum of 10
+            steps = min(steps, 10)
             
             # Prepare request payload for native DeepInfra API
             payload = {

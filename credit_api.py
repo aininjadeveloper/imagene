@@ -97,8 +97,12 @@ def get_tool_credit_costs():
     """Get the credit costs for each tool matching the spec"""
     return {
         'text2img': 3,      # Text to image generation
-        'img2img': 3,       # Image to image transformation  
-        'remove_bg': 2,     # Background removal
-        'upscale': 3,       # AI upscaling
+        'img2img': 2,       # Image to image transformation  
+        'remove_bg': 1,     # Background removal
+        'upscale': 2,       # AI upscaling
+        'face_restore': 1,  # Face enhancement
+        'inpaint': 2,       # Inpainting
+        'outpaint': 2,      # Outpainting
+        'unblur': 2,        # Unblur/deblur
         'convert': 0        # Format conversion (free)
     }

@@ -83,8 +83,10 @@ class DeepInfraClient:
         
         raise ProviderError(422, f"Unknown response format: {list(response.keys())}")
     
-    def img2img(self, model: str, prompt: str, image_b64: str, strength: float = 0.6, steps: int = 25) -> bytes:
+    def img2img(self, model: str, prompt: str, image_b64: str, strength: float = 0.6, steps: int = 10) -> bytes:
         """Image-to-image transformation"""
+        # Clamp steps to DeepInfra maximum of 10
+        steps = min(steps, 10)
         payload = {
             "prompt": prompt,
             "image": image_b64,
@@ -96,8 +98,10 @@ class DeepInfraClient:
         response = self.infer(model, payload)
         return self._extract_image_bytes(response)
     
-    def inpaint(self, model: str, prompt: str, image_b64: str, mask_b64: str, steps: int = 35) -> bytes:
+    def inpaint(self, model: str, prompt: str, image_b64: str, mask_b64: str, steps: int = 10) -> bytes:
         """Image inpainting with mask"""
+        # Clamp steps to DeepInfra maximum of 10
+        steps = min(steps, 10)
         payload = {
             "prompt": prompt,
             "image": image_b64,

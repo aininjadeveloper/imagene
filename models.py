@@ -3,21 +3,8 @@ from flask_dance.consumer.storage.sqla import OAuthConsumerMixin
 from flask_login import UserMixin
 from sqlalchemy import UniqueConstraint
 
-# Import db from the app module after it's defined
-def get_db():
-    from app import db
-    return db
-
-# We'll use a lazy reference to db
-class LazyDB:
-    @property
-    def db(self):
-        return get_db()
-    
-    def __getattr__(self, name):
-        return getattr(self.db, name)
-
-db = LazyDB()
+# Import db directly from app
+from app import db
 
 # (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
 class User(UserMixin, db.Model):

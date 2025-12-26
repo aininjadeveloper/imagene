@@ -1,9 +1,0 @@
-Collecting accelerate
-  Using cached accelerate-1.10.1-py3-none-any.whl.metadata (19 kB)
-Using cached accelerate-1.10.1-py3-none-any.whl (374 kB)
-Installing collected packages: accelerate
-  Attempting uninstall: accelerate
-    Found existing installation: accelerate 1.10.1
-    Uninstalling accelerate-1.10.1:
-      Successfully uninstalled accelerate-1.10.1
-Successfully installed accelerate-1.10.1
